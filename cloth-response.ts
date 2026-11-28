@@ -12,6 +12,7 @@ import {
   Vector3,
 } from 'three';
 import { flagSurface, hoistPivot } from './flag-surface';
+import { ClothContact } from './cloth-contact';
 
 const columns = 27;
 const rows = 21;
@@ -22,8 +23,8 @@ const fringeLength = 0.13;
 const down = new Vector3(0, -1, 0);
 
 type Binding = {
-  corners: number[];
-  weights: number[];
+  corners: [number, number, number];
+  weights: [number, number, number];
 };
 type Grip = Binding & { target: Vector3; goal: Vector3 };
 
@@ -35,10 +36,13 @@ function binding(u: number, v: number): Binding {
   const a = row * columns + col;
   const tx = x - col,
     ty = y - row;
-  return {
-    corners: [a, a + 1, a + columns, a + columns + 1],
-    weights: [(1 - tx) * (1 - ty), tx * (1 - ty), (1 - tx) * ty, tx * ty],
-  };
+  // Same triangles as the collider and the constrained Blender tessellation.
+  return tx + ty <= 1
+    ? { corners: [a + 1, a + columns, a], weights: [tx, ty, 1 - tx - ty] }
+    : {
+        corners: [a + 1, a + columns, a + columns + 1],
+        weights: [1 - ty, 1 - tx, tx + ty - 1],
+      };
 }
 
 function sample(
@@ -47,7 +51,7 @@ function sample(
   out: Vector3,
 ) {
   out.set(0, 0, 0);
-  for (let j = 0; j < 4; j++) {
+  for (let j = 0; j < corners.length; j++) {
     const i = corners[j] * 3,
       w = weights[j];
     out.x += points[i] * w;
@@ -64,6 +68,7 @@ const vector = new Vector3();
 export const clothShader = `
 attribute vec3 _cloth;
 attribute vec3 clothOffset;
+attribute vec3 clothRest;
 uniform sampler2D clothDelta;
 uniform sampler2D clothRotation;
 uniform sampler2D fringeRotation;
@@ -77,16 +82,19 @@ vec4 sampleCloth(sampler2D field, bool rotations) {
   vec2 p = clamp(_cloth.xy, 0., 1.) * vec2(${columns - 1}., ${rows - 1}.);
   ivec2 a = min(ivec2(p), ivec2(${columns - 2}, ${rows - 2}));
   vec2 t = p - vec2(a);
-  vec4 q00 = texelFetch(field, a, 0);
   vec4 q10 = texelFetch(field, a + ivec2(1, 0), 0);
   vec4 q01 = texelFetch(field, a + ivec2(0, 1), 0);
-  vec4 q11 = texelFetch(field, a + ivec2(1, 1), 0);
+  bool first = t.x + t.y <= 1.;
+  vec4 q = texelFetch(field, first ? a : a + ivec2(1, 1), 0);
+  vec3 weights = first ? vec3(t.x, t.y, 1. - t.x - t.y)
+                       : vec3(1. - t.y, 1. - t.x, t.x + t.y - 1.);
   if (rotations) {
-    return normalize(mixClothRotation(
-      mixClothRotation(q00, q10, t.x),
-      mixClothRotation(q01, q11, t.x), t.y));
+    // Anchor both halves to a shared corner to keep the diagonal continuous.
+    if (dot(q10, q01) < 0.) q01 = -q01;
+    if (dot(q10, q) < 0.) q = -q;
+    return normalize(q10 * weights.x + q01 * weights.y + q * weights.z);
   }
-  return mix(mix(q00, q10, t.x), mix(q01, q11, t.x), t.y);
+  return q10 * weights.x + q01 * weights.y + q * weights.z;
 }
 
 vec4 sampleFringe(vec4 clothFrame) {
@@ -141,8 +149,7 @@ export class ClothSimulation {
   private readonly along = new Vector3();
   private readonly up = new Vector3();
   private readonly normal = new Vector3();
-  private readonly foldHeads = new Int16Array(8192);
-  private readonly foldNext = new Int16Array(count);
+  private readonly contact: ClothContact;
   private foldGrace = 0;
   private readonly constraints: {
     a: number;
@@ -201,6 +208,7 @@ export class ClothSimulation {
         if (row + 2 < rows) this.connect(i, i + columns * 2, 0.24, 0.16);
       }
     }
+    this.contact = new ClothContact(columns, triangles);
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(this.positions, 3));
     geometry.setAttribute('uv', new BufferAttribute(uv, 2));
@@ -280,10 +288,10 @@ export class ClothSimulation {
   private constrainGrip(grip: Grip, strength: number) {
     sample(this.positions, grip, vector).sub(grip.target);
     let total = 0;
-    for (let j = 0; j < 4; j++)
+    for (let j = 0; j < grip.corners.length; j++)
       total += grip.weights[j] ** 2 * this.mass[grip.corners[j]];
     if (total < 0.025) return;
-    for (let j = 0; j < 4; j++) {
+    for (let j = 0; j < grip.corners.length; j++) {
       const node = grip.corners[j],
         offset = node * 3;
       const correction = (strength * grip.weights[j] * this.mass[node]) / total;
@@ -348,7 +356,7 @@ export class ClothSimulation {
       }
     }
     if (this.grip || this.foldGrace > 0) {
-      this.separateFold();
+      this.contact.solve(old, p, this.mass);
       if (!this.grip) this.foldGrace--;
     }
     this.swingFringe();
@@ -391,77 +399,23 @@ export class ClothSimulation {
     }
   }
 
-  private separateFold() {
-    // Approximate fabric thickness in the low-resolution lattice. Adjacent
-    // cloth points belong to the same patch and may compress into a crease.
-    const heads = this.foldHeads,
-      next = this.foldNext,
-      p = this.positions;
-    const spacing = 0.088;
-    const slot = (x: number, y: number, z: number) =>
-      ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & (heads.length - 1);
-    heads.fill(-1);
-    for (let i = 0; i < count; i++) {
-      const a = i * 3,
-        wi = this.mass[i];
-      const x = Math.floor(p[a] / spacing);
-      const y = Math.floor(p[a + 1] / spacing);
-      const z = Math.floor(p[a + 2] / spacing);
-      for (let dz = -1; dz <= 1; dz++) {
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            for (
-              let j = heads[slot(x + dx, y + dy, z + dz)];
-              j !== -1;
-              j = next[j]
-            ) {
-              const wj = this.mass[j];
-              if (
-                wi + wj === 0 ||
-                (Math.abs((i % columns) - (j % columns)) <= 2 &&
-                  Math.abs(Math.floor(i / columns) - Math.floor(j / columns)) <=
-                    2)
-              )
-                continue;
-              const b = j * 3;
-              const ax = p[a] - p[b],
-                ay = p[a + 1] - p[b + 1],
-                az = p[a + 2] - p[b + 2];
-              const d2 = ax * ax + ay * ay + az * az;
-              if (d2 >= spacing * spacing || d2 <= 1e-10) continue;
-              const scale = (spacing / Math.sqrt(d2) - 1) / (wi + wj);
-              p[a] += ax * scale * wi;
-              p[b] -= ax * scale * wj;
-              p[a + 1] += ay * scale * wi;
-              p[b + 1] -= ay * scale * wj;
-              p[a + 2] += az * scale * wi;
-              p[b + 2] -= az * scale * wj;
-            }
-          }
-        }
-      }
-      const key = slot(
-        Math.floor(p[a] / spacing),
-        Math.floor(p[a + 1] / spacing),
-        Math.floor(p[a + 2] / spacing),
-      );
-      next[i] = heads[key];
-      heads[key] = i;
-    }
-  }
-
   bindMesh(geometry: BufferGeometry) {
     const coords = geometry.getAttribute('_cloth');
     const position = geometry.getAttribute('position');
     const offsets = new Float32Array(position.count * 3);
+    const rest = new Float32Array(position.count * 3);
     const base = new Vector3();
     for (let i = 0; i < position.count; i++) {
-      sample(this.rest, binding(coords.getX(i), coords.getY(i)), base);
+      const u = coords.getX(i),
+        v = coords.getY(i);
+      sample(this.rest, binding(u, v), base).toArray(rest, i * 3);
+      flagSurface(u, v, base).sub(hoistPivot);
       vector
         .fromBufferAttribute(position, i)
         .sub(base)
         .toArray(offsets, i * 3);
     }
+    geometry.setAttribute('clothRest', new BufferAttribute(rest, 3));
     geometry.setAttribute('clothOffset', new BufferAttribute(offsets, 3));
   }
 

@@ -55,7 +55,7 @@ function shadeSilk(
           '#include <begin_vertex>',
           `#include <begin_vertex>
         loomUV = uv;
-        transformed += sampleCloth(clothDelta, false).xyz + rotateWithCloth(clothOffset, rotation) - clothOffset;`,
+        transformed = clothRest + sampleCloth(clothDelta, false).xyz + rotateWithCloth(clothOffset, rotation);`,
         );
     if (!useWeave) return;
     shader.uniforms.silkWeave = { value: weave };

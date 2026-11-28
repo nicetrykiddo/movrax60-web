@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { Quaternion, Vector3 } from 'three';
+import { Quaternion, Ray, Vector3 } from 'three';
 import { ClothSimulation, clothShader } from '../cloth-response';
+import { ClothContact } from '../cloth-contact';
 
 test('grabbing the upper and middle cloth moves each grip around the fixed hoist', () => {
   const cloth = new ClothSimulation();
@@ -107,8 +108,8 @@ test('the cloth shader blends neighboring rotations through a half-turn', async 
     );
     gl.vertexAttrib3f(
       gl.getAttribLocation(program, '_cloth'),
-      0.5 / 26,
-      0.5 / 20,
+      0.25 / 26,
+      0.25 / 20,
       0,
     );
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -147,5 +148,112 @@ test('the fringe swings during a reversal and hangs below the moving edge', () =
     }
   }
   expect(swing).toBeGreaterThan(0.2);
+  cloth.dispose();
+});
+
+test('an edge sweeping completely through a face stops on its original side', () => {
+  const collision = new ClothContact(3, [0, 1, 2, 3, 4, 5]);
+  const mass = new Float32Array([0, 0, 0, 1, 1, 1]);
+  for (const side of [-1, 1]) {
+    const before = new Float32Array([
+      -1,
+      -1,
+      0,
+      1,
+      -1,
+      0,
+      0,
+      1,
+      0,
+      -0.2,
+      0,
+      side * 0.3,
+      0.2,
+      0,
+      side * 0.3,
+      0,
+      0.2,
+      side * 0.3,
+    ]);
+    const after = before.slice();
+    for (let i = 9; i < after.length; i += 3) {
+      after[i] += 0.24;
+      after[i + 2] = -side * 0.3;
+    }
+    collision.solve(before, after, mass);
+
+    for (let i = 9; i < after.length; i += 3) {
+      expect(after[i + 2] * side).toBeGreaterThan(0.02);
+      expect(after[i] - before[i]).toBeCloseTo(0.24, 3);
+    }
+    expect(after.slice(0, 9)).toEqual(before.slice(0, 9));
+  }
+});
+
+test('the lower corner can buckle and reverse without the edge crossing the flag', () => {
+  const cloth = new ClothSimulation();
+  const geometry = cloth.collider.geometry;
+  const uv = geometry.getAttribute('uv');
+  const indices = geometry.index!.array;
+  const columns =
+    Array.from(uv.array).findIndex(
+      (value, index) => value > 0 && index % 2 === 1,
+    ) >> 1;
+  const perimeter: Array<[number, number]> = [];
+  for (let point = 0; point < uv.count; point++) {
+    const x = uv.getX(point),
+      y = uv.getY(point);
+    if (x < 1 && (y === 0 || y === 1)) perimeter.push([point, point + 1]);
+    if (y < 1 && (x === 0 || x === 1)) perimeter.push([point, point + columns]);
+  }
+  const ray = new Ray(),
+    hit = new Vector3();
+  const a = new Vector3(),
+    b = new Vector3(),
+    c = new Vector3();
+  const pull = new Vector3();
+  const origin = cloth.grab(0.985, 0.055);
+
+  for (let frame = 0; frame < 56; frame++) {
+    const forward = frame % 24 < 12;
+    pull
+      .copy(origin)
+      .add(new Vector3(-0.92, forward ? 0.4 : -0.35, forward ? 0.55 : -0.6));
+    cloth.pull(pull);
+    cloth.advance(1 / 120);
+
+    const points = cloth.positions;
+    for (const [first, second] of perimeter) {
+      ray.origin.fromArray(points, first * 3);
+      ray.direction.fromArray(points, second * 3).sub(ray.origin);
+      const length = ray.direction.length();
+      ray.direction.divideScalar(length);
+      for (let face = 0; face < indices.length; face += 3) {
+        const x = indices[face],
+          y = indices[face + 1],
+          z = indices[face + 2];
+        if (
+          x === first ||
+          y === first ||
+          z === first ||
+          x === second ||
+          y === second ||
+          z === second
+        )
+          continue;
+        a.fromArray(points, x * 3);
+        b.fromArray(points, y * 3);
+        c.fromArray(points, z * 3);
+        if (
+          ray.intersectTriangle(a, b, c, false, hit) &&
+          hit.distanceTo(ray.origin) < length - 0.00001
+        )
+          throw new Error(
+            `Edge ${first}–${second} crossed face ${face / 3} on step ${frame}`,
+          );
+      }
+    }
+  }
+  expect(cloth.grab(0.985, 0.055).distanceTo(origin)).toBeGreaterThan(0.2);
   cloth.dispose();
 });

@@ -140,6 +140,19 @@ def make_flag(name, nx, ny, position, material, crest=False):
         # Constrain triangle edges to the original vector tracing. The emblem is
         # woven from a second material in the surface, even at extreme close-up.
         edges = []
+        # Match the browser's 27-by-21 collision lattice. The fine mesh and
+        # the crest contours can subdivide each cell but never bridge its fold.
+        stride = nx+1
+        for row in range(21):
+            for col in range(27):
+                a = row*2*stride+col*2
+                b, c = a+2, a+2*stride
+                if col < 26:
+                    edges.append((a,b))
+                if row < 20:
+                    edges.append((a,c))
+                if col < 26 and row < 20:
+                    edges.append((b,c))
         for group in json.loads((ROOT/"art/pin/enamel.json").read_text()):
             for ring in group:
                 start = len(uv)
@@ -173,7 +186,7 @@ def make_flag(name, nx, ny, position, material, crest=False):
         bpy.data.images.remove(source)
 
 
-make_flag("01 | House standard", 65, 55, surface, wine, True)
+make_flag("01 | House standard", 52, 40, surface, wine, True)
 # Tubular chain stitches and unravelled yarn share the cloth binding.
 verts, faces, thread_materials = [], [], []
 def yarn(points, radius, material_index, taper=0, root_u=None):
