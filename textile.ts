@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ClothSimulation, clothShader } from './cloth-response';
 import { flagSurface, hoistPivot } from './flag-surface';
+import { FlagGrip } from './flag-grip';
 import { makeSilkWeave } from './woven-silk';
 import { cameraPose, filmProgress, readingIndex, stops } from './flag-track';
 const clamp = THREE.MathUtils.clamp,
@@ -221,12 +222,7 @@ export function mountTextile() {
     x: number;
     y: number;
     id: number;
-    grip: {
-      origin: THREE.Vector3;
-      contact: THREE.Vector3;
-      plane: THREE.Plane;
-      normal: THREE.Vector3;
-    } | null;
+    grip: FlagGrip | null;
     started: number;
     moved: boolean;
     held: boolean;
@@ -398,19 +394,16 @@ export function mountTextile() {
         touchedMark = markAt(hit?.uv);
         let grip = null;
         if (hit?.uv && !reduce.matches) {
-          const normal = camera.getWorldDirection(new THREE.Vector3());
-          grip = {
-            origin: simulation.grab(hit.uv.x, hit.uv.y),
-            contact: hit.point,
-            plane: new THREE.Plane().setFromNormalAndCoplanarPoint(
-              normal,
-              hit.point,
-            ),
-            normal,
-          };
-          simulation.pull(
-            targetPoint.copy(grip.origin).addScaledVector(normal, -0.085),
+          const origin = simulation.grab(hit.uv.x, hit.uv.y);
+          const view = camera.getWorldDirection(new THREE.Vector3());
+          const up = new THREE.Vector3().setFromMatrixColumn(
+            camera.matrixWorld,
+            1,
           );
+          const anchor = flagSurface(0, hit.uv.y, new THREE.Vector3());
+          grip = new FlagGrip(origin, hit.point, anchor, view, up);
+          const pull = grip.target(ray.ray, targetPoint);
+          if (pull) simulation.pull(pull);
         }
         drag = {
           x: e.clientX,
@@ -439,14 +432,8 @@ export function mountTextile() {
         const { grip } = drag;
         if (grip && drag.moved && !reduce.matches) {
           setRay(e.clientX, e.clientY);
-          if (ray.ray.intersectPlane(grip.plane, targetPoint)) {
-            targetPoint
-              .sub(grip.contact)
-              .clampLength(0, 1.05)
-              .add(grip.origin)
-              .addScaledVector(grip.normal, -0.12);
-            simulation.pull(targetPoint);
-          }
+          const pull = grip.target(ray.ray, targetPoint);
+          if (pull) simulation.pull(pull);
         }
         requestDraw();
       },
