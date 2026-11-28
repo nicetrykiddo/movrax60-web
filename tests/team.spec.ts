@@ -227,16 +227,23 @@ test.describe('Touch layout', () => {
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   });
 
-  test('touch can scroll past the cloth and select another result', async ({ page }) => {
+  test('a vertical touch swipe scrolls past the cloth', async ({ page }) => {
     await page.goto('/');
     const cloth = page.locator('.grab');
     await expect(page.locator('.loom[data-ready]')).toBeVisible({ timeout: 20000 });
     const before = await page.evaluate(() => scrollY);
     await swipe(page, cloth, -8, -180);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 30);
-    await page.getByRole('link', { name: /explore results/i }).click();
+  });
+
+  test('a touch tap and horizontal cloth swipe advance the results', async ({ page }) => {
+    await page.goto('/#results');
+    await expect(ready(page)).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole('heading', { name: 'Cyber Apocalypse', exact: true })).toBeInViewport();
     await page.getByRole('button', { name: 'Next competition', exact: true }).tap();
+    await expect.poll(() => page.locator('#nullcon').evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(2);
     await expect(page.getByRole('heading', { name: /Nullcon Goa/ })).toBeInViewport();
+    const cloth = page.locator('.grab');
     await swipe(page, cloth, -130);
     await expect(page.getByRole('heading', { name: 'RITSEC CTF' })).toBeInViewport();
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
