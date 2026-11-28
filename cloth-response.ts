@@ -142,6 +142,7 @@ export class ClothSimulation {
   private readonly fringeDirection = new Vector3();
   private readonly previous = new Float32Array(count * 3);
   private readonly mass = new Float32Array(count);
+  private readonly airPressure = new Float32Array(count * 3);
   private readonly restFrames = new Float32Array(count * 4);
   private readonly frame = new Quaternion();
   private readonly inverseRest = new Quaternion();
@@ -182,7 +183,11 @@ export class ClothSimulation {
           .toArray(this.rest, i * 3);
         uv.set([u, v], i * 2);
         // A fixed line through the model's origin is the hoist constraint.
-        this.mass[i] = col === 0 ? 0 : 1;
+        const hemWeight = row === 0 ? 0.32 : row === rows - 1 ? 0.19 : 0;
+        this.mass[i] =
+          col === 0
+            ? 0
+            : 1 / (1 + hemWeight + (col === columns - 1 ? 0.12 : 0));
         if (col < columns - 1 && row < rows - 1)
           triangles.push(
             i,
@@ -198,17 +203,17 @@ export class ClothSimulation {
       for (let col = 0; col < columns; col++) {
         const i = row * columns + col;
         this.surfaceFrame(this.rest, i)!.toArray(this.restFrames, i * 4);
-        if (col + 1 < columns) this.connect(i, i + 1, 0.96, 0.74);
-        if (row + 1 < rows) this.connect(i, i + columns, 0.96, 0.74);
+        if (col + 1 < columns) this.connect(i, i + 1, 0.98, 0.57);
+        if (row + 1 < rows) this.connect(i, i + columns, 0.96, 0.62);
         if (row + 1 < rows && col + 1 < columns)
-          this.connect(i, i + columns + 1, 0.63, 0.52);
+          this.connect(i, i + columns + 1, 0.59, 0.42);
         if (row + 1 < rows && col > 0)
-          this.connect(i, i + columns - 1, 0.63, 0.52);
-        if (col + 2 < columns) this.connect(i, i + 2, 0.24, 0.16);
-        if (row + 2 < rows) this.connect(i, i + columns * 2, 0.24, 0.16);
+          this.connect(i, i + columns - 1, 0.59, 0.42);
+        if (col + 2 < columns) this.connect(i, i + 2, 0.18, 0.11);
+        if (row + 2 < rows) this.connect(i, i + columns * 2, 0.18, 0.11);
       }
     }
-    this.contact = new ClothContact(columns, triangles);
+    this.contact = new ClothContact(columns, triangles, this.rest);
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(this.positions, 3));
     geometry.setAttribute('uv', new BufferAttribute(uv, 2));
@@ -306,29 +311,29 @@ export class ClothSimulation {
       old = this.previous,
       rest = this.rest;
     this.time += timeStep;
+    this.applyAirPressure();
     for (let node = 0; node < count; node++) {
       if (this.mass[node] === 0) continue;
       const i = node * 3;
       const free = (node % columns) / (columns - 1);
-      // The authored drape is the pre-tensioned equilibrium. Gravity and a
-      // damped restoring force bring the displaced cloth back to that drape.
-      const air =
-        free *
-        (1.15 * Math.sin(this.time * 2 - rest[i] * 1.7 + rest[i + 1] * 0.6));
+      // Keep the studio's tensioned pose under steady load. The cloth can
+      // still sag, bend and carry momentum under gravity and air resistance.
       for (let axis = 0; axis < 3; axis++) {
         const j = i + axis;
+        const recovery = axis === 1 ? 27 : axis === 0 ? 18 : 14;
         const acc =
-          (rest[j] - p[j]) * (axis === 1 ? 31 : 22) +
-          (axis === 1 ? -0.95 * free : axis === 2 ? air : 0);
+          (rest[j] - p[j]) * recovery +
+          this.airPressure[j] -
+          (axis === 1 ? 1.36 * free : 0);
         const current = p[j];
-        p[j] += (p[j] - old[j]) * 0.95 + acc * timeStep ** 2;
+        p[j] += (p[j] - old[j]) * 0.958 + acc * timeStep ** 2;
         old[j] = current;
       }
     }
     if (this.grip) {
       // Limit the speed of a fast reversal before feeding it to the solver.
       vector.subVectors(this.grip.goal, this.grip.target).multiplyScalar(0.34);
-      this.grip.target.add(vector.clampLength(0, 0.082));
+      this.grip.target.add(vector.clampLength(0, 0.091));
     }
     for (let pass = 0; pass < solverPasses; pass++) {
       if (this.grip && pass < solverPasses - 2)
@@ -360,6 +365,40 @@ export class ClothSimulation {
       if (!this.grip) this.foldGrace--;
     }
     this.swingFringe();
+  }
+
+  private applyAirPressure() {
+    const p = this.positions;
+    for (let i = 0; i < count; i++) {
+      if (this.mass[i] === 0) continue;
+      const col = i % columns,
+        row = Math.floor(i / columns);
+      const left = (i - 1) * 3;
+      const right = (col === columns - 1 ? i : i + 1) * 3;
+      const lower = (row === 0 ? i : i - columns) * 3;
+      const upper = (row === rows - 1 ? i : i + columns) * 3;
+      this.along.fromArray(p, right).sub(this.normal.fromArray(p, left));
+      this.up.fromArray(p, upper).sub(this.normal.fromArray(p, lower));
+      this.normal.crossVectors(this.along, this.up).normalize();
+      const j = i * 3;
+      const free = col / (columns - 1);
+      const wind =
+        free *
+        (0.58 +
+          1.05 *
+            Math.sin(
+              this.time * 2 - this.rest[j] * 1.6 + this.rest[j + 1] * 0.62,
+            ));
+      const speed =
+        this.along
+          .fromArray(p, j)
+          .sub(this.up.fromArray(this.previous, j))
+          .dot(this.normal) / timeStep;
+      const relativeAir = this.normal.z * wind - speed * 0.68;
+      const pressure =
+        relativeAir * Math.abs(relativeAir) * 0.72 * this.mass[i];
+      this.normal.multiplyScalar(pressure).toArray(this.airPressure, j);
+    }
   }
 
   private directionFromHem(i: number) {
@@ -441,7 +480,7 @@ export class ClothSimulation {
       goal: origin.clone(),
       anchor,
       reach,
-      travel: Math.min(1.05, u * 2.35),
+      travel: Math.min(2.65, u * 3.6),
     };
     return origin.clone();
   }
@@ -459,7 +498,7 @@ export class ClothSimulation {
       .add(grip.anchor);
   }
   release() {
-    if (this.grip) this.foldGrace = 90;
+    if (this.grip) this.foldGrace = 135;
     this.grip = null;
   }
   advance(seconds: number) {

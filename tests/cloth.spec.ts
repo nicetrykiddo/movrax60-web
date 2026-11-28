@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { Quaternion, Ray, Vector3 } from 'three';
 import { ClothSimulation, clothShader } from '../cloth-response';
 import { ClothContact } from '../cloth-contact';
+import { FlagGrip } from '../flag-grip';
 
 test('grabbing the upper and middle cloth moves each grip around the fixed hoist', () => {
   const cloth = new ClothSimulation();
@@ -184,7 +185,8 @@ test('an edge sweeping completely through a face stops on its original side', ()
 
     for (let i = 9; i < after.length; i += 3) {
       expect(after[i + 2] * side).toBeGreaterThan(0.02);
-      expect(after[i] - before[i]).toBeCloseTo(0.24, 3);
+      expect(after[i] - before[i]).toBeGreaterThan(0.12);
+      expect(after[i] - before[i]).toBeLessThan(0.24);
     }
     expect(after.slice(0, 9)).toEqual(before.slice(0, 9));
   }
@@ -255,5 +257,41 @@ test('the lower corner can buckle and reverse without the edge crossing the flag
     }
   }
   expect(cloth.grab(0.985, 0.055).distanceTo(origin)).toBeGreaterThan(0.2);
+  cloth.dispose();
+});
+
+test('a fabric grab pulls forward and pushes back from either viewing side', () => {
+  const cloth = new ClothSimulation();
+  const target = new Vector3();
+  const up = new Vector3(0, 1, 0);
+
+  for (const side of [-1, 1]) {
+    for (const direction of [-1, 1]) {
+      cloth.reset();
+      const origin = cloth.grab(0.83, 0.49);
+      const view = new Vector3(0, 0, -side);
+      const eye = origin.clone().addScaledVector(view, -8);
+      const grip = new FlagGrip(
+        origin,
+        origin,
+        origin.clone().add(new Vector3(-3.25, 0, 0)),
+        view,
+        up,
+      );
+      const pointer = origin
+        .clone()
+        .add(new Vector3(-0.38, direction * 0.93, 0));
+      const ray = new Ray(eye, pointer.sub(eye).normalize());
+      expect(grip.target(ray, target)).toBe(target);
+      cloth.pull(target);
+      for (let frame = 0; frame < 45; frame++) cloth.advance(1 / 120);
+
+      const bent = cloth.grab(0.83, 0.49);
+      expect((bent.z - origin.z) * side * direction).toBeGreaterThan(0.43);
+      cloth.release();
+      cloth.advance(1 / 120);
+      expect(cloth.grab(0.83, 0.49).distanceTo(bent)).toBeLessThan(0.1);
+    }
+  }
   cloth.dispose();
 });

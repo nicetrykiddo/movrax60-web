@@ -2,6 +2,7 @@ import { Box3, Ray, Triangle, Vector3 } from 'three';
 
 type Edge = readonly [number, number];
 type Face = readonly [number, number, number];
+type Hinge = { edge: Edge; opposite: Edge; depth: number };
 type Bounds = { box: Box3; faces: Face[] | null; children: Bounds[] };
 const clearance = 0.034;
 const epsilon = 0.0001;
@@ -69,6 +70,7 @@ function segmentDistance(
 
 export class ClothContact {
   private readonly edges: Edge[];
+  private readonly hinges: Hinge[] = [];
   private readonly bounds: Bounds;
   private readonly edgeBox = new Box3();
   private readonly a = new Vector3();
@@ -84,29 +86,56 @@ export class ClothContact {
   private readonly ray = new Ray();
   private readonly scratch = new Vector3();
   private readonly normal = new Vector3();
+  private readonly slip = new Vector3();
   private readonly bary = new Vector3();
   private readonly move = Array.from({ length: 5 }, () => new Vector3());
   private earliest = 1;
 
-  constructor(columns: number, indices: ArrayLike<number>) {
+  constructor(
+    columns: number,
+    indices: ArrayLike<number>,
+    rest?: Float32Array,
+  ) {
     const faces: Face[] = [];
-    const boundary = new Map<string, Edge>();
+    const boundary = new Map<string, { edge: Edge; opposite: number }>();
     for (let i = 0; i < indices.length; i += 3) {
       const a = indices[i],
         b = indices[i + 1],
         c = indices[i + 2];
       faces.push([a, b, c]);
-      for (const [from, to] of [
-        [a, b],
-        [b, c],
-        [c, a],
+      for (const [from, to, opposite] of [
+        [a, b, c],
+        [b, c, a],
+        [c, a, b],
       ]) {
         const key = Math.min(from, to) + ':' + Math.max(from, to);
-        if (!boundary.delete(key)) boundary.set(key, [from, to]);
+        const adjacent = boundary.get(key);
+        if (!adjacent) {
+          boundary.set(key, { edge: [from, to], opposite });
+          continue;
+        }
+        boundary.delete(key);
+        if (rest) {
+          const pair = [opposite, adjacent.opposite] as const;
+          this.hinges.push({
+            edge: [from, to],
+            opposite: pair,
+            depth: this.chord(rest, pair) * 0.76,
+          });
+        }
       }
     }
-    this.edges = [...boundary.values()];
+    this.edges = [...boundary.values()].map(({ edge }) => edge);
     this.bounds = tree(faces, columns);
+  }
+
+  private chord(points: Float32Array, [first, second]: Edge) {
+    const a = first * 3,
+      b = second * 3;
+    const x = points[a] - points[b],
+      y = points[a + 1] - points[b + 1],
+      z = points[a + 2] - points[b + 2];
+    return x * x + y * y + z * z;
   }
 
   private refit(node: Bounds, before: Float32Array, after: Float32Array) {
@@ -250,13 +279,25 @@ export class ClothContact {
     }
     this.earliest = Math.min(this.earliest, time);
     if (!apply || mobility < epsilon || projected >= clearance + 0.007) return;
-    const depth = (clearance + 0.007 - projected) / mobility;
+    const correction = clearance + 0.007 - projected;
+    // Silk surfaces slip, but some of the tangential motion is lost under
+    // pressure. Cap it with a Coulomb friction limit tied to normal contact.
+    this.slip.set(0, 0, 0);
+    for (let i = 0; i < 5; i++)
+      this.slip.addScaledVector(this.move[i], weights[i]);
+    this.slip
+      .addScaledVector(this.normal, -this.slip.dot(this.normal))
+      .clampLength(0, correction * 0.13);
+    this.normal
+      .multiplyScalar(correction)
+      .sub(this.slip)
+      .divideScalar(mobility);
     for (let i = 0; i < 5; i++) {
       const index = indices[i],
         j = index * 3;
       this.scratch
         .fromArray(after, j)
-        .addScaledVector(this.normal, depth * weights[i] * mass[index])
+        .addScaledVector(this.normal, weights[i] * mass[index])
         .toArray(after, j);
     }
   }
@@ -279,20 +320,38 @@ export class ClothContact {
       this.sweep(edge, face, before, after, mass, apply);
   }
 
+  private sweepEdge(
+    edge: Edge,
+    before: Float32Array,
+    after: Float32Array,
+    mass: Float32Array,
+    apply: boolean,
+  ) {
+    this.edgeBox.makeEmpty();
+    for (const index of edge) {
+      this.edgeBox.expandByPoint(this.scratch.fromArray(before, index * 3));
+      this.edgeBox.expandByPoint(this.scratch.fromArray(after, index * 3));
+    }
+    this.edgeBox.expandByScalar(clearance + 0.007);
+    this.visit(this.bounds, edge, before, after, mass, apply);
+  }
+
   solve(before: Float32Array, after: Float32Array, mass: Float32Array) {
     // Project the contact normal first so a dragged edge can slide. Recheck
     // the corrected sweep because solving one contact can move a nearby fold.
     for (let pass = 0; pass < 3; pass++) {
       this.earliest = 1;
       this.refit(this.bounds, before, after);
-      for (const edge of this.edges) {
-        this.edgeBox.makeEmpty();
-        for (const index of edge) {
-          this.edgeBox.expandByPoint(this.scratch.fromArray(before, index * 3));
-          this.edgeBox.expandByPoint(this.scratch.fromArray(after, index * 3));
-        }
-        this.edgeBox.expandByScalar(clearance + 0.007);
-        this.visit(this.bounds, edge, before, after, mass, pass < 2);
+      for (const edge of this.edges)
+        this.sweepEdge(edge, before, after, mass, pass < 2);
+      // Interior edges also make contact where a hinge buckles. Flat patches
+      // share their contact with the boundary or the crest of a nearby fold.
+      for (const { edge, opposite, depth } of this.hinges) {
+        if (
+          this.chord(before, opposite) < depth ||
+          this.chord(after, opposite) < depth
+        )
+          this.sweepEdge(edge, before, after, mass, pass < 2);
       }
       if (this.earliest === 1) return;
     }
