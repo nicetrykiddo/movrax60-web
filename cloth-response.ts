@@ -18,12 +18,14 @@ const rows = 21;
 const count = columns * rows;
 const timeStep = 1 / 120;
 const solverPasses = 6;
+const fringeLength = 0.13;
+const down = new Vector3(0, -1, 0);
 
 type Binding = {
   corners: number[];
   weights: number[];
 };
-type Grip = Binding & { target: Vector3 };
+type Grip = Binding & { target: Vector3; goal: Vector3 };
 
 function binding(u: number, v: number): Binding {
   const x = Math.max(0, Math.min(1, u)) * (columns - 1);
@@ -64,15 +66,36 @@ attribute vec3 _cloth;
 attribute vec3 clothOffset;
 uniform sampler2D clothDelta;
 uniform sampler2D clothRotation;
+uniform sampler2D fringeRotation;
 
-vec4 sampleCloth(sampler2D field) {
+vec4 mixClothRotation(vec4 a, vec4 b, float t) {
+  // q and -q are the same orientation. Blend the shortest arc across a fold.
+  return mix(a, dot(a, b) < 0. ? -b : b, t);
+}
+
+vec4 sampleCloth(sampler2D field, bool rotations) {
   vec2 p = clamp(_cloth.xy, 0., 1.) * vec2(${columns - 1}., ${rows - 1}.);
   ivec2 a = min(ivec2(p), ivec2(${columns - 2}, ${rows - 2}));
   vec2 t = p - vec2(a);
-  return mix(
-    mix(texelFetch(field, a, 0), texelFetch(field, a + ivec2(1, 0), 0), t.x),
-    mix(texelFetch(field, a + ivec2(0, 1), 0), texelFetch(field, a + ivec2(1, 1), 0), t.x),
-    t.y);
+  vec4 q00 = texelFetch(field, a, 0);
+  vec4 q10 = texelFetch(field, a + ivec2(1, 0), 0);
+  vec4 q01 = texelFetch(field, a + ivec2(0, 1), 0);
+  vec4 q11 = texelFetch(field, a + ivec2(1, 1), 0);
+  if (rotations) {
+    return normalize(mixClothRotation(
+      mixClothRotation(q00, q10, t.x),
+      mixClothRotation(q01, q11, t.x), t.y));
+  }
+  return mix(mix(q00, q10, t.x), mix(q01, q11, t.x), t.y);
+}
+
+vec4 sampleFringe(vec4 clothFrame) {
+  float x = clamp(_cloth.x, 0., 1.) * ${columns - 1}.;
+  int a = min(int(x), ${columns - 2});
+  vec4 hanging = mixClothRotation(
+    texelFetch(fringeRotation, ivec2(a, 0), 0),
+    texelFetch(fringeRotation, ivec2(a + 1, 0), 0), x - float(a));
+  return normalize(mixClothRotation(clothFrame, hanging, smoothstep(0., .47, _cloth.z)));
 }
 
 vec3 rotateWithCloth(vec3 v, vec4 q) {
@@ -97,8 +120,18 @@ export class ClothSimulation {
     RGBAFormat,
     FloatType,
   );
+  readonly fringe = new DataTexture(
+    new Float32Array(columns * 4),
+    columns,
+    1,
+    RGBAFormat,
+    FloatType,
+  );
   readonly collider: Mesh<BufferGeometry, MeshBasicMaterial>;
 
+  private readonly fringeTips = new Float32Array(columns * 3);
+  private readonly previousTips = new Float32Array(columns * 3);
+  private readonly fringeDirection = new Vector3();
   private readonly previous = new Float32Array(count * 3);
   private readonly mass = new Float32Array(count);
   private readonly restFrames = new Float32Array(count * 4);
@@ -108,6 +141,9 @@ export class ClothSimulation {
   private readonly along = new Vector3();
   private readonly up = new Vector3();
   private readonly normal = new Vector3();
+  private readonly foldHeads = new Int16Array(8192);
+  private readonly foldNext = new Int16Array(count);
+  private foldGrace = 0;
   private readonly constraints: {
     a: number;
     b: number;
@@ -154,7 +190,7 @@ export class ClothSimulation {
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < columns; col++) {
         const i = row * columns + col;
-        this.surfaceFrame(this.rest, i).toArray(this.restFrames, i * 4);
+        this.surfaceFrame(this.rest, i)!.toArray(this.restFrames, i * 4);
         if (col + 1 < columns) this.connect(i, i + 1, 0.96, 0.74);
         if (row + 1 < rows) this.connect(i, i + columns, 0.96, 0.74);
         if (row + 1 < rows && col + 1 < columns)
@@ -203,7 +239,9 @@ export class ClothSimulation {
       .sub(this.normal.fromArray(points, left))
       .normalize();
     this.up.fromArray(points, top).sub(this.normal.fromArray(points, bottom));
-    this.normal.crossVectors(this.along, this.up).normalize();
+    this.normal.crossVectors(this.along, this.up);
+    if (this.normal.lengthSq() < 0.000025) return null;
+    this.normal.normalize();
     this.up.crossVectors(this.normal, this.along);
     return this.frame.setFromRotationMatrix(
       this.basis.makeBasis(this.along, this.up, this.normal),
@@ -220,13 +258,23 @@ export class ClothSimulation {
         offset[rgba + axis] =
           this.positions[xyz + axis] - this.rest[xyz + axis];
       this.inverseRest.fromArray(this.restFrames, rgba).invert();
-      const q = this.surfaceFrame(this.positions, i)
-        .multiply(this.inverseRest)
-        .normalize();
+      const face = this.surfaceFrame(this.positions, i);
+      if (!face) continue;
+      const q = face.multiply(this.inverseRest).normalize();
       if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
       q.toArray(rotation, rgba);
     }
-    this.delta.needsUpdate = this.rotation.needsUpdate = true;
+    const fringeFrames = this.fringe.image.data as Float32Array;
+    for (let i = 0; i < columns; i++) {
+      this.directionFromHem(i * 3).normalize();
+      this.frame
+        .setFromUnitVectors(down, this.fringeDirection)
+        .toArray(fringeFrames, i * 4);
+    }
+    this.delta.needsUpdate =
+      this.rotation.needsUpdate =
+      this.fringe.needsUpdate =
+        true;
   }
 
   private constrainGrip(grip: Grip, strength: number) {
@@ -269,6 +317,11 @@ export class ClothSimulation {
         old[j] = current;
       }
     }
+    if (this.grip) {
+      // Limit the speed of a fast reversal before feeding it to the solver.
+      vector.subVectors(this.grip.goal, this.grip.target).multiplyScalar(0.34);
+      this.grip.target.add(vector.clampLength(0, 0.082));
+    }
     for (let pass = 0; pass < solverPasses; pass++) {
       if (this.grip && pass < solverPasses - 2)
         this.constrainGrip(this.grip, 0.7);
@@ -293,6 +346,107 @@ export class ClothSimulation {
         p[b + 1] += y * scale * wb;
         p[b + 2] += z * scale * wb;
       }
+    }
+    if (this.grip || this.foldGrace > 0) {
+      this.separateFold();
+      if (!this.grip) this.foldGrace--;
+    }
+    this.swingFringe();
+  }
+
+  private directionFromHem(i: number) {
+    return this.fringeDirection.set(
+      this.fringeTips[i] - this.positions[i],
+      this.fringeTips[i + 1] - this.positions[i + 1],
+      this.fringeTips[i + 2] - this.positions[i + 2],
+    );
+  }
+
+  private swingFringe() {
+    const tip = this.fringeTips,
+      old = this.previousTips,
+      hem = this.positions;
+    for (let col = 0; col < columns; col++) {
+      const i = col * 3;
+      for (let axis = 0; axis < 3; axis++) {
+        const j = i + axis,
+          current = tip[j];
+        const acceleration =
+          axis === 1
+            ? -9.8
+            : axis === 2
+              ? 0.38 * Math.sin(this.time * 4 - col * 0.42)
+              : 0;
+        tip[j] += (current - old[j]) * 0.89 + acceleration * timeStep ** 2;
+        old[j] = current;
+      }
+      const direction = this.directionFromHem(i);
+      // Keep the threads below their hem so they bend instead of punching
+      // through the silk when the attachment moves down faster than the tips.
+      direction.y = Math.min(direction.y, -0.036);
+      direction.setLength(fringeLength);
+      tip[i] = hem[i] + direction.x;
+      tip[i + 1] = hem[i + 1] + direction.y;
+      tip[i + 2] = hem[i + 2] + direction.z;
+    }
+  }
+
+  private separateFold() {
+    // Approximate fabric thickness in the low-resolution lattice. Adjacent
+    // cloth points belong to the same patch and may compress into a crease.
+    const heads = this.foldHeads,
+      next = this.foldNext,
+      p = this.positions;
+    const spacing = 0.088;
+    const slot = (x: number, y: number, z: number) =>
+      ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & (heads.length - 1);
+    heads.fill(-1);
+    for (let i = 0; i < count; i++) {
+      const a = i * 3,
+        wi = this.mass[i];
+      const x = Math.floor(p[a] / spacing);
+      const y = Math.floor(p[a + 1] / spacing);
+      const z = Math.floor(p[a + 2] / spacing);
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            for (
+              let j = heads[slot(x + dx, y + dy, z + dz)];
+              j !== -1;
+              j = next[j]
+            ) {
+              const wj = this.mass[j];
+              if (
+                wi + wj === 0 ||
+                (Math.abs((i % columns) - (j % columns)) <= 2 &&
+                  Math.abs(Math.floor(i / columns) - Math.floor(j / columns)) <=
+                    2)
+              )
+                continue;
+              const b = j * 3;
+              const ax = p[a] - p[b],
+                ay = p[a + 1] - p[b + 1],
+                az = p[a + 2] - p[b + 2];
+              const d2 = ax * ax + ay * ay + az * az;
+              if (d2 >= spacing * spacing || d2 <= 1e-10) continue;
+              const scale = (spacing / Math.sqrt(d2) - 1) / (wi + wj);
+              p[a] += ax * scale * wi;
+              p[b] -= ax * scale * wj;
+              p[a + 1] += ay * scale * wi;
+              p[b + 1] -= ay * scale * wj;
+              p[a + 2] += az * scale * wi;
+              p[b + 2] -= az * scale * wj;
+            }
+          }
+        }
+      }
+      const key = slot(
+        Math.floor(p[a] / spacing),
+        Math.floor(p[a + 1] / spacing),
+        Math.floor(p[a + 2] / spacing),
+      );
+      next[i] = heads[key];
+      heads[key] = i;
     }
   }
 
@@ -330,6 +484,7 @@ export class ClothSimulation {
       ...bind,
       origin,
       target: origin.clone(),
+      goal: origin.clone(),
       anchor,
       reach,
       travel: Math.min(1.05, u * 2.35),
@@ -340,7 +495,7 @@ export class ClothSimulation {
   pull(target: Vector3) {
     if (!this.grip) return;
     const grip = this.grip;
-    grip.target
+    grip.goal
       .copy(target)
       .sub(grip.origin)
       .clampLength(0, grip.travel)
@@ -350,6 +505,7 @@ export class ClothSimulation {
       .add(grip.anchor);
   }
   release() {
+    if (this.grip) this.foldGrace = 90;
     this.grip = null;
   }
   advance(seconds: number) {
@@ -364,15 +520,20 @@ export class ClothSimulation {
 
   reset() {
     this.grip = null;
-    this.accumulator = this.time = 0;
+    this.accumulator = this.time = this.foldGrace = 0;
     this.positions.set(this.rest);
     this.previous.set(this.rest);
+    this.fringeTips.set(this.rest.subarray(0, columns * 3));
+    for (let i = 0; i < columns; i++)
+      this.fringeTips[i * 3 + 1] -= fringeLength;
+    this.previousTips.set(this.fringeTips);
     this.updateField();
   }
 
   dispose() {
     this.delta.dispose();
     this.rotation.dispose();
+    this.fringe.dispose();
     this.collider.geometry.dispose();
     this.collider.material.dispose();
   }

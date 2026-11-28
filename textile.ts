@@ -39,6 +39,7 @@ function shadeSilk(
   material.onBeforeCompile = (shader) => {
     shader.uniforms.clothDelta = { value: cloth.delta };
     shader.uniforms.clothRotation = { value: cloth.rotation };
+    shader.uniforms.fringeRotation = { value: cloth.fringe };
     shader.vertexShader =
       clothShader +
       'varying vec2 loomUV;\n' +
@@ -46,14 +47,15 @@ function shadeSilk(
         .replace(
           '#include <beginnormal_vertex>',
           `#include <beginnormal_vertex>
-        vec4 rotation = normalize(sampleCloth(clothRotation));
+        vec4 rotation = sampleCloth(clothRotation, true);
+        if (_cloth.z > 0.) rotation = sampleFringe(rotation);
         objectNormal = rotateWithCloth(objectNormal, rotation);`,
         )
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
         loomUV = uv;
-        transformed += sampleCloth(clothDelta).xyz + rotateWithCloth(clothOffset, rotation) - clothOffset;`,
+        transformed += sampleCloth(clothDelta, false).xyz + rotateWithCloth(clothOffset, rotation) - clothOffset;`,
         );
     if (!useWeave) return;
     shader.uniforms.silkWeave = { value: weave };
@@ -70,13 +72,16 @@ function shadeSilk(
         float dyeVariation = 0.024 * sin(loomUV.x * 224. + 0.6 * sin(loomUV.y * 71.))
                            + 0.018 * sin(loomUV.y * 192. - 0.7 * sin(loomUV.x * 29.));
         diffuseColor.rgb *= ${brocade ? '0.66 + 0.65' : '0.78 + 0.44'} * silkSample.b + dyeVariation;
-        ${brocade ? 'if (!gl_FrontFacing) diffuseColor.rgb *= vec3(.48,.35,.45);' : ''}`,
+`,
         )
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
-        vec2 silkSlope = (silkSample.rg * 2. - 1.) * (.15 + .18 * yarnDetail);
-        normal = normalize(normal + silkSlope.x * tbn[0] + silkSlope.y * tbn[1]);`,
+        float faceAngle = abs(dot(nonPerturbedNormal, normalize(vViewPosition)));
+        float foldFade = smoothstep(.035, .24, faceAngle);
+        vec2 silkSlope = (silkSample.rg * 2. - 1.) * (.15 + .18 * yarnDetail) * foldFade;
+        normal = normalize(normal + silkSlope.x * tbn[0] + silkSlope.y * tbn[1]);
+        ${brocade ? 'diffuseColor.rgb *= mix(vec3(.72,.65,.70), gl_FrontFacing ? vec3(1.) : vec3(.48,.35,.45), foldFade);' : ''}`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
@@ -88,7 +93,7 @@ function shadeSilk(
           THREE.ShaderChunk.lights_physical_fragment.replace(
             'vec2 anisotropyV = anisotropyVector;',
             'vec2 yarnAxis = mix(vec2(1., 0.), vec2(0., 1.), silkSample.a);\n' +
-              'vec2 anisotropyV = mix(anisotropyVector * .64, normalize(yarnAxis) * length(anisotropyVector), yarnDetail);',
+              'vec2 anisotropyV = mix(anisotropyVector * .64, normalize(yarnAxis) * length(anisotropyVector), yarnDetail * foldFade);',
           ),
         );
   };
