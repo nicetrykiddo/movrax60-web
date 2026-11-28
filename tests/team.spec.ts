@@ -28,7 +28,9 @@ async function swipe(page: Page, target: Locator, dx: number, dy = 0) {
     });
     for (let step = 1; step <= 12; step++) {
       await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchMove', touchPoints: [{ x: x + dx * step / 12, y: y + dy * step / 12 }],
+        type: 'touchMove',
+        touchPoints: [{ x: x + dx * step / 12, y: y + dy * step / 12 }],
+        timestamp: startTime + step * 0.01,
       });
     }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: startTime + 0.13 });
