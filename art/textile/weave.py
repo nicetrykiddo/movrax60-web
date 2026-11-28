@@ -129,7 +129,7 @@ def make_mesh(name, verts, faces, mats, uv=None, binding=None):
         for loop in mesh.loops:
             layer.data[loop.index].uv = uv[loop.vertex_index]
     cloth = mesh.attributes.new("_CLOTH", "FLOAT_VECTOR", "POINT")
-    coords = ((u, v, 0) for u, v in binding) if binding is not None else map(cloth_coordinates, verts)
+    coords = binding if binding is not None else map(cloth_coordinates, verts)
     cloth.data.foreach_set("vector", [coord for point in coords for coord in point])
     return obj
 
@@ -158,7 +158,7 @@ def make_flag(name, nx, ny, position, material, crest=False):
         faces = [(i, i+1, i+nx+2, i+nx+1) for y in range(ny) for x in range(nx)
                  for i in [y*(nx+1)+x]]
     obj = make_mesh(name, [position(u,v) for u,v in uv], faces,
-                    [material, copper] if crest else [material], uv, uv)
+                    [material, copper] if crest else [material], uv, [(u, v, 0) for u, v in uv])
     if crest:
         source = bpy.data.images.load(str(ROOT/"art/pin/original.png"))
         size = source.size[0]
@@ -176,9 +176,11 @@ def make_flag(name, nx, ny, position, material, crest=False):
 make_flag("01 | House standard", 65, 55, surface, wine, True)
 # Tubular chain stitches and unravelled yarn share the cloth binding.
 verts, faces, thread_materials = [], [], []
-def yarn(points, radius, material_index, taper=0):
-    start = len(verts)
+def yarn(points, radius, material_index, taper=0, root_u=None):
     sides = 4
+    if root_u is not None:
+        fringe_binding.extend((root_u, 0, i/(len(points)-1)) for i in range(len(points)) for _ in range(sides))
+    start = len(verts)
     for i, point in enumerate(points):
         tangent = (points[min(i+1,len(points)-1)] - points[max(i-1,0)]).normalized()
         cross = tangent.cross(Vector((0,1,0)))
@@ -198,6 +200,16 @@ def yarn(points, radius, material_index, taper=0):
                 thread_materials.append(material_index)
 
 
+def transfer_yarn(name, materials, binding=None):
+    obj = make_mesh(name, verts, faces, materials, binding=binding)
+    for face, index in zip(obj.data.polygons, thread_materials):
+        face.material_index = index
+    verts.clear()
+    faces.clear()
+    thread_materials.clear()
+    return obj
+
+
 def sewn(u,v):
     return surface(u,v)+Vector((0,-.014,0))
 
@@ -208,32 +220,34 @@ for v in (.009,.021,.965,.977):
         yarn([sewn(u,v),sewn(u+.0034,v+.001),sewn(u+.0078,v)],.0047,0)
 for u in (.012,.977):
     yarn([sewn(u,i/84) for i in range(85)],.009,0)
-for i in range(285):
-    u = (i+rng.random())/285
-    root = surface(u,0)
-    run = Vector((rng.uniform(-.025,.025),rng.uniform(-.055,.047),-rng.uniform(.045,.155)))
-    width = rng.uniform(.0019,.0035)
-    curve = rng.uniform(-.024,.026)
-    phase = rng.random()*2*pi
+transfer_yarn("05 | Bound hem", [selvedge])
+fringe_binding = []
+for i in range(108):
+    u = (i+.45+rng.uniform(-.18,.18))/108
+    root = surface(u, 0)
+    tuft_length = rng.uniform(.075,.125)
+    strand_count = 3 if i%5 == 1 else 2
+    for strand in range(strand_count):
+        offset = (strand-(strand_count-1)*.5)
+        knot = root + Vector((offset*.003, 0, .002))
+        length = tuft_length*rng.uniform(.86,1.19)
+        width = rng.uniform(.00155,.0025)
+        sweep = offset*.012+rng.uniform(-.013,.013)
+        phase = rng.random()*2*pi
 
-    def loose_end(t):
-        return root + run*t + Vector((curve*t*t, .011*sin(pi*t+phase)*t, .005*sin(2*pi*t)*t))
+        def hanging(t):
+            return knot + Vector((
+                sweep*t*t+.004*sin(4*pi*t+phase)*t,
+                .008*sin(1.8*pi*t+phase)*t,
+                -length*t,
+            ))
 
-    yarn([loose_end(k/5) for k in range(6)],width,int(i%5!=0),.83)
-    if i%4==1:
-        # A broken ply spirals out of the bundle and tapers to a loose fibre.
-        length = rng.uniform(.56,1.16)
-        splay = rng.uniform(-.016,.016)
-        def broken_ply(t):
-            angle = phase + t*4*pi
-            return loose_end(t*length) + Vector((
-                .0022*cos(angle) + splay*t*t,
-                .0022*sin(angle) + .009*t*t,
-                0))
-        yarn([broken_ply(k/6) for k in range(7)],width*.46,1,.88)
-threads = make_mesh("05 | Hem and fringe",verts,faces,[selvedge,raw])
-for face, index in zip(threads.data.polygons,thread_materials):
-    face.material_index = index
+        yarn([hanging(k/6) for k in range(7)], width, int(i%6!=0), .80, u)
+    if i%4 == 2:
+        # A loose ply follows the tuft at its root and separates near the tip.
+        yarn([root+Vector((.008*t*t, .005*sin(4*pi*t), -tuft_length*t))
+              for t in [k/5 for k in range(6)]], .0013, 1, .86, u)
+transfer_yarn("06 | Hanging silk fringe", [selvedge, raw], fringe_binding)
 
 # The competition band and its reverse are sewn to this same surface.
 def stitch_point(u, v, offset=.014):
@@ -242,19 +256,6 @@ def stitch_point(u, v, offset=.014):
     return surface(u,v) + along.cross(up).normalized()*offset
 
 
-def transfer_yarn(name, materials):
-    obj = make_mesh(name, verts, faces, materials)
-    for face, index in zip(obj.data.polygons, thread_materials):
-        face.material_index = index
-    verts.clear()
-    faces.clear()
-    thread_materials.clear()
-    return obj
-
-
-verts.clear()
-faces.clear()
-thread_materials.clear()
 for v in (.055,.137):
     for side in (-1,1):
         yarn([stitch_point(k/150,v,side*.012) for k in range(151)],.0047,0)
@@ -278,7 +279,14 @@ for mark in range(5):
             yarn([eye(radius*cos(i*pi/36),radius*sin(i*pi/36),side) for i in range(73)],.006,0)
         for route in [glyphs[mark]] + ([[(0,-.55),(0,.55)]] if mark==2 else
                                         [[(-.46,.46),(.46,-.46)]] if mark==3 else []):
-            yarn([eye(x,y,side) for x,y in route],.009,0)
+            # The glyph bars need intermediate vertices to bend with the hem.
+            path = []
+            for start, end in zip(route, route[1:]):
+                steps = max(1, math.ceil(math.dist(start,end)*8))
+                path.extend((start[0]+(end[0]-start[0])*k/steps,
+                             start[1]+(end[1]-start[1])*k/steps) for k in range(steps))
+            path.append(route[-1])
+            yarn([eye(x,y,side) for x,y in path],.009,0)
     foil = textile("Event thread %d"%(mark+1),(.83,.48,.19),.20)
     transfer_yarn("Mark_%d"%(mark+1),[foil])
 
@@ -287,7 +295,7 @@ nx,ny=28,12
 uv=[(x/nx,y/ny) for y in range(ny+1) for x in range(nx+1)]
 label_faces=[(i,i+nx+1,i+nx+2,i+1) for y in range(ny) for x in range(nx) for i in [y*(nx+1)+x]]
 make_mesh("Roster_label",[stitch_point(.623+u*.266,.192+v*.184,-.027) for u,v in uv],
-          label_faces,[plum],uv)
+          label_faces,[plum],uv,[(.623+u*.266,.192+v*.184,0) for u,v in uv])
 for v in (.20,.368):
     yarn([stitch_point(.63+i*.25/70,v,-.036) for i in range(71)],.0055,0)
 for u in (.63,.88):
