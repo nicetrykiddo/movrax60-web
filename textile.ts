@@ -66,7 +66,7 @@ function shadeSilk(
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-        vec2 repeats = vec2(41., 33.);
+        vec2 repeats = vec2(164., 132.);
         vec4 silkSample = texture2D(silkWeave, loomUV * repeats);
         vec2 yarnFootprint = fwidth(loomUV * repeats * 8.);
         float yarnDetail = 1. - smoothstep(.28, .95, max(yarnFootprint.x, yarnFootprint.y));

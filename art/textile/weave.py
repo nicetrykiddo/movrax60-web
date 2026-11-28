@@ -46,8 +46,8 @@ def textile(name, rgb, metal=0.04):
     uv = nodes.new("ShaderNodeTexCoord")
     axes = nodes.new("ShaderNodeSeparateXYZ")
     links.new(uv.outputs["UV"], axes.inputs[0])
-    x = calc("MULTIPLY", axes.outputs["X"], 328)
-    y = calc("MULTIPLY", axes.outputs["Y"], 264)
+    x = calc("MULTIPLY", axes.outputs["X"], 1312)
+    y = calc("MULTIPLY", axes.outputs["Y"], 1056)
     warp = calc("FLOOR", x)
     weft = calc("FLOOR", y)
 
@@ -64,7 +64,7 @@ def textile(name, rgb, metal=0.04):
     height = calc("MAXIMUM", strand(x, calc("SUBTRACT", y, 1), warp), strand(y, weft, x))
     bump = nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = .22
-    bump.inputs["Distance"].default_value = .003
+    bump.inputs["Distance"].default_value = .00075
     links.new(height, bump.inputs["Height"])
     links.new(bump.outputs[0], bsdf.inputs["Normal"])
     return mat
@@ -235,31 +235,28 @@ for u in (.012,.977):
     yarn([sewn(u,i/84) for i in range(85)],.009,0)
 transfer_yarn("05 | Bound hem", [selvedge])
 fringe_binding = []
-for i in range(108):
-    u = (i+.45+rng.uniform(-.18,.18))/108
+# Three plies wind around a common core. The bound part stays full through
+# most of its length and the plies separate only at the cut end.
+for i in range(104):
+    u = (i+.5+rng.uniform(-.12,.12))/104
     root = surface(u, 0)
-    tuft_length = rng.uniform(.075,.125)
-    strand_count = 3 if i%5 == 1 else 2
-    for strand in range(strand_count):
-        offset = (strand-(strand_count-1)*.5)
-        knot = root + Vector((offset*.003, 0, .002))
-        length = tuft_length*rng.uniform(.86,1.19)
-        width = rng.uniform(.00155,.0025)
-        sweep = offset*.012+rng.uniform(-.013,.013)
-        phase = rng.random()*2*pi
-
-        def hanging(t):
-            return knot + Vector((
-                sweep*t*t+.004*sin(4*pi*t+phase)*t,
-                .008*sin(1.8*pi*t+phase)*t,
-                -length*t,
-            ))
-
-        yarn([hanging(k/6) for k in range(7)], width, int(i%6!=0), .80, u)
-    if i%4 == 2:
-        # A loose ply follows the tuft at its root and separates near the tip.
-        yarn([root+Vector((.008*t*t, .005*sin(4*pi*t), -tuft_length*t))
-              for t in [k/5 for k in range(6)]], .0013, 1, .86, u)
+    length = rng.uniform(.135,.171)
+    radius = rng.uniform(.0033,.0041)
+    lean = rng.uniform(-.010,.010)
+    phase = rng.random()*2*pi
+    for ply in range(3):
+        points = []
+        for k in range(17):
+            t = k/16
+            tail = max(0, (t-.78)/.22)
+            angle = phase+2*pi*(ply/3+1.55*t)
+            coil = radius*(.86+.85*tail*tail)
+            points.append(root + Vector((
+                lean*t*t+coil*cos(angle),
+                .004*sin(pi*t)+coil*sin(angle),
+                .002-length*t,
+            )))
+        yarn(points, radius, int((ply+i)%5 == 0), .29, u)
 transfer_yarn("06 | Hanging silk fringe", [selvedge, raw], fringe_binding)
 
 # The competition band and its reverse are sewn to this same surface.
