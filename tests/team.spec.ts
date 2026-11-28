@@ -19,13 +19,19 @@ async function swipe(page: Page, target: Locator, dx: number, dy = 0) {
   const y = Math.max(20, Math.min(box.y + box.height / 2, viewport.height - 40));
   const cdp = await page.context().newCDPSession(page);
   try {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    // Send the gesture with a fixed duration even if a frame delays a CDP reply.
+    const startTime = Date.now() / 1000 - 0.25;
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y }],
+      timestamp: startTime,
+    });
     for (let step = 1; step <= 12; step++) {
       await cdp.send('Input.dispatchTouchEvent', {
         type: 'touchMove', touchPoints: [{ x: x + dx * step / 12, y: y + dy * step / 12 }],
       });
     }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: startTime + 0.13 });
   } finally {
     await cdp.detach();
   }
