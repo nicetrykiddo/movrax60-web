@@ -2,6 +2,7 @@
 import json
 import math
 import random
+from bisect import bisect_right
 from math import cos, pi, sin
 from pathlib import Path
 
@@ -223,17 +224,84 @@ def transfer_yarn(name, materials, binding=None):
     return obj
 
 
-def sewn(u,v):
-    return surface(u,v)+Vector((0,-.014,0))
+# Each vertex of a stitch has its own cloth UV. A rounded yarn crown rises
+# off the silk and tapers back into its needle holes at the two ends.
+embroidery_uv = []
+width, height = 4.35, 3.49
 
 
-for v in (.009,.021,.965,.977):
-    for i in range(97):
-        u = (i+.15)/97
-        yarn([sewn(u,v),sewn(u+.0034,v+.001),sewn(u+.0078,v)],.0047,0)
-for u in (.012,.977):
-    yarn([sewn(u,i/84) for i in range(85)],.009,0)
-transfer_yarn("05 | Bound hem", [selvedge])
+def stitch_point(u, v, offset):
+    along = surface(u+.0001, v) - surface(u-.0001, v)
+    up = surface(u, v+.0001) - surface(u, v-.0001)
+    return surface(u, v) + along.cross(up).normalized()*offset
+
+
+def embroider(start, end, radius, side, strand_height):
+    du, dv = end[0]-start[0], end[1]-start[1]
+    dx, dy = du*width, dv*height
+    length = math.hypot(dx, dy)
+    cross_u, cross_v = -dy/length/width, dx/length/height
+    def vertex(u, v, lift):
+        verts.append(stitch_point(u, v, side*lift))
+        embroidery_uv.append((u, v, 0))
+        return len(verts)-1
+
+    def face(indices):
+        faces.append(indices if side == 1 else indices[::-1])
+        thread_materials.append(0)
+
+    # A single vertex at each needle hole closes the crown without end caps.
+    entry = vertex(*start, .0005)
+    for row, t in enumerate((.24, .69)):
+        arch = sin(pi*t)
+        for col, (spread, crown) in enumerate(((-1, 0), (-.62, .78), (0, 1), (.62, .78), (1, 0))):
+            across = radius*(.23+.77*arch**.5)*spread
+            u = start[0]+du*t+cross_u*across
+            v = start[1]+dv*t+cross_v*across
+            i = vertex(u, v, .0005+strand_height*arch*crown)
+            if col and row == 0:
+                face((entry, i-1, i))
+            elif col:
+                face((i-6, i-1, i, i-5))
+    tip = vertex(*end, .0005)
+    for i in range(tip-5, tip-1):
+        face((i, tip, i+1))
+
+
+def finish_embroidery(name, material):
+    transfer_yarn(name, [material], embroidery_uv)
+    embroidery_uv.clear()
+
+
+def rounded_border(left, bottom, right, top, radius, spacing, thread_radius):
+    rx, ry = radius/width, radius/height
+    path = []
+    for cx, cy, angle in [(right-rx, top-ry, 0), (left+rx, top-ry, 90),
+                          (left+rx, bottom+ry, 180), (right-rx, bottom+ry, 270)]:
+        for i in range(9):
+            a = math.radians(angle+i*90/8)
+            path.append((cx+rx*cos(a), cy+ry*sin(a)))
+    path.append(path[0])
+    lengths = [0.]
+    for a, b in zip(path, path[1:]):
+        lengths.append(lengths[-1]+math.hypot((b[0]-a[0])*width, (b[1]-a[1])*height))
+    stitches = round(lengths[-1]/spacing)
+
+    def at(distance):
+        segment = min(len(path)-2, bisect_right(lengths, distance)-1)
+        t = (distance-lengths[segment])/(lengths[segment+1]-lengths[segment])
+        a, b = path[segment:segment+2]
+        return (a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t)
+
+    for i in range(stitches):
+        start, end = (at((i+t)*lengths[-1]/stitches) for t in (.03,.97))
+        for side in (-1, 1):
+            embroider(start, end, thread_radius, side, thread_radius*.85)
+
+
+rounded_border(.012, .012, .982, .979, .034, .049, .0038)
+rounded_border(.020, .021, .974, .970, .028, .049, .0028)
+finish_embroidery("05 | Double-turned hem stitching", selvedge)
 fringe_binding = []
 # Three plies wind around a common core. The bound part stays full through
 # most of its length and the plies separate only at the cut end.
@@ -259,46 +327,43 @@ for i in range(104):
         yarn(points, radius, int((ply+i)%5 == 0), .29, u)
 transfer_yarn("06 | Hanging silk fringe", [selvedge, raw], fringe_binding)
 
-# The competition band and its reverse are sewn to this same surface.
-def stitch_point(u, v, offset=.014):
-    along = surface(u+.001,v)-surface(u-.001,v)
-    up = surface(u,v+.001)-surface(u,v-.001)
-    return surface(u,v) + along.cross(up).normalized()*offset
-
-
-for v in (.055,.137):
-    for side in (-1,1):
-        yarn([stitch_point(k/150,v,side*.012) for k in range(151)],.0047,0)
-for v in (.087,.115,.143):
-    for side in (-1,1):
-        for k in range(27):
-            u=.908+.09*k/27
-            yarn([stitch_point(u,v+(u-.91)*.28,side*.018),
-                  stitch_point(u+.003,v+(u-.91)*.28+.008,side*.02)],.0041,0)
-transfer_yarn("Band piping and three repair stitches",[copper])
+# A closed line of backstitch ends inside the turned hem on all four sides.
+band_gold = textile("Honey silk binding", (.76, .40, .14), .13)
+rounded_border(.047, .054, .944, .137, .076, .035, .0046)
+finish_embroidery("Competition band | Backstitch", band_gold)
 
 glyphs = [[(-.50,0),(0,.60),(.50,0),(0,-.60),(-.50,0)],
           [(0,-.60),(0,.60)], [(-.55,0),(.55,0)], [(-.46,-.46),(.46,.46)],
-          [(cos(i*pi/16)*.47,sin(i*pi/16)*.47) for i in range(33)]]
+          [(cos(i*pi/24)*.47,sin(i*pi/24)*.47) for i in range(49)]]
 for mark in range(5):
     center = .16+mark*.156
-    def eye(x,y,side):
-        return stitch_point(center+x*.026,.095+y*.033,.018*side)
+
+    def emblem(x, y):
+        return (center+x*.026, .095+y*.033)
+
     for side in (-1,1):
-        for radius in (.90,1.07):
-            yarn([eye(radius*cos(i*pi/36),radius*sin(i*pi/36),side) for i in range(73)],.006,0)
-        for route in [glyphs[mark]] + ([[(0,-.55),(0,.55)]] if mark==2 else
-                                        [[(-.46,.46),(.46,-.46)]] if mark==3 else []):
-            # The glyph bars need intermediate vertices to bend with the hem.
-            path = []
+        # Slanted satin stitches overlap around the rim like a bullion-thread badge.
+        for i in range(72):
+            a = i*2*pi/72
+            embroider(emblem(.84*cos(a-.045), .84*sin(a-.045)),
+                      emblem(1.04*cos(a+.047), 1.04*sin(a+.047)), .0068, side, .0048)
+        routes = [glyphs[mark]]
+        if mark == 2:
+            routes.append([(0,-.55),(0,.55)])
+        if mark == 3:
+            routes.append([(-.46,.46),(.46,-.46)])
+        for route in routes:
             for start, end in zip(route, route[1:]):
-                steps = max(1, math.ceil(math.dist(start,end)*8))
-                path.extend((start[0]+(end[0]-start[0])*k/steps,
-                             start[1]+(end[1]-start[1])*k/steps) for k in range(steps))
-            path.append(route[-1])
-            yarn([eye(x,y,side) for x,y in path],.009,0)
-    foil = textile("Event thread %d"%(mark+1),(.83,.48,.19),.20)
-    transfer_yarn("Mark_%d"%(mark+1),[foil])
+                dx, dy = end[0]-start[0], end[1]-start[1]
+                length = math.hypot(dx, dy)
+                steps = max(1, round(length/.075))
+                for j in range(steps):
+                    t = (j+.5)/steps
+                    x, y = start[0]+dx*t, start[1]+dy*t
+                    ax, ay = (-dy*.092+dx*.024)/length, (dx*.092+dy*.024)/length
+                    embroider(emblem(x-ax,y-ay), emblem(x+ax,y+ay), .006, side, .0048)
+    foil = textile("Event thread %d"%(mark+1), (.98,.68,.37), .16)
+    finish_embroidery("Mark_%d"%(mark+1), foil)
 
 # Double-faced cloth carries a maker's label on its reverse.
 nx,ny=28,12
