@@ -248,9 +248,9 @@ function findSurfaceCrossing(cloth: ClothSimulation) {
       ray.origin.copy(points[first]);
       ray.direction.subVectors(points[second], points[first]);
       const length = ray.direction.length();
-      if (length * length > restLengths.get(key)! * 1.35 ** 2)
+      if (length * length > restLengths.get(key)! * 1.12 ** 2)
         throw new Error(
-          `Grip stretched mesh edge ${first}–${second} by more than 35%`,
+          `Grip stretched mesh edge ${first}–${second} by more than 12%`,
         );
       ray.direction.divideScalar(length);
       bounds

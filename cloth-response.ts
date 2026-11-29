@@ -337,7 +337,7 @@ export class ClothSimulation {
       this.grip.target.add(vector.clampLength(0, 0.091));
     }
     for (let pass = 0; pass < solverPasses; pass++) {
-      if (this.grip && pass < 2) this.constrainGrip(this.grip, 0.78);
+      if (this.grip && pass < 2) this.constrainGrip(this.grip, 0.72);
       const reverse = pass % 2 === 1;
       for (let n = 0; n < this.constraints.length; n++) {
         const edge =
@@ -363,9 +363,44 @@ export class ClothSimulation {
         p[b + 2] += z * scale * wb;
       }
     }
-    if (!this.isOpenSheet(old) || !this.isOpenSheet(p))
+    if (!this.isOpenSheet(old) || !this.isOpenSheet(p)) {
+      // A separating impulse in a tight fold can pull the neighboring yarns
+      // taut. Relax that strain, then validate the corrected sweep again.
       this.contact.solve(old, p, this.mass);
+      for (let iteration = 0; iteration < 2; iteration++) {
+        if (!this.relaxTautYarns()) break;
+        this.contact.solve(old, p, this.mass);
+      }
+    }
     this.swingFringe();
+  }
+
+  private relaxTautYarns() {
+    const p = this.positions;
+    let changed = false;
+    for (const edge of this.constraints) {
+      if (edge.stretch < 0.5) continue; // Two-step bending constraints can shorten freely.
+      const a = edge.a * 3,
+        b = edge.b * 3;
+      const dx = p[a] - p[b],
+        dy = p[a + 1] - p[b + 1],
+        dz = p[a + 2] - p[b + 2];
+      const lengthSq = dx * dx + dy * dy + dz * dz;
+      if (lengthSq <= (1.06 * edge.distance) ** 2) continue;
+      const wa = this.mass[edge.a],
+        wb = this.mass[edge.b];
+      if (wa + wb === 0) continue;
+      const scale =
+        (1 - (1.045 * edge.distance) / Math.sqrt(lengthSq)) / (wa + wb);
+      p[a] -= dx * wa * scale;
+      p[a + 1] -= dy * wa * scale;
+      p[a + 2] -= dz * wa * scale;
+      p[b] += dx * wb * scale;
+      p[b + 1] += dy * wb * scale;
+      p[b + 2] += dz * wb * scale;
+      changed = true;
+    }
+    return changed;
   }
 
   // In a single-valued drape, separated folds cannot touch. Certify that
@@ -504,7 +539,7 @@ export class ClothSimulation {
       if (!this.mass[node]) continue;
       const r2 =
         vector.fromArray(this.rest, node * 3).distanceToSquared(materialPoint) /
-        0.39 ** 2;
+        0.32 ** 2;
       if (r2 < 1)
         patch.push({ node, influence: (1 - r2) ** 2 * this.mass[node] });
     }
