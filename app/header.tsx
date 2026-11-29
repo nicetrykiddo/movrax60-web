@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { ArrowUpRight, Menu, Volume2, VolumeX, X } from 'lucide-react';
 import Link from 'next/link';
@@ -19,37 +19,49 @@ export function Header() {
   const [active, setActive] = useState(members ? 'Members' : 'Home');
   const [on, setOn] = useState(false);
   const [open, setOpen] = useState(false);
-  const player = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
     function track() {
       const i = readingIndex(filmProgress());
-      setActive(path === '/' ? (i === 3 ? 'Contact' : 'Home') :
-        links.find(([, href]) => href.replace(/\/$/, '') === path.replace(/\/$/, ''))?.[0] ?? '');
-
+      setActive(
+        path === '/'
+          ? i === 3
+            ? 'Contact'
+            : 'Home'
+          : (links.find(
+              ([, href]) => href.replace(/\/$/, '') === path.replace(/\/$/, ''),
+            )?.[0] ?? ''),
+      );
     }
     track();
     document.addEventListener('flag:reading', track);
     return () => document.removeEventListener('flag:reading', track);
   }, [path]);
-  useEffect(() => () => player.current?.pause(), []);
-  async function toggleAudio() {
-    if (!player.current) {
-      player.current = new Audio('/audio/ambient.mp3');
-      player.current.loop = true;
-      player.current.volume = 0.32;
+  const trackName = path.includes('/members')
+    ? 'window'
+    : path.includes('/results')
+      ? 'projector'
+      : 'ambient';
+  useEffect(() => {
+    if (!on) return;
+    const audio = new Audio('/audio/' + trackName + '.mp3');
+    let active = true;
+    audio.loop = true;
+    audio.volume = 0.32;
+    function sync() {
+      if (document.hidden) audio.pause();
+      else
+        audio.play().catch(() => {
+          if (active && !document.hidden) setOn(false);
+        });
     }
-    if (player.current.paused) {
-      try {
-        await player.current.play();
-        setOn(true);
-      } catch {
-        setOn(false);
-      }
-    } else {
-      player.current.pause();
-      setOn(false);
-    }
-  }
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      active = false;
+      audio.pause();
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [on, trackName]);
   const menuLinks = links.map(([label, href]) => {
     const dest = href;
     const props = {
@@ -73,7 +85,12 @@ export function Header() {
       </Link>
     );
   });
-  if (!['/', '/results', '/members', '/field-notes'].includes(path.replace(/\/$/, '') || '/')) return null;
+  if (
+    !['/', '/results', '/members', '/field-notes'].includes(
+      path.replace(/\/$/, '') || '/',
+    )
+  )
+    return null;
   return (
     <header className="bar">
       <BrandLink />
@@ -85,10 +102,15 @@ export function Header() {
           className="sound"
           aria-pressed={on}
           aria-label={on ? 'Sound on' : 'Sound off'}
-          onClick={toggleAudio}
+          onClick={() => setOn((value) => !value)}
         >
           {on ? <Volume2 /> : <VolumeX />}
-          <span className="audio-meter" aria-hidden="true"><i/><i/><i/><i/></span>
+          <span className="audio-meter" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
         </button>
         <Dialog.Root open={open} onOpenChange={setOpen}>
           <Dialog.Trigger className="mobile-trigger round" aria-label="Menu">

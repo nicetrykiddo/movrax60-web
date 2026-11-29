@@ -1,6 +1,6 @@
 # movrax60
 
-A Next.js site for an international CTF team. One live Three.js camera follows the team's flag from its crest along five stitched result marks, around the hem to the roster label, and back out for contact. Anime.js animates the result readouts as they enter.
+Home follows a live Three.js flag from the crest to its hem, the members and contact. CTF Results screens three featured placements before the complete filterable table. Members pairs eight profiles with a rainy night window. Field Notes opens with the Salt Crown recap.
 
 ## Run locally
 
@@ -17,4 +17,12 @@ Use `npm run build` and `npm start` for the production build. The repository use
 - Open `art/textile/standard.blend` for the Blender rig. Run `blender -b -t 4 --python art/textile/weave.py` to regenerate it and export `public/models/standard.glb`. The model export includes a shared cloth binding for the silk, stitching, and fringe. `cloth-response.ts` simulates the cloth around the fixed hoist edge. `textile.ts` handles lighting, rendering, and pointer input, and `flag-track.ts` defines the camera path.
 - Edit `records.json` for results, member details, and contacts. Add URLs to enable the Telegram, Discord, and email links. The Hack The Box placement is player-reported.
 
-Scrolling works with wheel, trackpad and touch. Grab the silk and drag up to pull it toward you or down to push it away. Drag toward the fixed edge to fold it inward. On touch, hold the cloth briefly before dragging up or down. In results, use the eyelets, dot index, arrow keys or horizontal swipe. The roster has eight direct profile anchors. Reduced-motion mode holds a stable pose for each reading position.
+Scrolling works with wheel, trackpad and touch. Grab the silk and drag up to pull it toward you or down to push it away. Drag toward the fixed edge to fold it inward. On touch, hold the cloth briefly before dragging up or down. The roster supports direct links, native scrolling and arrow keys. Reduced motion holds the cloth at a stable pose and disables the Results camera movement. Sound is opt-in and changes with the route.
+
+## Scene photography
+
+- Projector by [Jeremy Yap](https://unsplash.com/photos/J39X2xX_8CQ).
+- Rain on glass by [Christian Ladewig](https://unsplash.com/photos/ckyhWjWa3kU).
+- Salinas Grandes by [Mauro Mathys](https://unsplash.com/photos/Ck1TvNjEBUQ). The salt landscape illustrates the edition title.
+
+The photographs are distributed under the [Unsplash License](https://unsplash.com/license). Desktop and mobile crops are served locally.

@@ -9,7 +9,23 @@ export const metadata: Metadata = {
 };
 export default function MembersPage() {
   return (
-    <div className="directory"><div className="window-scene" aria-hidden="true"><i/></div>
+    <div className="directory">
+      <div className="window-scene" aria-hidden="true">
+        <i />
+        <div className="condensation">
+          {Array.from({ length: 14 }, (_, i) => (
+            <b
+              key={i}
+              style={{
+                left: ((i * 37 + 13) % 98) + '%',
+                top: ((i * 23 + 11) % 80) + '%',
+                animationDelay: -(i * 3.1) + 's',
+                animationDuration: 12 + (i % 6) + 's',
+              }}
+            />
+          ))}
+        </div>
+      </div>
       <main id="main" className="roster">
         <div className="member-sheet">
           <Link className="quiet-link to-film" href="/#team">
@@ -31,7 +47,10 @@ export default function MembersPage() {
                   id={playerId(m.handle)}
                   key={m.handle}
                 >
-                  <p className="eyebrow">{m.handle === 'nicetrykiddo' ? 'Captain' : 'Player'} · {String(i+1).padStart(2,'0')} / 08</p>
+                  <p className="eyebrow">
+                    {m.handle === 'nicetrykiddo' ? 'Captain' : 'Player'} ·{' '}
+                    {String(i + 1).padStart(2, '0')} / 08
+                  </p>
                   <h2>{m.handle}</h2>
                   {m.focus && <p>{m.focus}</p>}
                   <p>First listed in {m.since}.</p>

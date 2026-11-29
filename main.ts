@@ -23,10 +23,8 @@ export function attachInterface() {
       el.inert = i !== j;
       el.toggleAttribute('data-active', i === j);
     });
-    const choicesHere = film ? [] : choices,
-      selected = film ? i - 1 : i;
-    choicesHere.forEach((a, j) => {
-      if (j === selected) a.setAttribute('aria-current', 'location');
+    choices.forEach((a, j) => {
+      if (j === i) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
     });
     if (film) {
@@ -86,6 +84,23 @@ export function attachInterface() {
     const hash = location.hash;
     if (film) {
       const id = hash.slice(1);
+      const legacyResults: Record<string, string> = {
+        results: '',
+        'cyber-apocalypse': '',
+        nullcon: 'Nullcon',
+        ritsec: 'RITSEC',
+        script: 'scriptCTF',
+        chronos: 'CSCTF',
+      };
+      if (Object.hasOwn(legacyResults, id)) {
+        const query = legacyResults[id];
+        location.replace(
+          query
+            ? '/results/?q=' + encodeURIComponent(query) + '#all-results'
+            : '/results/',
+        );
+        return;
+      }
       const anchor =
         !id || id === 'top' || id === 'main'
           ? panels[0]
@@ -180,8 +195,7 @@ export function attachInterface() {
   addEventListener(
     'hashchange',
     () => {
-      if (directory) restore();
-      else restore();
+      restore();
     },
     { signal },
   );

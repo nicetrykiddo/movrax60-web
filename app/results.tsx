@@ -1,6 +1,5 @@
 import records from '../records.json';
 
-
 const star = records.spotlight;
 const featured = records.featured.slice(0, 2);
 const number = (n: number) => n.toLocaleString('en-GB');

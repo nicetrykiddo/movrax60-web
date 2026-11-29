@@ -51,7 +51,9 @@ export default function HomePage() {
           <p className="eyebrow">movrax60 / The standard</p>
           <h2>Under the crest.</h2>
           <p className="lede">Follow the hem to meet the team.</p>
-          <a className="action primary" href="#team">Meet the team <ArrowDownRight /></a>
+          <a className="action primary" href="#team">
+            Meet the team <ArrowDownRight />
+          </a>
         </Stop>
         <Stop index={2}>
           <p className="eyebrow">
