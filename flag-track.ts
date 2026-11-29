@@ -11,13 +11,23 @@ export const stops = [
   { id: 'contact', at: 1, enter: 0.895 },
 ] as const;
 
+// A quarter of the original passage completes the orbit from the reverse.
+export const filmCycle = 1.25;
+
+export function loopPosition(position: number, length: number) {
+  return ((position % length) + length) % length;
+}
+
 export function filmProgress() {
-  const end = document.getElementById('contact');
-  if (!end || !document.querySelector('.film[data-playing]')) return 0;
-  return Math.max(0, Math.min(1, scrollY / Math.max(1, end.offsetTop)));
+  const origin = document.getElementById('identity');
+  if (!origin?.offsetTop) return 0;
+  return (
+    (filmCycle * loopPosition(scrollY, origin.offsetTop)) / origin.offsetTop
+  );
 }
 
 export function readingIndex(p: number) {
+  if (p >= 1.21) return 0;
   let i = stops.length - 1;
   while (i > 0 && p < stops[i].enter) i--;
   return i;
@@ -36,6 +46,9 @@ const keys = [
   [0.79, 0.755, 0.284, 151, 13, 3.4, 0.7, 0.51],
   [0.87, 0.74, 0.32, 158, 10, 3.78, 0.69, 0.5],
   [1, 0.5, 0.49, 162, 7, 7.7, 0.68, 0.51],
+  [1.075, 0.5, 0.5, 186, 8, 8.0, 0.68, 0.5],
+  [1.17, 0.48, 0.5, 294, 8, 7.9, 0.68, 0.5],
+  [filmCycle, 0.48, 0.5, 342, 6, 7.55, 0.68, 0.5],
 ];
 function slope(i: number, c: number) {
   if (i === 0 || i === keys.length - 1) return 0;

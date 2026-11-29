@@ -10,7 +10,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { Result, editions } from './results';
 import { BrandMark } from './brand';
-import { stops } from '../flag-track';
+import { filmCycle, stops } from '../flag-track';
 import records from '../records.json';
 
 function Stop({ index, children }: { index: number; children: ReactNode }) {
@@ -29,7 +29,11 @@ function Stop({ index, children }: { index: number; children: ReactNode }) {
 export default function HomePage() {
   return (
     <div className="home">
-      <main className="film" id="main">
+      <main
+        className="film"
+        id="main"
+        style={{ '--cycle': filmCycle } as CSSProperties}
+      >
         <div className="stage-fallback" aria-hidden="true">
           <BrandMark />
         </div>

@@ -432,12 +432,13 @@ h2 {
   text-transform: none;
 }
 .film[data-playing] {
-  height: calc(var(--passage) + 100svh);
+  --lap: calc(var(--passage) * var(--cycle));
+  height: calc(3 * var(--lap) + 100dvh);
   display: flow-root;
 }
 .film[data-playing] .film-stop {
   position: absolute;
-  top: calc(var(--passage) * var(--at));
+  top: calc(var(--lap) + var(--passage) * var(--at));
   height: 1px;
   min-height: 0;
   padding: 0;
@@ -534,7 +535,7 @@ h2 {
   background: linear-gradient(90deg, #181618fa, #19171a70 48%, transparent 72%);
 }
 .roster[data-book] {
-  height: 550svh;
+  height: calc(1350svh + 100dvh);
   padding-top: 0;
 }
 .member-sheet {

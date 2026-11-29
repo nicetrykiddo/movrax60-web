@@ -1,5 +1,5 @@
 import { animate } from 'animejs/animation';
-import { filmProgress, readingIndex, stops } from './flag-track';
+import { filmProgress, loopPosition, readingIndex, stops } from './flag-track';
 
 export function attachInterface() {
   const owner = new AbortController(),
@@ -63,37 +63,50 @@ export function attachInterface() {
     );
     first = false;
   }
-  function memberRange() {
-    return Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  function lapLength() {
+    if (film) return panels[0].offsetTop;
+    return Math.max(
+      1,
+      (document.documentElement.scrollHeight - innerHeight) / 3,
+    );
   }
+  let previousLap = 0,
+    previousPhase = 0;
   function follow() {
     frame = 0;
+    if (!film && !directory) return;
+    const lap = lapLength();
+    if (!lap) return;
+    const resized = previousLap > 0 && lap !== previousLap;
+    const position = resized ? previousPhase * lap : loopPosition(scrollY, lap);
+    previousLap = lap;
+    previousPhase = position / lap;
+    // Rebase well outside the middle lap so native wheel and touch scrolling
+    // can carry momentum across the actual end of the camera path.
+    if (resized || scrollY < lap * 0.4 || scrollY > lap * 2.6)
+      scrollTo({ top: lap + position, behavior: 'instant' });
     if (film) select(readingIndex(filmProgress()));
-    else if (directory)
-      select(
-        Math.max(
-          0,
-          Math.min(
-            profiles.length - 1,
-            Math.round((scrollY / memberRange()) * (profiles.length - 1)),
-          ),
-        ),
-      );
+    else
+      select(Math.round((position / lap) * profiles.length) % profiles.length);
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(follow);
   }
   function memberJump(i: number, instant: boolean) {
     window.scrollTo({
-      top: (memberRange() * i) / (profiles.length - 1),
+      top: lapLength() * (1 + i / profiles.length),
       behavior: instant || motion.matches ? 'instant' : 'smooth',
     });
   }
   function restore() {
     const hash = location.hash;
-    if (film && hash) {
+    if (film) {
       const id = hash === '#cyber-apocalypse' ? 'results' : hash.slice(1);
-      document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+      const anchor =
+        !id || id === 'top' || id === 'main'
+          ? panels[0]
+          : document.getElementById(id);
+      anchor?.scrollIntoView({ behavior: 'instant' });
     }
     if (directory) {
       const i = choices.findIndex((a) => a.hash === hash);
@@ -101,16 +114,53 @@ export function attachInterface() {
     }
     follow();
   }
+  function navigateFilm(anchor: HTMLElement, hash: string) {
+    const lap = lapLength();
+    const y = lap + loopPosition(scrollY, lap);
+    const destination =
+      anchor.offsetTop + Math.round((y - anchor.offsetTop) / lap) * lap;
+    if (Math.abs(y - scrollY) > 1) scrollTo({ top: y, behavior: 'instant' });
+    if (location.hash !== hash) history.pushState(null, '', hash);
+    scrollTo({
+      top: destination,
+      behavior: motion.matches ? 'instant' : 'smooth',
+    });
+  }
   function moveEvent(delta: number) {
     const index = Math.min(5, Math.max(1, current + delta));
-    const hash = '#' + stops[index].id;
-    if (location.hash !== hash) history.pushState(null, '', hash);
-    document
-      .getElementById(stops[index].id)
-      ?.scrollIntoView({ behavior: motion.matches ? 'instant' : 'smooth' });
+    navigateFilm(panels[index], '#' + stops[index].id);
   }
   film?.setAttribute('data-playing', '');
   directory?.setAttribute('data-book', '');
+  film?.ownerDocument.addEventListener(
+    'click',
+    (e) => {
+      const link = e.target instanceof Element ? e.target.closest('a') : null;
+      if (
+        !link ||
+        e.defaultPrevented ||
+        e.button ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        e.altKey
+      )
+        return;
+      if (
+        link.origin !== location.origin ||
+        link.pathname !== location.pathname
+      )
+        return;
+      const anchor =
+        link.hash === '#top'
+          ? panels[0]
+          : panels.find((el) => '#' + el.id === link.hash);
+      if (!anchor) return;
+      e.preventDefault();
+      navigateFilm(anchor, link.hash);
+    },
+    { signal },
+  );
   buttons.forEach((b) =>
     b.addEventListener('click', () => moveEvent(Number(b.dataset.step)), {
       signal,
@@ -164,12 +214,9 @@ export function attachInterface() {
           return;
         e.preventDefault();
         go(
-          Math.min(
-            profiles.length - 1,
-            Math.max(
-              0,
-              i + (['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 1),
-            ),
+          loopPosition(
+            i + (['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 1),
+            profiles.length,
           ),
         );
       },

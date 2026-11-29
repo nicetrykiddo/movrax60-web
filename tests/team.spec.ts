@@ -146,7 +146,7 @@ test('the Blender scene supports direct dragging without a hem toggle', async ({
   await expect(target).toHaveAttribute('aria-hidden', 'true');
   await page.getByRole('link', { name: /explore results/i }).click();
   await expect(page.getByRole('heading', { name: resultTitles[0], exact: true })).toBeInViewport();
-  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await page.locator('#contact').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
   await page.getByRole('link', { name: /back to top|return to the flag/i }).click();
   await expect(hero(page)).toBeInViewport();
   expect(media).toEqual([]);
@@ -236,6 +236,16 @@ test.describe('Touch layout', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 30);
   });
 
+  test('a touch swipe carries the same flag across the scroll seam', async ({ page }) => {
+    await page.goto('/#contact');
+    const canvas = await ready(page).locator('canvas').elementHandle();
+    const lap = await page.locator('#identity').evaluate(el => (el as HTMLElement).offsetTop);
+    await page.evaluate(lap => scrollTo({ top: lap * 2 - 65, behavior: 'instant' }), lap);
+    await swipe(page, page.locator('.grab'), -4, -180);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(2 * lap);
+    expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
+  });
+
   test('a touch tap and horizontal cloth swipe advance the results', async ({ page }) => {
     await page.goto('/#results');
     await expect(ready(page)).toBeVisible({ timeout: 20000 });
@@ -295,4 +305,43 @@ test('the missing-page route returns HTTP 404 and a working way home', async ({ 
   await expect(page.getByRole('heading', { name: /page missing/i })).toBeVisible();
   await page.getByRole('link', { name: /return to movrax60/i }).click();
   await expect(hero(page)).toBeInViewport();
+});
+
+test('native scrolling loops the film in both directions and keeps one canvas', async ({ page }) => {
+  await page.goto('/#contact');
+  await expect(ready(page)).toBeVisible();
+  const canvas = await ready(page).locator('canvas').elementHandle();
+  const lap = await page.locator('#identity').evaluate(el => (el as HTMLElement).offsetTop);
+  const active = page.locator('.film-stop[data-active]');
+  for (let turn = 0; turn < 2; turn++) {
+    await page.mouse.wheel(0, Math.round(lap * 0.22));
+    await expect(active).toHaveId('identity');
+    await page.mouse.wheel(0, Math.round(lap * 0.78));
+    await expect(active).toHaveId('contact');
+  }
+  for (let turn = 0; turn < 2; turn++) {
+    await page.mouse.wheel(0, -Math.round(lap * 0.78));
+    await expect(active).toHaveId('identity');
+    await page.mouse.wheel(0, -Math.round(lap * 0.22));
+    await expect(active).toHaveId('contact');
+  }
+  expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
+  await page.getByRole('link', { name: 'Return to the flag' }).click();
+  await expect(hero(page)).toBeInViewport();
+});
+
+test('scrolling past either end of the roster wraps through all eight players', async ({ page }) => {
+  const last = records.members.at(-1)!;
+  await page.goto('/members/' + memberHash(last.handle));
+  const active = page.locator('.profile[data-active]');
+  await expect(active).toHaveId(memberHash(last.handle).slice(1));
+  const step = await page.evaluate(() => Math.round((document.documentElement.scrollHeight - innerHeight) / 24));
+  for (const member of records.members) {
+    await page.mouse.wheel(0, step);
+    await expect(active).toHaveId(memberHash(member.handle).slice(1));
+  }
+  await page.mouse.wheel(0, step);
+  await expect(active).toHaveId(memberHash(records.members[0].handle).slice(1));
+  await page.mouse.wheel(0, -step);
+  await expect(active).toHaveId(memberHash(last.handle).slice(1));
 });
