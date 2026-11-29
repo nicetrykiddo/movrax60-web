@@ -11,12 +11,6 @@ export function attachInterface() {
   const choices = [
     ...document.querySelectorAll<HTMLAnchorElement>('.roster-nav a'),
   ];
-  const links = [
-    ...document.querySelectorAll<HTMLAnchorElement>('.marks-nav a'),
-  ];
-  const buttons = [
-    ...document.querySelectorAll<HTMLButtonElement>('[data-step]'),
-  ];
   const motion = matchMedia('(prefers-reduced-motion:reduce)');
   let current = -1,
     frame = 0,
@@ -29,26 +23,16 @@ export function attachInterface() {
       el.inert = i !== j;
       el.toggleAttribute('data-active', i === j);
     });
-    const choicesHere = film ? links : choices,
+    const choicesHere = film ? [] : choices,
       selected = film ? i - 1 : i;
     choicesHere.forEach((a, j) => {
       if (j === selected) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
     });
     if (film) {
-      film.dataset.scene =
-        i === 0
-          ? 'identity'
-          : i <= 5
-            ? 'results'
-            : i === 6
-              ? 'team'
-              : 'contact';
-      buttons.forEach(
-        (b) => (b.disabled = Number(b.dataset.step) < 0 ? i <= 1 : i >= 5),
-      );
+      film.dataset.scene = stops[i].id;
       const advance = film.querySelector<HTMLAnchorElement>('.advance');
-      if (advance) advance.href = i === 6 ? '#contact' : '#results';
+      if (advance) advance.href = '#' + stops[(i + 1) % stops.length].id;
       const copy = activeNodes[i].querySelector('.readout');
       if (copy && !first && !motion.matches)
         animate(copy, {
@@ -101,12 +85,12 @@ export function attachInterface() {
   function restore() {
     const hash = location.hash;
     if (film) {
-      const id = hash === '#cyber-apocalypse' ? 'results' : hash.slice(1);
+      const id = hash.slice(1);
       const anchor =
         !id || id === 'top' || id === 'main'
           ? panels[0]
           : document.getElementById(id);
-      anchor?.scrollIntoView({ behavior: 'instant' });
+      (anchor ?? panels[0]).scrollIntoView({ behavior: 'instant' });
     }
     if (directory) {
       const i = choices.findIndex((a) => a.hash === hash);
@@ -125,10 +109,6 @@ export function attachInterface() {
       top: destination,
       behavior: motion.matches ? 'instant' : 'smooth',
     });
-  }
-  function moveEvent(delta: number) {
-    const index = Math.min(5, Math.max(1, current + delta));
-    navigateFilm(panels[index], '#' + stops[index].id);
   }
   film?.setAttribute('data-playing', '');
   directory?.setAttribute('data-book', '');
@@ -158,32 +138,6 @@ export function attachInterface() {
       if (!anchor) return;
       e.preventDefault();
       navigateFilm(anchor, link.hash);
-    },
-    { signal },
-  );
-  buttons.forEach((b) =>
-    b.addEventListener('click', () => moveEvent(Number(b.dataset.step)), {
-      signal,
-    }),
-  );
-  document.addEventListener(
-    'flag:step',
-    (e) => moveEvent((e as CustomEvent<number>).detail),
-    { signal },
-  );
-  document.addEventListener(
-    'keydown',
-    (e) => {
-      if (
-        film &&
-        current >= 1 &&
-        current <= 5 &&
-        ['ArrowRight', 'ArrowLeft'].includes(e.key) &&
-        !document.querySelector('[role=dialog]')
-      ) {
-        e.preventDefault();
-        moveEvent(e.key === 'ArrowRight' ? 1 : -1);
-      }
     },
     { signal },
   );
@@ -227,7 +181,7 @@ export function attachInterface() {
     'hashchange',
     () => {
       if (directory) restore();
-      else schedule();
+      else restore();
     },
     { signal },
   );

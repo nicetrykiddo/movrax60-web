@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { Result, editions } from './results';
+
 import { BrandMark } from './brand';
 import { filmCycle, stops } from '../flag-track';
 import records from '../records.json';
@@ -43,16 +43,17 @@ export default function HomePage() {
             movrax<span>60</span>
           </h1>
           <p className="lede">We play capture the flag across time zones.</p>
-          <a className="action primary" href="#results">
-            Explore results <ArrowDownRight />
+          <a className="action primary" href="#weave">
+            Follow the flag <ArrowDownRight />
           </a>
         </Stop>
-        {editions.map((event, i) => (
-          <Stop key={event.name} index={i + 1}>
-            <Result index={i} />
-          </Stop>
-        ))}
-        <Stop index={6}>
+        <Stop index={1}>
+          <p className="eyebrow">movrax60 / The standard</p>
+          <h2>Under the crest.</h2>
+          <p className="lede">Follow the hem to meet the team.</p>
+          <a className="action primary" href="#team">Meet the team <ArrowDownRight /></a>
+        </Stop>
+        <Stop index={2}>
           <p className="eyebrow">
             Members <span>/</span> 08 players
           </p>
@@ -62,7 +63,7 @@ export default function HomePage() {
             Meet the team <ArrowUpRight />
           </Link>
         </Stop>
-        <Stop index={7}>
+        <Stop index={3}>
           <p className="eyebrow">Contact</p>
           <h2>Get in touch.</h2>
           <p className="lede">CTF invites, collaborations and hellos.</p>
@@ -87,27 +88,9 @@ export default function HomePage() {
           tabIndex={-1}
         />
         <div className="film-foot">
-          <a className="advance" href="#results">
+          <a className="advance" href="#weave">
             <ArrowDown /> Scroll to explore
           </a>
-          <nav className="marks-nav" aria-label="Choose a competition">
-            <button data-step="-1" aria-label="Previous competition">
-              <ArrowLeft />
-            </button>
-            {editions.map((e, i) => (
-              <a
-                key={e.name}
-                href={'#' + stops[i + 1].id}
-                aria-label={e.name}
-                title={e.name}
-              >
-                <i />
-              </a>
-            ))}
-            <button data-step="1" aria-label="Next competition">
-              <ArrowRight />
-            </button>
-          </nav>
           <a className="return-top" href="#top">
             <ArrowUp /> Return to the flag
           </a>

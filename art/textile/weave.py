@@ -327,25 +327,6 @@ for i in range(104):
         yarn(points, radius, int((ply+i)%5 == 0), .29, u)
 transfer_yarn("06 | Hanging silk fringe", [selvedge, raw], fringe_binding)
 
-# A closed line of backstitch ends inside the turned hem on all four sides.
-band_gold = textile("Honey silk binding", (.76, .40, .14), .13)
-rounded_border(.047, .054, .944, .137, .076, .035, .0046)
-# An all-over diamond repeat belongs to the textile, regardless of what the
-# website displays beside it. The line overlaps the adjacent lozenges.
-for i in range(9):
-    center = .127+i*.091
-    points = [(center-.054,.095), (center,.123), (center+.054,.095),
-              (center,.067), (center-.054,.095)]
-    for a, b in zip(points, points[1:]):
-        for j in range(7):
-            entry, exit = (
-                tuple(start+(end-start)*(j+t)/7 for start, end in zip(a,b))
-                for t in (.04,.96)
-            )
-            for side in (-1,1):
-                embroider(entry, exit, .0042, side, .0043)
-finish_embroidery("Inset diamond lattice", band_gold)
-
 # Double-faced cloth carries a maker's label on its reverse.
 nx,ny=28,12
 uv=[(x/nx,y/ny) for y in range(ny+1) for x in range(nx+1)]

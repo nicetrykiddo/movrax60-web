@@ -5,6 +5,7 @@ import { attachInterface } from '../main';
 export function SceneClient() {
   const pathname = usePathname();
   useEffect(() => {
+    if (pathname !== '/') return;
     let disposed = false;
     let close: (() => void) | undefined;
     import('../textile').then(({ mountTextile }) => {
@@ -14,7 +15,7 @@ export function SceneClient() {
       disposed = true;
       close?.();
     };
-  }, []);
+  }, [pathname]);
   useEffect(() => attachInterface(), [pathname]);
   return null;
 }

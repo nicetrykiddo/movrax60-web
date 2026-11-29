@@ -210,7 +210,6 @@ export function mountTextile() {
     angles = new THREE.Vector3();
   const pose: number[] = [];
   let film: HTMLElement | null = null,
-    directory = false,
     grab: HTMLButtonElement | null = null;
   let routeInputs = new AbortController();
   let ready = false,
@@ -238,23 +237,23 @@ export function mountTextile() {
   let touchedTeamLabel = false;
   let modelLoaded = false;
   function activate() {
-    const visible = ready && !!(film || directory);
+    const visible = ready && !!film;
     surface.toggleAttribute('data-ready', visible);
     document.body.classList.toggle('has-silk', visible);
   }
   function requestDraw() {
-    if (!frame && !disposed && !document.hidden && ready && (film || directory))
+    if (!frame && !disposed && !document.hidden && ready && film)
       frame = requestAnimationFrame(draw);
   }
   function scroll() {
-    const next = directory ? 0.79 : filmProgress();
+    const next = filmProgress();
     progress = next;
-    reading = directory ? 6 : readingIndex(next);
+    reading = readingIndex(next);
     if (grab) {
       const label =
-        reading === 6
+        reading === 2
           ? 'Open the team sheet'
-          : reading === 7
+          : reading === 3
             ? 'Return to the flag'
             : '';
       if (label) {
@@ -284,7 +283,7 @@ export function mountTextile() {
   }
   function draw(now: number) {
     frame = 0;
-    if (disposed || document.hidden || !ready || (!film && !directory)) return;
+    if (disposed || document.hidden || !ready || !film) return;
     const elapsed = last ? now - last : 16,
       dt = Math.min(elapsed / 1000, 0.05);
     last = now;
@@ -339,15 +338,11 @@ export function mountTextile() {
     ndc.set((x / width) * 2 - 1, 1 - (y / height) * 2);
     ray.setFromCamera(ndc, camera);
   }
-  function step(delta: number) {
-    document.dispatchEvent(new CustomEvent('flag:step', { detail: delta }));
-  }
   function bind() {
     routeInputs.abort();
     routeInputs = new AbortController();
     const options = { signal: routeInputs.signal };
     film = document.querySelector('.film');
-    directory = !!document.querySelector('.roster');
     grab = document.querySelector('.grab');
     drag = null;
     pointer = 0;
@@ -367,7 +362,7 @@ export function mountTextile() {
       (e) => {
         if (
           !ready ||
-          (!film && !directory) ||
+          !film ||
           drag ||
           !e.isPrimary ||
           e.button !== 0 ||
@@ -379,7 +374,7 @@ export function mountTextile() {
         setRay(e.clientX, e.clientY);
         const hit = ray.intersectObject(simulation.collider, false)[0];
         if (!hit?.uv && e.target !== grab) return;
-        if (hit?.uv && reading === 6) {
+        if (hit?.uv && reading === 2) {
           const { x: u, y: v } = hit.uv;
           touchedTeamLabel = u > 0.62 && u < 0.89 && v > 0.19 && v < 0.38;
         }
@@ -448,22 +443,7 @@ export function mountTextile() {
     }
     function release(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return;
-      const dx = e.clientX - drag.x,
-        dy = e.clientY - drag.y;
-      const cancelled = e.type === 'pointercancel';
-      ignoreClick = cancelled || drag.moved;
-      const quickSwipe = e.pointerType === 'touch' && !drag.held;
-      if (
-        !cancelled &&
-        quickSwipe &&
-        film &&
-        reading >= 1 &&
-        reading <= 5 &&
-        Math.abs(dx) > 98 &&
-        Math.abs(dx) > Math.abs(dy) * 1.7
-      ) {
-        step(dx < 0 ? 1 : -1);
-      }
+      ignoreClick = e.type === 'pointercancel' || drag.moved;
       cancelGrab();
     }
     window.addEventListener('pointerup', release, options);
@@ -479,11 +459,11 @@ export function mountTextile() {
         }
         const keyboard = e.detail === 0 && e.target === grab;
         if (!keyboard && e.detail === 0) return;
-        const openTeam = reading === 6 && (keyboard || touchedTeamLabel);
+        const openTeam = reading === 2 && (keyboard || touchedTeamLabel);
         touchedTeamLabel = false;
         if (openTeam) {
           film.querySelector<HTMLAnchorElement>('#team .action')?.click();
-        } else if (keyboard && reading === 7) {
+        } else if (keyboard && reading === 3) {
           film.querySelector<HTMLAnchorElement>('.return-top')?.click();
         }
       },

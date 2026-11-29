@@ -2,11 +2,7 @@
 // the editable OpenPencil study. Distances are in the Blender rig's units.
 export const stops = [
   { id: 'identity', at: 0, enter: 0 },
-  { id: 'results', at: 0.26, enter: 0.2 },
-  { id: 'nullcon', at: 0.34, enter: 0.3 },
-  { id: 'ritsec', at: 0.42, enter: 0.38 },
-  { id: 'script', at: 0.5, enter: 0.46 },
-  { id: 'chronos', at: 0.58, enter: 0.54 },
+  { id: 'weave', at: 0.42, enter: 0.22 },
   { id: 'team', at: 0.79, enter: 0.735 },
   { id: 'contact', at: 1, enter: 0.895 },
 ] as const;
