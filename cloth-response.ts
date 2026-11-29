@@ -18,15 +18,19 @@ const columns = 27;
 const rows = 21;
 const count = columns * rows;
 const timeStep = 1 / 120;
-const solverPasses = 6;
-const fringeLength = 0.13;
+const solverPasses = 8;
+const fringeLength = 0.154;
 const down = new Vector3(0, -1, 0);
 
 type Binding = {
   corners: [number, number, number];
   weights: [number, number, number];
 };
-type Grip = Binding & { target: Vector3; goal: Vector3 };
+type Grip = Binding & {
+  target: Vector3;
+  goal: Vector3;
+  patch: { node: number; influence: number }[];
+};
 
 function binding(u: number, v: number): Binding {
   const x = Math.max(0, Math.min(1, u)) * (columns - 1);
@@ -151,7 +155,7 @@ export class ClothSimulation {
   private readonly up = new Vector3();
   private readonly normal = new Vector3();
   private readonly contact: ClothContact;
-  private foldGrace = 0;
+
   private readonly constraints: {
     a: number;
     b: number;
@@ -213,7 +217,7 @@ export class ClothSimulation {
         if (row + 2 < rows) this.connect(i, i + columns * 2, 0.18, 0.11);
       }
     }
-    this.contact = new ClothContact(columns, triangles, this.rest);
+    this.contact = new ClothContact(columns, triangles);
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(this.positions, 3));
     geometry.setAttribute('uv', new BufferAttribute(uv, 2));
@@ -292,17 +296,14 @@ export class ClothSimulation {
 
   private constrainGrip(grip: Grip, strength: number) {
     sample(this.positions, grip, vector).sub(grip.target);
-    let total = 0;
-    for (let j = 0; j < grip.corners.length; j++)
-      total += grip.weights[j] ** 2 * this.mass[grip.corners[j]];
-    if (total < 0.025) return;
-    for (let j = 0; j < grip.corners.length; j++) {
-      const node = grip.corners[j],
-        offset = node * 3;
-      const correction = (strength * grip.weights[j] * this.mass[node]) / total;
-      this.positions[offset] -= vector.x * correction;
-      this.positions[offset + 1] -= vector.y * correction;
-      this.positions[offset + 2] -= vector.z * correction;
+    // A fingertip has a finite contact patch. Limit the impulse when the
+    // pointer outruns the silk so the grabbed yarns can pass load to neighbors.
+    vector.clampLength(0, 0.065).multiplyScalar(strength);
+    for (const { node, influence } of grip.patch) {
+      const offset = node * 3;
+      this.positions[offset] -= vector.x * influence;
+      this.positions[offset + 1] -= vector.y * influence;
+      this.positions[offset + 2] -= vector.z * influence;
     }
   }
 
@@ -336,9 +337,11 @@ export class ClothSimulation {
       this.grip.target.add(vector.clampLength(0, 0.091));
     }
     for (let pass = 0; pass < solverPasses; pass++) {
-      if (this.grip && pass < solverPasses - 2)
-        this.constrainGrip(this.grip, 0.7);
-      for (const edge of this.constraints) {
+      if (this.grip && pass < 2) this.constrainGrip(this.grip, 0.78);
+      const reverse = pass % 2 === 1;
+      for (let n = 0; n < this.constraints.length; n++) {
+        const edge =
+          this.constraints[reverse ? this.constraints.length - 1 - n : n];
         const a = edge.a * 3,
           b = edge.b * 3;
         const wa = this.mass[edge.a],
@@ -360,11 +363,33 @@ export class ClothSimulation {
         p[b + 2] += z * scale * wb;
       }
     }
-    if (this.grip || this.foldGrace > 0) {
+    if (!this.isOpenSheet(old) || !this.isOpenSheet(p))
       this.contact.solve(old, p, this.mass);
-      if (!this.grip) this.foldGrace--;
-    }
     this.swingFringe();
+  }
+
+  // In a single-valued drape, separated folds cannot touch. Certify that
+  // the XY projection expands every material direction by at least 0.07
+  // units per grid step. Disjoint grid edges and triangles start at least
+  // 1/sqrt(2) steps apart. This bound also holds throughout a linear sweep
+  // when it holds at both ends, so idle cloth can skip collision searches.
+  private isOpenSheet(points: Float32Array) {
+    const row = columns * 3;
+    for (let y = 0; y < rows - 1; y++) {
+      for (let x = 0; x < columns - 1; x++) {
+        const a = y * row + x * 3;
+        for (let half = 0; half < 2; half++) {
+          const u = a + half * row,
+            v = a + half * 3;
+          const xx = points[u + 3] - points[u] - 0.07;
+          const yy = points[v + row + 1] - points[v + 1] - 0.07;
+          const shear =
+            (points[u + 4] - points[u + 1] + points[v + row] - points[v]) * 0.5;
+          if (xx <= 0 || xx * yy <= shear * shear) return false;
+        }
+      }
+    }
+    return true;
   }
 
   private applyAirPressure() {
@@ -473,8 +498,19 @@ export class ClothSimulation {
       reach += vector.distanceTo(previous);
       previous.copy(vector);
     }
+    const materialPoint = sample(this.rest, bind, new Vector3());
+    const patch: Grip['patch'] = [];
+    for (let node = 0; node < count; node++) {
+      if (!this.mass[node]) continue;
+      const r2 =
+        vector.fromArray(this.rest, node * 3).distanceToSquared(materialPoint) /
+        0.39 ** 2;
+      if (r2 < 1)
+        patch.push({ node, influence: (1 - r2) ** 2 * this.mass[node] });
+    }
     this.grip = {
       ...bind,
+      patch,
       origin,
       target: origin.clone(),
       goal: origin.clone(),
@@ -498,7 +534,6 @@ export class ClothSimulation {
       .add(grip.anchor);
   }
   release() {
-    if (this.grip) this.foldGrace = 135;
     this.grip = null;
   }
   advance(seconds: number) {
@@ -513,7 +548,7 @@ export class ClothSimulation {
 
   reset() {
     this.grip = null;
-    this.accumulator = this.time = this.foldGrace = 0;
+    this.accumulator = this.time = 0;
     this.positions.set(this.rest);
     this.previous.set(this.rest);
     this.fringeTips.set(this.rest.subarray(0, columns * 3));

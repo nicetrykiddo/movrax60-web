@@ -2,27 +2,27 @@ import { Box3, Ray, Triangle, Vector3 } from 'three';
 
 type Edge = readonly [number, number];
 type Face = readonly [number, number, number];
-type Hinge = { edge: Edge; opposite: Edge; depth: number };
-type Bounds = { box: Box3; faces: Face[] | null; children: Bounds[] };
+type BoundedFace = { indices: Face; box: Box3 };
+type Bounds = { box: Box3; faces: BoundedFace[] | null; children: Bounds[] };
 const clearance = 0.034;
 const epsilon = 0.0001;
 
-function tree(faces: Face[], columns: number): Bounds {
+function tree(faces: BoundedFace[], columns: number): Bounds {
   if (faces.length <= 8) return { box: new Box3(), faces, children: [] };
   let minCol = Infinity,
     maxCol = -Infinity,
     minRow = Infinity,
     maxRow = -Infinity;
   for (const face of faces) {
-    minCol = Math.min(minCol, face[0] % columns);
-    maxCol = Math.max(maxCol, face[0] % columns);
-    minRow = Math.min(minRow, Math.floor(face[0] / columns));
-    maxRow = Math.max(maxRow, Math.floor(face[0] / columns));
+    minCol = Math.min(minCol, face.indices[0] % columns);
+    maxCol = Math.max(maxCol, face.indices[0] % columns);
+    minRow = Math.min(minRow, Math.floor(face.indices[0] / columns));
+    maxRow = Math.max(maxRow, Math.floor(face.indices[0] / columns));
   }
   const key =
     maxCol - minCol >= maxRow - minRow
-      ? (face: Face) => face[0] % columns
-      : (face: Face) => Math.floor(face[0] / columns);
+      ? (face: BoundedFace) => face.indices[0] % columns
+      : (face: BoundedFace) => Math.floor(face.indices[0] / columns);
   faces.sort((a, b) => key(a) - key(b));
   const mid = faces.length >> 1;
   return {
@@ -70,7 +70,6 @@ function segmentDistance(
 
 export class ClothContact {
   private readonly edges: Edge[];
-  private readonly hinges: Hinge[] = [];
   private readonly bounds: Bounds;
   private readonly edgeBox = new Box3();
   private readonly a = new Vector3();
@@ -91,61 +90,33 @@ export class ClothContact {
   private readonly move = Array.from({ length: 5 }, () => new Vector3());
   private earliest = 1;
 
-  constructor(
-    columns: number,
-    indices: ArrayLike<number>,
-    rest?: Float32Array,
-  ) {
-    const faces: Face[] = [];
-    const boundary = new Map<string, { edge: Edge; opposite: number }>();
+  constructor(columns: number, indices: ArrayLike<number>) {
+    const faces: BoundedFace[] = [];
+    const edges = new Map<string, Edge>();
     for (let i = 0; i < indices.length; i += 3) {
-      const a = indices[i],
-        b = indices[i + 1],
-        c = indices[i + 2];
-      faces.push([a, b, c]);
-      for (const [from, to, opposite] of [
-        [a, b, c],
-        [b, c, a],
-        [c, a, b],
-      ]) {
-        const key = Math.min(from, to) + ':' + Math.max(from, to);
-        const adjacent = boundary.get(key);
-        if (!adjacent) {
-          boundary.set(key, { edge: [from, to], opposite });
-          continue;
-        }
-        boundary.delete(key);
-        if (rest) {
-          const pair = [opposite, adjacent.opposite] as const;
-          this.hinges.push({
-            edge: [from, to],
-            opposite: pair,
-            depth: this.chord(rest, pair) * 0.76,
-          });
-        }
+      const face: Face = [indices[i], indices[i + 1], indices[i + 2]];
+      faces.push({ indices: face, box: new Box3() });
+      for (let j = 0; j < 3; j++) {
+        const a = face[j],
+          b = face[(j + 1) % 3];
+        edges.set(Math.min(a, b) + ':' + Math.max(a, b), [a, b]);
       }
     }
-    this.edges = [...boundary.values()].map(({ edge }) => edge);
+    this.edges = [...edges.values()];
     this.bounds = tree(faces, columns);
-  }
-
-  private chord(points: Float32Array, [first, second]: Edge) {
-    const a = first * 3,
-      b = second * 3;
-    const x = points[a] - points[b],
-      y = points[a + 1] - points[b + 1],
-      z = points[a + 2] - points[b + 2];
-    return x * x + y * y + z * z;
   }
 
   private refit(node: Bounds, before: Float32Array, after: Float32Array) {
     node.box.makeEmpty();
     if (node.faces) {
-      for (const face of node.faces)
-        for (const index of face) {
-          node.box.expandByPoint(this.scratch.fromArray(before, index * 3));
-          node.box.expandByPoint(this.scratch.fromArray(after, index * 3));
+      for (const face of node.faces) {
+        face.box.makeEmpty();
+        for (const index of face.indices) {
+          face.box.expandByPoint(this.scratch.fromArray(before, index * 3));
+          face.box.expandByPoint(this.scratch.fromArray(after, index * 3));
         }
+        node.box.union(face.box);
+      }
       return;
     }
     for (const child of node.children) {
@@ -317,7 +288,8 @@ export class ClothContact {
       return;
     }
     for (const face of node.faces)
-      this.sweep(edge, face, before, after, mass, apply);
+      if (this.edgeBox.intersectsBox(face.box))
+        this.sweep(edge, face.indices, before, after, mass, apply);
   }
 
   private sweepEdge(
@@ -344,15 +316,6 @@ export class ClothContact {
       this.refit(this.bounds, before, after);
       for (const edge of this.edges)
         this.sweepEdge(edge, before, after, mass, pass < 2);
-      // Interior edges also make contact where a hinge buckles. Flat patches
-      // share their contact with the boundary or the crest of a nearby fold.
-      for (const { edge, opposite, depth } of this.hinges) {
-        if (
-          this.chord(before, opposite) < depth ||
-          this.chord(after, opposite) < depth
-        )
-          this.sweepEdge(edge, before, after, mass, pass < 2);
-      }
       if (this.earliest === 1) return;
     }
 
