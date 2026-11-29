@@ -35,6 +35,16 @@ function shadeSilk(
       if (brocade) material.color.multiplyScalar(0.84);
     } else {
       material.anisotropy = 0;
+      if (
+        material.name.startsWith('Event thread ') ||
+        material.name === 'Honey silk binding'
+      ) {
+        // Satin's low crowns catch a narrow highlight as a fold turns.
+        material.roughness = 0.44;
+        material.sheen = 0.83;
+        material.sheenRoughness = 0.46;
+        material.sheenColor.lerp(new THREE.Color(0xffe5bf), 0.38);
+      }
     }
   }
   material.onBeforeCompile = (shader) => {
@@ -319,7 +329,7 @@ export function mountTextile() {
     camera.projectionMatrix.elements[9] = 2 * fy - 1;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     for (const [id, mat] of threads)
-      mat.emissiveIntensity = reading === id ? 0.58 : 0.06;
+      mat.emissiveIntensity = reading === id ? 0.46 : 0.15;
     dust.rotation.y = 0.014 * Math.sin(clock.value * 0.16);
     dust.position.y = 0.07 * Math.sin(clock.value * 0.21);
     renderer.render(scene, camera);
@@ -551,7 +561,7 @@ export function mountTextile() {
         }
         const match = obj.name.match(/Mark_([1-5])/);
         if (match) {
-          obj.material.emissive = new THREE.Color(0xc47934);
+          obj.material.emissive = new THREE.Color(0xf0bb7d);
           threads.set(Number(match[1]), obj.material);
         }
       });
