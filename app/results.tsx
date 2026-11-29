@@ -1,7 +1,11 @@
 import { ArrowUpRight } from 'lucide-react';
 import records from '../records.json';
+import { stops } from '../flag-track';
 
 const star = records.spotlight;
+// The home film has one spotlight and four curated stops. The complete
+// event history lives in records.events and can grow independently.
+const featured = records.featured.slice(0, stops.length - 4);
 const number = (n: number) => n.toLocaleString('en-GB');
 export const editions = [
   {
@@ -18,7 +22,7 @@ export const editions = [
     source: star.source,
     report: star.report,
   },
-  ...records.featured.map((f) => {
+  ...featured.map((f) => {
     const e = records.events.find((event) => event.source === f.event)!;
     return {
       name: f.title,
@@ -38,7 +42,8 @@ export function Result({ index }: { index: number }) {
   return (
     <>
       <p className="eyebrow">
-        Results <span>/</span> 0{index + 1} of 05
+        Results <span>/</span> 0{index + 1} of{' '}
+        {String(editions.length).padStart(2, '0')}
       </p>
       <h2>{event.name}</h2>
       <p className="result-stat">{event.metric}</p>

@@ -330,40 +330,21 @@ transfer_yarn("06 | Hanging silk fringe", [selvedge, raw], fringe_binding)
 # A closed line of backstitch ends inside the turned hem on all four sides.
 band_gold = textile("Honey silk binding", (.76, .40, .14), .13)
 rounded_border(.047, .054, .944, .137, .076, .035, .0046)
-finish_embroidery("Competition band | Backstitch", band_gold)
-
-glyphs = [[(-.50,0),(0,.60),(.50,0),(0,-.60),(-.50,0)],
-          [(0,-.60),(0,.60)], [(-.55,0),(.55,0)], [(-.46,-.46),(.46,.46)],
-          [(cos(i*pi/24)*.47,sin(i*pi/24)*.47) for i in range(49)]]
-for mark in range(5):
-    center = .16+mark*.156
-
-    def emblem(x, y):
-        return (center+x*.026, .095+y*.033)
-
-    for side in (-1,1):
-        # Slanted satin stitches overlap around the rim like a bullion-thread badge.
-        for i in range(72):
-            a = i*2*pi/72
-            embroider(emblem(.84*cos(a-.045), .84*sin(a-.045)),
-                      emblem(1.04*cos(a+.047), 1.04*sin(a+.047)), .0068, side, .0048)
-        routes = [glyphs[mark]]
-        if mark == 2:
-            routes.append([(0,-.55),(0,.55)])
-        if mark == 3:
-            routes.append([(-.46,.46),(.46,-.46)])
-        for route in routes:
-            for start, end in zip(route, route[1:]):
-                dx, dy = end[0]-start[0], end[1]-start[1]
-                length = math.hypot(dx, dy)
-                steps = max(1, round(length/.075))
-                for j in range(steps):
-                    t = (j+.5)/steps
-                    x, y = start[0]+dx*t, start[1]+dy*t
-                    ax, ay = (-dy*.092+dx*.024)/length, (dx*.092+dy*.024)/length
-                    embroider(emblem(x-ax,y-ay), emblem(x+ax,y+ay), .006, side, .0048)
-    foil = textile("Event thread %d"%(mark+1), (.98,.68,.37), .16)
-    finish_embroidery("Mark_%d"%(mark+1), foil)
+# An all-over diamond repeat belongs to the textile, regardless of what the
+# website displays beside it. The line overlaps the adjacent lozenges.
+for i in range(9):
+    center = .127+i*.091
+    points = [(center-.054,.095), (center,.123), (center+.054,.095),
+              (center,.067), (center-.054,.095)]
+    for a, b in zip(points, points[1:]):
+        for j in range(7):
+            entry, exit = (
+                tuple(start+(end-start)*(j+t)/7 for start, end in zip(a,b))
+                for t in (.04,.96)
+            )
+            for side in (-1,1):
+                embroider(entry, exit, .0042, side, .0043)
+finish_embroidery("Inset diamond lattice", band_gold)
 
 # Double-faced cloth carries a maker's label on its reverse.
 nx,ny=28,12

@@ -35,10 +35,7 @@ function shadeSilk(
       if (brocade) material.color.multiplyScalar(0.84);
     } else {
       material.anisotropy = 0;
-      if (
-        material.name.startsWith('Event thread ') ||
-        material.name === 'Honey silk binding'
-      ) {
+      if (material.name === 'Honey silk binding') {
         // Satin's low crowns catch a narrow highlight as a fold turns.
         material.roughness = 0.44;
         material.sheen = 0.83;
@@ -238,9 +235,8 @@ export function mountTextile() {
     held: boolean;
   } | null = null;
   let ignoreClick = false;
-  let touchedMark = 0;
+  let touchedTeamLabel = false;
   let modelLoaded = false;
-  const threads = new Map<number, THREE.MeshStandardMaterial>();
   function activate() {
     const visible = ready && !!(film || directory);
     surface.toggleAttribute('data-ready', visible);
@@ -256,13 +252,11 @@ export function mountTextile() {
     reading = directory ? 6 : readingIndex(next);
     if (grab) {
       const label =
-        reading === 0
-          ? ''
-          : reading === 6
-            ? 'Open the team sheet'
-            : reading === 7
-              ? 'Return to the flag'
-              : 'Choose the next competition';
+        reading === 6
+          ? 'Open the team sheet'
+          : reading === 7
+            ? 'Return to the flag'
+            : '';
       if (label) {
         grab.setAttribute('aria-label', label);
         grab.removeAttribute('aria-hidden');
@@ -328,8 +322,6 @@ export function mountTextile() {
     camera.projectionMatrix.elements[8] = 1 - 2 * fx;
     camera.projectionMatrix.elements[9] = 2 * fy - 1;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    for (const [id, mat] of threads)
-      mat.emissiveIntensity = reading === id ? 0.46 : 0.15;
     dust.rotation.y = 0.014 * Math.sin(clock.value * 0.16);
     dust.position.y = 0.07 * Math.sin(clock.value * 0.21);
     renderer.render(scene, camera);
@@ -347,20 +339,6 @@ export function mountTextile() {
     ndc.set((x / width) * 2 - 1, 1 - (y / height) * 2);
     ray.setFromCamera(ndc, camera);
   }
-  function markAt(uv: THREE.Vector2 | undefined) {
-    if (!uv) return 0;
-    const { x: u, y: v } = uv;
-    const i = Math.round((u - 0.16) / 0.156);
-    if (
-      i >= 0 &&
-      i < 5 &&
-      Math.abs(v - 0.095) < 0.043 &&
-      Math.abs(u - 0.16 - i * 0.156) < 0.036
-    )
-      return i + 1;
-    if (reading === 6 && u > 0.62 && u < 0.89 && v > 0.19 && v < 0.38) return 6;
-    return 0;
-  }
   function step(delta: number) {
     document.dispatchEvent(new CustomEvent('flag:step', { detail: delta }));
   }
@@ -374,7 +352,7 @@ export function mountTextile() {
     drag = null;
     pointer = 0;
     ignoreClick = false;
-    touchedMark = 0;
+    touchedTeamLabel = false;
     simulation.reset();
     function isSceneTarget(target: EventTarget | null) {
       return (
@@ -397,11 +375,14 @@ export function mountTextile() {
         )
           return;
         ignoreClick = false;
-        touchedMark = 0;
+        touchedTeamLabel = false;
         setRay(e.clientX, e.clientY);
         const hit = ray.intersectObject(simulation.collider, false)[0];
         if (!hit?.uv && e.target !== grab) return;
-        touchedMark = markAt(hit?.uv);
+        if (hit?.uv && reading === 6) {
+          const { x: u, y: v } = hit.uv;
+          touchedTeamLabel = u > 0.62 && u < 0.89 && v > 0.19 && v < 0.38;
+        }
         let grip = null;
         if (hit?.uv && !reduce.matches) {
           const origin = simulation.grab(hit.uv.x, hit.uv.y);
@@ -498,20 +479,12 @@ export function mountTextile() {
         }
         const keyboard = e.detail === 0 && e.target === grab;
         if (!keyboard && e.detail === 0) return;
-        const mark = keyboard ? 0 : touchedMark;
-        touchedMark = 0;
-        if ((mark === 6 || keyboard) && reading === 6) {
+        const openTeam = reading === 6 && (keyboard || touchedTeamLabel);
+        touchedTeamLabel = false;
+        if (openTeam) {
           film.querySelector<HTMLAnchorElement>('#team .action')?.click();
-        } else if (mark >= 1 && mark <= 5) {
-          film
-            .querySelector<HTMLAnchorElement>(
-              '.marks-nav a[href="#' + stops[mark].id + '"]',
-            )
-            ?.click();
-        } else if (keyboard && reading !== 0) {
-          if (reading === 7)
-            film.querySelector<HTMLAnchorElement>('.return-top')?.click();
-          else step(reading === 5 ? -4 : 1);
+        } else if (keyboard && reading === 7) {
+          film.querySelector<HTMLAnchorElement>('.return-top')?.click();
         }
       },
       options,
@@ -558,11 +531,6 @@ export function mountTextile() {
         if (!configured.has(obj.material)) {
           shadeSilk(obj.material, woven, simulation, weave);
           configured.add(obj.material);
-        }
-        const match = obj.name.match(/Mark_([1-5])/);
-        if (match) {
-          obj.material.emissive = new THREE.Color(0xf0bb7d);
-          threads.set(Number(match[1]), obj.material);
         }
       });
       if (!hasBinding) {
