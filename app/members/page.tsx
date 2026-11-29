@@ -9,13 +9,13 @@ export const metadata: Metadata = {
 };
 export default function MembersPage() {
   return (
-    <div className="directory">
+    <div className="directory"><div className="window-scene" aria-hidden="true"><i/></div>
       <main id="main" className="roster">
         <div className="member-sheet">
           <Link className="quiet-link to-film" href="/#team">
             <ArrowLeft /> Return to the flag
           </Link>
-          <h1>Team sheet</h1>
+          <h1>Members</h1>
           <div className="roster-grid">
             <nav className="roster-nav" aria-label="Choose a member">
               {records.members.map((m) => (
@@ -31,7 +31,7 @@ export default function MembersPage() {
                   id={playerId(m.handle)}
                   key={m.handle}
                 >
-                  <p className="eyebrow">Player 0{i + 1} / 08</p>
+                  <p className="eyebrow">{m.handle === 'nicetrykiddo' ? 'Captain' : 'Player'} · {String(i+1).padStart(2,'0')} / 08</p>
                   <h2>{m.handle}</h2>
                   {m.focus && <p>{m.focus}</p>}
                   <p>First listed in {m.since}.</p>

@@ -8,8 +8,9 @@ import { filmProgress, readingIndex } from '../flag-track';
 import { BrandLink } from './brand';
 const links = [
   ['Home', '/#top'],
-  ['Results', '/#results'],
+  ['CTF Results', '/results/'],
   ['Members', '/members/'],
+  ['Field Notes', '/field-notes/'],
   ['Contact', '/#contact'],
 ];
 export function Header() {
@@ -22,22 +23,14 @@ export function Header() {
   useEffect(() => {
     function track() {
       const i = readingIndex(filmProgress());
-      setActive(
-        members
-          ? 'Members'
-          : i === 0
-            ? 'Home'
-            : i < 6
-              ? 'Results'
-              : i === 6
-                ? 'Members'
-                : 'Contact',
-      );
+      setActive(path === '/' ? (i === 3 ? 'Contact' : 'Home') :
+        links.find(([, href]) => href.replace(/\/$/, '') === path.replace(/\/$/, ''))?.[0] ?? '');
+
     }
     track();
     document.addEventListener('flag:reading', track);
     return () => document.removeEventListener('flag:reading', track);
-  }, [members]);
+  }, [path]);
   useEffect(() => () => player.current?.pause(), []);
   async function toggleAudio() {
     if (!player.current) {
@@ -58,7 +51,7 @@ export function Header() {
     }
   }
   const menuLinks = links.map(([label, href]) => {
-    const dest = label === 'Members' && !members ? '/#team' : href;
+    const dest = href;
     const props = {
       href: dest,
       'aria-current': active === label ? ('location' as const) : undefined,
@@ -70,7 +63,7 @@ export function Header() {
         <ArrowUpRight size={18} />
       </>
     );
-    return !members && dest.startsWith('/#') ? (
+    return path === '/' && dest.startsWith('/#') ? (
       <a key={label} {...props} href={dest.slice(1)}>
         {title}
       </a>
@@ -80,7 +73,7 @@ export function Header() {
       </Link>
     );
   });
-  if (!members && path !== '/') return null;
+  if (!['/', '/results', '/members', '/field-notes'].includes(path.replace(/\/$/, '') || '/')) return null;
   return (
     <header className="bar">
       <BrandLink />
@@ -95,7 +88,7 @@ export function Header() {
           onClick={toggleAudio}
         >
           {on ? <Volume2 /> : <VolumeX />}
-          <span>Sound {on ? 'on' : 'off'}</span>
+          <span className="audio-meter" aria-hidden="true"><i/><i/><i/><i/></span>
         </button>
         <Dialog.Root open={open} onOpenChange={setOpen}>
           <Dialog.Trigger className="mobile-trigger round" aria-label="Menu">
