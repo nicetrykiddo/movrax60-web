@@ -2,12 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import records from '../records.json' with { type: 'json' };
 
 const hero = (page: Page) => page.getByRole('heading', { name: 'movrax60', exact: true });
-const resultHashes = ['#results', '#nullcon', '#ritsec', '#script', '#chronos'];
-const resultTitles = [records.spotlight.title, ...records.featured.map(({ title }) => title)];
 const ready = (page: Page) => page.locator('.loom[data-ready]');
 const memberHash = (handle: string) => `#player-${handle.toLowerCase()}`;
-const allSources = [records.spotlight.source, ...records.featured.map(({ event }) => event)];
-
 async function swipe(page: Page, target: Locator, dx: number, dy = 0) {
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
@@ -42,33 +38,24 @@ async function swipe(page: Page, target: Locator, dx: number, dy = 0) {
 test.describe('Small-screen HTML fallback', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
 
-  test('the home page exposes all result sources, roster and contact without scripts', async ({ page }) => {
+  test('all four routes expose content at 320px without JavaScript', async ({ page }) => {
     await page.goto('/');
     await expect(hero(page)).toBeInViewport();
     await expect(hero(page)).toHaveCSS('user-select', 'none');
-    await expect(page.locator('img,picture,video')).toHaveCount(0);
-    await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
-    await page.getByRole('link', { name: /explore results/i }).click();
-    await expect(page).toHaveURL(/#results$/);
-    for (const source of [...allSources, records.spotlight.report]) {
-      const link = page.locator(`a[href="${source}"]:visible`).first();
-      await link.scrollIntoViewIfNeeded();
-      await expect(link).toBeInViewport();
+    const pageLinks = page.getByRole('navigation', { name: 'Page links' });
+    for (const route of ['/results/', '/members/', '/field-notes/']) {
+      await expect(pageLinks.locator(`a[href="${route}"]`)).toBeVisible();
     }
-    const positions: number[] = [];
-    for (const title of resultTitles) {
-      const heading = page.getByRole('heading', { name: title, exact: true });
-      positions.push(await heading.evaluate(el => el.getBoundingClientRect().top + scrollY));
+    await expect(page.locator('#contact a').filter({ hasText: /CTFtime/i })).toHaveAttribute('href', records.source);
+    for (const path of ['/', '/results/', '/members/', '/field-notes/']) {
+      expect((await page.goto(path))?.status()).toBe(200);
+      await expect(page.locator('main h1')).toBeVisible();
+      await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
     }
-    expect(positions.slice(1).every((top, index) => top > positions[index])).toBe(true);
-    await expect(page.locator('#contact').getByRole('link', { name: /CTFtime/i })).toHaveAttribute('href', records.source);
-    for (const { label } of records.contacts) await expect(page.locator('#contact').getByText(label, { exact: true })).toBeVisible();
-    await page.locator('main a[href="/members/"]:visible').first().click();
-    await expect(page).toHaveURL(/\/members\/$/);
-    await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+    await page.goto('/results/');
+    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(records.events.length + 1);
     await page.goto('/members/#player-clay_cs');
     await expect(page.locator('#player-clay_cs')).toBeInViewport();
-    await expect(page.locator(`a[href="${records.members[3].profile}"]:visible`).first()).toBeVisible();
   });
 });
 
@@ -81,6 +68,7 @@ test('all eight direct member links resolve to the right handle and public profi
     const member = page.locator(hash);
     await expect(member).toBeInViewport();
     await expect(member).toContainText(handle);
+    if (handle === 'nicetrykiddo') await expect(member).toContainText('Captain');
     const active = page.getByRole('navigation', { name: 'Choose a member' }).locator('a[aria-current]');
     await expect(active).toHaveAttribute('href', hash);
     await expect(member.locator(`a[href="${profile}"]`)).toBeVisible();
@@ -98,12 +86,15 @@ test('sound is requested only after activation and can be muted again', async ({
   await off.press('Enter');
   const on = page.getByRole('button', { name: /sound on/i });
   await expect(on).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => audio.length).toBeGreaterThan(0);
+  await expect.poll(() => audio.some(url => url.endsWith('/audio/window.mp3'))).toBe(true);
+  await page.locator('nav a[href="/results/"]:visible').first().click();
+  await expect.poll(() => audio.some(url => url.endsWith('/audio/projector.mp3'))).toBe(true);
+  await expect(on).toHaveAttribute('aria-pressed', 'true');
   await on.press('Space');
   await expect(off).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('missing WebGL preserves working section navigation and both routes', async ({ page }) => {
+test('missing WebGL preserves navigation from the flag to results and members', async ({ page }) => {
   await page.addInitScript(() => {
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, id: string, ...args: unknown[]) {
@@ -115,21 +106,15 @@ test('missing WebGL preserves working section navigation and both routes', async
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(hero(page)).toBeInViewport();
-  await page.getByRole('link', { name: /explore results/i }).click();
-  await expect(page.getByRole('heading', { name: resultTitles[0], exact: true })).toBeInViewport();
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Members' }).click();
-  await page.getByRole('link', { name: /meet the team/i }).click();
-  await expect(page).toHaveURL(/\/members\/$/);
+  await page.locator('nav a[href="/results/"]:visible').first().click();
+  await expect(page.locator('a[href="#all-results"]').first()).toBeVisible();
+  await page.locator('nav a[href="/members/"]:visible').first().click();
   await expect(page.locator('main h1')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('the Blender scene supports direct dragging without a hem toggle', async ({ page }) => {
-  const media: string[] = [];
   const errors: string[] = [];
-  page.on('request', req => {
-    if (/\.(?:png|jpe?g|webp|gif|avif|mp4|webm)(?:\?|$)/i.test(req.url())) media.push(req.url());
-  });
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
@@ -144,62 +129,85 @@ test('the Blender scene supports direct dragging without a hem toggle', async ({
   await page.mouse.move(x + Math.min(260, bounds.width * 0.65), y - 10, { steps: 12 });
   await page.mouse.up();
   await expect(target).toHaveAttribute('aria-hidden', 'true');
-  await page.getByRole('link', { name: /explore results/i }).click();
-  await expect(page.getByRole('heading', { name: resultTitles[0], exact: true })).toBeInViewport();
   await page.locator('#contact').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
   await page.getByRole('link', { name: /back to top|return to the flag/i }).click();
   await expect(hero(page)).toBeInViewport();
-  expect(media).toEqual([]);
   expect(errors).toEqual([]);
 });
 
-test('five scroll stops display the corresponding result and source in both directions', async ({ page }) => {
+test('the home camera follows the same cloth through weave, roster and contact', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
   const canvas = await ready(page).locator('canvas').elementHandle();
-  const cues = [...resultHashes, ...resultHashes.slice(0, -1).reverse()];
-  for (const hash of cues) {
-    const index = resultHashes.indexOf(hash);
-    await page.locator(hash).evaluate(el => el.scrollIntoView({ behavior: 'instant', block: 'start' }));
-    const result = page.locator(hash);
-    await expect(result.getByRole('heading', { name: resultTitles[index], exact: true })).toBeInViewport();
-    await expect(result.locator(`a[href="${allSources[index]}"]`)).toBeInViewport();
-    if (index === 0) {
-      await expect(result).toContainText(`#${records.spotlight.place} overall`);
-      await expect(result).toContainText(`${records.spotlight.solved} / ${records.spotlight.challenges}`);
-    } else {
-      const event = records.events.find(e => e.source === allSources[index])!;
-      await expect(result).toContainText(`${event.points.toLocaleString('en-GB')} points`);
-      if (records.featured[index - 1].metric === 'place') await expect(result).toContainText(`#${event.place}`);
-    }
-    await expect(page.getByRole('navigation', { name: 'Choose a competition' }).locator('a[aria-current]')).toHaveAttribute('href', hash);
-    if (index === 0) {
-      await expect(page.locator(`a[href="${records.spotlight.report}"]`).first()).toBeInViewport();
-    }
-  }
+  await page.locator('#identity a[href="#weave"]').click();
+  await expect(page.locator('#weave')).toHaveAttribute('data-active', '');
+  await page.locator('#weave a[href="#team"]').click();
+  await expect(page.locator('#team')).toHaveAttribute('data-active', '');
+  await page.locator('nav a[href="#contact"]:visible').click();
+  await expect(page.locator('#contact')).toHaveAttribute('data-active', '');
   expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
+  await expect(page.locator('main')).not.toContainText(records.spotlight.title);
 });
 
-test('competition arrows and direct fragments land on each event', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/#results');
-  const next = page.getByRole('button', { name: 'Next competition', exact: true });
-  const previous = page.getByRole('button', { name: 'Previous competition', exact: true });
-  await expect(previous).toBeDisabled();
-  for (const [i, title] of resultTitles.entries()) {
-    if (i) await next.click();
-    await expect(page.getByRole('heading', { name: title, exact: true })).toBeInViewport();
-    await expect(page.locator(`a[href="${allSources[i]}"]`).first()).toBeInViewport();
+test('all three featured shots keep their rank, event and source together while scrolling', async ({ page }) => {
+  await page.goto('/results/');
+  const shots = page.locator('.screening-shot');
+  const expected = [
+    { title: records.spotlight.title, rank: records.spotlight.place, href: records.spotlight.report },
+    ...records.featured.slice(0, 2).map(feature => ({
+      title: feature.title,
+      rank: records.events.find(event => event.source === feature.event)!.place,
+      href: feature.event,
+    })),
+  ];
+  await expect(shots).toHaveCount(expected.length);
+  for (const index of [0, 1, 2, 1, 0]) {
+    const shot = shots.nth(index);
+    await shot.evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+    await expect(shot.getByRole('heading', { name: expected[index].title })).toBeInViewport();
+    await expect(shot.locator('.projected-rank')).toHaveText('#' + expected[index].rank);
+    await expect(shot.locator(`a[href="${expected[index].href}"]`)).toBeInViewport();
   }
-  await expect(next).toBeDisabled();
-  await previous.click();
-  await expect(page.getByRole('heading', { name: 'scriptCTF', exact: true })).toBeInViewport();
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.getByRole('heading', { name: 'RITSEC CTF', exact: true })).toBeInViewport();
-  for (const [i, hash] of resultHashes.entries()) {
-    await page.goto('/' + hash);
-    await expect(page.getByRole('heading', { name: resultTitles[i], exact: true })).toBeInViewport();
+});
+
+test('the shortcut opens all results, including both CSCTF editions', async ({ page }) => {
+  await page.goto('/results/');
+  const skip = page.locator('a[href="#all-results"]').first();
+  await expect(skip).toBeInViewport();
+  await skip.click();
+  await expect(page.locator('#all-results')).toBeInViewport();
+  const table = page.getByRole('table');
+  for (const event of [...records.events, records.spotlight]) {
+    const row = table.getByRole('row').filter({ has: page.locator(`a[href="${event.source}"]`) });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(event.place.toString());
+    await expect(row).toContainText(event.points.toLocaleString('en-GB'));
   }
+});
+
+test('search and year combine and recover from an empty result', async ({ page }) => {
+  await page.goto('/results/');
+  const table = page.getByRole('table');
+  const search = page.getByRole('searchbox');
+  const year = page.getByRole('combobox', { name: /year/i });
+  await search.fill('cScTf');
+  await expect(table.locator('tbody tr')).toHaveCount(2);
+  await year.selectOption('2025');
+  await expect(table.locator('tbody tr')).toHaveCount(1);
+  await expect(table).toContainText('2025');
+  await search.fill('no matching competition');
+  await expect(page.getByText(/no (matching |results|events)/i).first()).toBeVisible();
+  await search.fill('');
+  await year.selectOption({ index: 0 });
+  await expect(table.locator('tbody tr')).toHaveCount(records.events.length + 1);
+});
+
+test('field notes cover the featured event and link to the other routes', async ({ page }) => {
+  await page.goto('/field-notes/');
+  await expect(page.getByRole('main')).toContainText(/Cyber Apocalypse/i);
+  await page.locator('nav a[href="/results/"]:visible').first().click();
+  await expect(page).toHaveURL(/\/results\/$/);
 });
 
 test.describe('Touch layout', () => {
@@ -220,9 +228,6 @@ test.describe('Touch layout', () => {
     await expect(menu).toBeFocused();
     await menu.tap();
     await dialog.getByRole('link', { name: /members/i }).tap();
-    await expect(page).toHaveURL(/#team$/);
-    await expect(dialog).toBeHidden();
-    await page.getByRole('link', { name: /meet the team/i }).tap();
     await expect(page).toHaveURL(/\/members\/$/);
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   });
@@ -246,16 +251,10 @@ test.describe('Touch layout', () => {
     expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
   });
 
-  test('a touch tap and horizontal cloth swipe advance the results', async ({ page }) => {
-    await page.goto('/#results');
-    await expect(ready(page)).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole('heading', { name: 'Cyber Apocalypse', exact: true })).toBeInViewport();
-    await page.getByRole('button', { name: 'Next competition', exact: true }).tap();
-    await expect.poll(() => page.locator('#nullcon').evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(2);
-    await expect(page.getByRole('heading', { name: /Nullcon Goa/ })).toBeInViewport();
-    const cloth = page.locator('.grab');
-    await swipe(page, cloth, -130);
-    await expect(page.getByRole('heading', { name: 'RITSEC CTF' })).toBeInViewport();
+  test('a tap opens the complete results on mobile', async ({ page }) => {
+    await page.goto('/results/');
+    await page.locator('a[href="#all-results"]').first().tap();
+    await expect(page.locator('#all-results')).toBeInViewport();
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   });
 });
@@ -265,7 +264,6 @@ test('member jump links survive Back and the roster can be browsed with the keyb
   await page.goto('/#team');
   const directoryLink = page.getByRole('link', { name: /meet the team/i });
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
-  const canvas = await ready(page).locator('canvas').elementHandle();
   await directoryLink.click();
   await expect(page).toHaveURL(/\/members\/$/);
   const menu = page.getByRole('navigation', { name: 'Choose a member' });
@@ -273,7 +271,7 @@ test('member jump links survive Back and the roster can be browsed with the keyb
   await clay.click();
   await expect(page).toHaveURL(/\/members\/#player-clay_cs$/);
   await expect(clay).toHaveAttribute('aria-current', 'location');
-  expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
+  await expect(page.locator('.loom canvas:visible')).toHaveCount(0);
   await clay.press('ArrowDown');
   const next = menu.getByRole('link', { name: /nicetrykiddo/ });
   await expect(next).toBeFocused();
@@ -294,9 +292,8 @@ test('a failed model download leaves working navigation and no dead cloth contro
   await page.goto('/');
   await expect(hero(page)).toBeInViewport();
   await expect(page.locator('.grab')).toBeHidden();
-  await page.getByRole('link', { name: /explore results/i }).click();
-  await page.getByRole('button', { name: 'Next competition', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Nullcon Goa/ })).toBeInViewport();
+  await page.locator('nav a[href="/results/"]:visible').first().click();
+  await expect(page.locator('a[href="#all-results"]').first()).toBeVisible();
 });
 
 test('the missing-page route returns HTTP 404 and a working way home', async ({ page }) => {
