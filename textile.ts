@@ -1,11 +1,10 @@
 import * as THREE from 'three';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ClothSimulation, clothShader } from './cloth-response';
 import { flagSurface, hoistPivot } from './flag-surface';
 import { FlagGrip } from './flag-grip';
 import { makeSilkWeave } from './woven-silk';
-import { cameraPose, filmProgress, readingIndex, stops } from './flag-track';
+import { cameraPose, filmProgress, hemMarks, readingIndex, stops } from './flag-track';
 const clamp = THREE.MathUtils.clamp,
   lerp = THREE.MathUtils.lerp;
 const smooth = (a: number, b: number, x: number) =>
@@ -20,9 +19,9 @@ function shadeSilk(
 ) {
   material.side = THREE.DoubleSide;
   const brocade = material.name === 'Copper brocade';
-  if (material.name === 'Oxblood silk') material.color.setHex(0xb71731);
-  if (brocade) material.color.setHex(0xf4aa30);
-  if (material.name === 'Mulberry reverse') material.color.setHex(0x8c214b);
+  if (material.name === 'Oxblood silk') material.color.setHex(0xba1820);
+  if (brocade) material.color.setHex(0xffe7c2);
+  if (material.name === 'Mulberry reverse') material.color.setHex(0x9b1b22);
   const physical = material instanceof THREE.MeshPhysicalMaterial;
   const useWeave = physical && woven;
   if (physical) {
@@ -114,7 +113,7 @@ function shadeSilk(
   material.defines = { ...material.defines, USE_UV: '' };
 }
 
-export function mountTextile(onSceneReady: () => void) {
+export function mountTextile() {
   const surface = document.createElement('div');
   surface.className = 'loom';
   surface.setAttribute('aria-hidden', 'true');
@@ -129,40 +128,24 @@ export function mountTextile(onSceneReady: () => void) {
       powerPreference: 'high-performance',
     });
   } catch {
-    onSceneReady();
     return () => {};
   }
   document.body.prepend(surface);
   surface.append(renderer.domElement);
-  renderer.setClearColor(0x18101b, 0);
+  renderer.setClearColor(0x1b1b1b, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.16;
   const weave = makeSilkWeave(renderer.capabilities.getMaxAnisotropy());
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(35, 1, 0.1, 65);
-  const key = new THREE.DirectionalLight(0xffebd1, 2.5);
+  const key = new THREE.DirectionalLight(0xfffaf4, 2.8);
   key.position.set(-4.4, 5.1, 3.35);
   key.target.position.set(1.8, 1.6, 0);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  Object.assign(key.shadow.camera, {
-    left: -3.8,
-    right: 3.8,
-    top: 3.8,
-    bottom: -3.8,
-    near: 0.1,
-    far: 18,
-  });
-  key.shadow.camera.updateProjectionMatrix();
-  key.shadow.normalBias = 0.024;
-  key.shadow.bias = -0.0008;
-  const rim = new THREE.DirectionalLight(0xff9351, 2.8);
+  const rim = new THREE.DirectionalLight(0xffffff, 2.4);
   rim.position.set(4, 3, -4);
-  const bounce = new THREE.HemisphereLight(0xa69bff, 0x430e29, 0.7);
+  const bounce = new THREE.HemisphereLight(0xeeeeee, 0x252525, 1.05);
   scene.add(key, key.target, rim, bounce);
-  scene.environmentIntensity = 0.32;
+
   const simulation = new ClothSimulation();
   const cloth = new THREE.Group();
   cloth.name = 'Hoist pivot';
@@ -170,19 +153,6 @@ export function mountTextile(onSceneReady: () => void) {
   simulation.collider.visible = false;
   cloth.add(simulation.collider);
   scene.add(cloth);
-  // The collision surface follows the solver every step and is enough geometry
-  // for a soft fold shadow. Fine embroidery only needs to receive that shadow.
-  const shadowProxy = new THREE.Mesh(
-    simulation.collider.geometry,
-    new THREE.MeshBasicMaterial({
-      side: THREE.DoubleSide,
-      colorWrite: false,
-      depthWrite: false,
-    }),
-  );
-  shadowProxy.castShadow = true;
-  shadowProxy.frustumCulled = false;
-  cloth.add(shadowProxy);
   const ray = new THREE.Raycaster(),
     ndc = new THREE.Vector2();
   function releaseResources(root: THREE.Object3D) {
@@ -200,6 +170,7 @@ export function mountTextile(onSceneReady: () => void) {
   const target = new THREE.Vector3(),
     angles = new THREE.Vector3();
   const pose: number[] = [];
+  const stitchMaterials = new Map<number, THREE.MeshStandardMaterial>();
   let film: HTMLElement | null = null,
     grab: HTMLButtonElement | null = null;
   let routeInputs = new AbortController();
@@ -273,7 +244,6 @@ export function mountTextile(onSceneReady: () => void) {
     scroll();
   }
   let lightTime = 0;
-  let firstFrame = true;
   function draw(now: number) {
     frame = 0;
     if (disposed || document.hidden || !ready || !film) return;
@@ -284,7 +254,7 @@ export function mountTextile(onSceneReady: () => void) {
     if (!quiet) {
       simulation.advance(dt);
       lightTime += dt;
-      rim.intensity = 2.8 + 0.36 * Math.sin(lightTime * 0.7);
+      rim.intensity = 2.4 + 0.22 * Math.sin(lightTime * 0.7);
     }
     look = lerp(look, quiet ? 0 : pointer, quiet ? 1 : 1 - Math.exp(-dt * 10));
     cameraPose(quiet ? stops[reading].at : progress, pose);
@@ -294,7 +264,7 @@ export function mountTextile(onSceneReady: () => void) {
     if (portrait) {
       const wideShot =
         1 - smooth(0.02, 0.26, progress) + smooth(0.825, 1, progress);
-      dist *= Math.max(1, 0.48 / camera.aspect) * (1.35 + 0.61 * wideShot);
+      dist *= Math.max(1, 0.48 / camera.aspect) * (1.35 + 0.75 * wideShot);
       fx = 0.51;
       fy = 0.3 + 0.075 * (1 - wideShot);
     } else if (camera.aspect < 1.55) {
@@ -316,11 +286,11 @@ export function mountTextile(onSceneReady: () => void) {
     camera.projectionMatrix.elements[9] = 2 * fy - 1;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
-    renderer.render(scene, camera);
-    if (firstFrame) {
-      firstFrame = false;
-      onSceneReady();
+    for (const [index, material] of stitchMaterials) {
+      const closeness = 1 - smooth(0, 0.085, Math.abs(progress - hemMarks[index]));
+      material.emissiveIntensity = quiet ? 0 : closeness * 0.36;
     }
+    renderer.render(scene, camera);
     if (elapsed > 30 && elapsed < 160) slow++;
     else slow = Math.max(0, slow - 1);
     if (slow > 26 && quality > 0.78 && devicePixelRatio > 1) {
@@ -469,15 +439,6 @@ export function mountTextile(onSceneReady: () => void) {
     activate();
     scroll();
   }
-  new HDRLoader().load('/scenes/cloth-light.hdr', (texture) => {
-    if (disposed) {
-      texture.dispose();
-      return;
-    }
-    texture.mapping = THREE.EquirectangularReflectionMapping;
-    scene.environment = texture;
-    requestDraw();
-  });
   new GLTFLoader().load(
     '/models/standard.glb',
     (gltf) => {
@@ -506,7 +467,11 @@ export function mountTextile(onSceneReady: () => void) {
         simulation.bindMesh(obj.geometry);
         obj.frustumCulled = false;
         const woven = obj.geometry.hasAttribute('uv');
-        obj.receiveShadow = true;
+        const mark = obj.name.match(/^Mark_([1-5])$/);
+        if (mark && obj.material instanceof THREE.MeshStandardMaterial) {
+          obj.material.emissive.setHex(0xf5deb9);
+          stitchMaterials.set(Number(mark[1]) - 1, obj.material);
+        }
         if (woven && yarnMaterials.has(obj.material)) {
           // A shared GLB material needs separate shaders on the woven crest
           // and on the raised trim, since only one has cloth UVs.
@@ -522,7 +487,6 @@ export function mountTextile(onSceneReady: () => void) {
       });
       if (!hasBinding) {
         releaseResources(gltf.scene);
-        onSceneReady();
         return;
       }
       cloth.add(gltf.scene);
@@ -535,7 +499,6 @@ export function mountTextile(onSceneReady: () => void) {
     () => {
       ready = false;
       activate();
-      onSceneReady();
     },
   );
   window.addEventListener(
@@ -597,10 +560,6 @@ export function mountTextile(onSceneReady: () => void) {
     ready = false;
     activate();
     cloth.remove(simulation.collider);
-    cloth.remove(shadowProxy);
-    shadowProxy.material.dispose();
-    key.shadow.dispose();
-    scene.environment?.dispose();
     simulation.dispose();
     weave.dispose();
     releaseResources(scene);

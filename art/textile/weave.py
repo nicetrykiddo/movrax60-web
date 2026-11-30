@@ -72,7 +72,8 @@ def textile(name, rgb, metal=0.04):
 
 
 wine = textile("Oxblood silk", (.215, .037, .030))
-copper = textile("Copper brocade", (.92, .51, .205), .16)
+copper = textile("Copper brocade", (.92, .80, .62), .10)
+ink = textile("Crest ink", (.008, .008, .009))
 selvedge = textile("Twisted copper thread", (.57, .25, .081), .25)
 plum = textile("Mulberry reverse", (.104, .027, .072))
 indigo = textile("Midnight lining", (.031, .030, .081))
@@ -172,18 +173,24 @@ def make_flag(name, nx, ny, position, material, crest=False):
         faces = [(i, i+1, i+nx+2, i+nx+1) for y in range(ny) for x in range(nx)
                  for i in [y*(nx+1)+x]]
     obj = make_mesh(name, [position(u,v) for u,v in uv], faces,
-                    [material, copper] if crest else [material], uv, [(u, v, 0) for u, v in uv])
+                    [material, copper, ink] if crest else [material], uv, [(u, v, 0) for u, v in uv])
     if crest:
         source = bpy.data.images.load(str(ROOT/"art/pin/original.png"))
         size = source.size[0]
         pixels = np.empty(size*size*4, dtype=np.float32)
         source.pixels.foreach_get(pixels)
         mask = pixels.reshape(size,size,4)[:,:,0]
+        face_ink = [(428, 579, 385, 436), (658, 757, 363, 403), (598, 668, 407, 436)]
         for face in obj.data.polygons:
             u,v = np.mean([uv[i] for i in face.vertices], axis=0)
             ix,iy = int((u*1.42-.21)*size),int((v*1.31-.155)*size)
-            if 0 <= ix < size and 0 <= iy < size and mask[iy,ix] > .25:
+            if not (0 <= ix < size and 0 <= iy < size):
+                continue
+            if mask[iy, ix] > .25:
                 face.material_index = 1
+            elif any(left <= ix <= right and top <= size-iy <= bottom
+                     for left, right, top, bottom in face_ink):
+                face.material_index = 2
         bpy.data.images.remove(source)
 
 
@@ -326,6 +333,44 @@ for i in range(104):
             )))
         yarn(points, radius, int((ply+i)%5 == 0), .29, u)
 transfer_yarn("06 | Hanging silk fringe", [selvedge, raw], fringe_binding)
+
+# A closed line of backstitch ends inside the turned hem on all four sides.
+band_gold = textile("Honey silk binding", (.76, .40, .14), .13)
+rounded_border(.047, .054, .944, .137, .076, .035, .0046)
+finish_embroidery("Competition band | Backstitch", band_gold)
+
+glyphs = [[(-.50,0),(0,.60),(.50,0),(0,-.60),(-.50,0)],
+          [(0,-.60),(0,.60)], [(-.55,0),(.55,0)], [(-.46,-.46),(.46,.46)],
+          [(cos(i*pi/24)*.47,sin(i*pi/24)*.47) for i in range(49)]]
+for mark in range(5):
+    center = .16+mark*.156
+
+    def emblem(x, y):
+        return (center+x*.026, .095+y*.033)
+
+    for side in (-1,1):
+        # Slanted satin stitches overlap around the rim like a bullion-thread badge.
+        for i in range(72):
+            a = i*2*pi/72
+            embroider(emblem(.84*cos(a-.045), .84*sin(a-.045)),
+                      emblem(1.04*cos(a+.047), 1.04*sin(a+.047)), .0068, side, .0048)
+        routes = [glyphs[mark]]
+        if mark == 2:
+            routes.append([(0,-.55),(0,.55)])
+        if mark == 3:
+            routes.append([(-.46,.46),(.46,-.46)])
+        for route in routes:
+            for start, end in zip(route, route[1:]):
+                dx, dy = end[0]-start[0], end[1]-start[1]
+                length = math.hypot(dx, dy)
+                steps = max(1, round(length/.075))
+                for j in range(steps):
+                    t = (j+.5)/steps
+                    x, y = start[0]+dx*t, start[1]+dy*t
+                    ax, ay = (-dy*.092+dx*.024)/length, (dx*.092+dy*.024)/length
+                    embroider(emblem(x-ax,y-ay), emblem(x+ax,y+ay), .006, side, .0048)
+    foil = textile("Event thread %d"%(mark+1), (.98,.68,.37), .16)
+    finish_embroidery("Mark_%d"%(mark+1), foil)
 
 # Double-faced cloth carries a maker's label on its reverse.
 nx,ny=28,12

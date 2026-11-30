@@ -1,5 +1,5 @@
 import { animate } from 'animejs/animation';
-import { filmProgress, loopPosition, readingIndex, stops } from './flag-track';
+import { filmCycle, filmProgress, loopPosition, readingIndex, stops } from './flag-track';
 
 export function attachInterface() {
   const owner = new AbortController(),
@@ -69,25 +69,12 @@ export function attachInterface() {
       scrollTo({ top: lap + position, behavior: 'instant' });
     if (film) {
       const progress = filmProgress();
-      const opening = Math.min(1, progress / 0.42);
-      const returnToCrest = Math.max(0, (progress - 1.13) / 0.12);
-      const mascotTravel = progress > 1.13 ? 1 - returnToCrest : opening;
-      const mascotFade =
-        progress > 1.13
-          ? returnToCrest
-          : 1 - Math.min(1, Math.max(0, (progress - 0.38) / 0.23));
-      const clothReveal =
-        progress > 1.13
-          ? 1 - returnToCrest
-          : Math.min(1, Math.max(0, (progress - 0.1) / 0.24));
-      const reading = readingIndex(progress);
-      film.style.setProperty(
-        '--mascot-travel',
-        String(motion.matches ? Number(reading === 1) : mascotTravel),
+      const shade = Math.min(1, Math.max(0, (progress - 0.1) / 0.13));
+      document.body.style.setProperty(
+        '--hem-shade',
+        String(progress > 1.08 ? (filmCycle - progress) / 0.17 : shade),
       );
-      film.style.setProperty('--mascot-opacity', String(mascotFade));
-      document.body.style.setProperty('--cloth-reveal', String(clothReveal));
-      select(reading);
+      select(readingIndex(progress));
     } else {
       select(Math.round((position / lap) * profiles.length) % profiles.length);
     }
@@ -134,7 +121,7 @@ export function attachInterface() {
     }
     follow();
   }
-  function navigateFilm(anchor: HTMLElement, hash: string) {
+  function navigateFilm(anchor: HTMLElement, hash: string, focus: boolean) {
     const lap = lapLength();
     const y = lap + loopPosition(scrollY, lap);
     const destination =
@@ -143,8 +130,12 @@ export function attachInterface() {
     if (location.hash !== hash) history.pushState(null, '', hash);
     scrollTo({
       top: destination,
-      behavior: motion.matches ? 'instant' : 'smooth',
+      behavior: focus || motion.matches ? 'instant' : 'smooth',
     });
+    if (focus) {
+      follow();
+      anchor.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true });
+    }
   }
   film?.setAttribute('data-playing', '');
   directory?.setAttribute('data-book', '');
@@ -173,7 +164,7 @@ export function attachInterface() {
           : panels.find((el) => '#' + el.id === link.hash);
       if (!anchor) return;
       e.preventDefault();
-      navigateFilm(anchor, link.hash);
+      navigateFilm(anchor, link.hash, e.detail === 0);
     },
     { signal },
   );
@@ -229,6 +220,6 @@ export function attachInterface() {
   return () => {
     owner.abort();
     cancelAnimationFrame(frame);
-    if (film) document.body.style.removeProperty('--cloth-reveal');
+    if (film) document.body.style.removeProperty('--hem-shade');
   };
 }

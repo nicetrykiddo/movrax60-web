@@ -135,7 +135,7 @@ test('the Blender scene supports direct dragging without a hem toggle', async ({
   expect(errors).toEqual([]);
 });
 
-test('the intro outline reveals the same mascot and can be skipped while the model loads', async ({ page }) => {
+test('the homepage has usable links while the stitched flag loads', async ({ page }) => {
   let releaseModel!: () => void;
   const modelGate = new Promise<void>(resolve => { releaseModel = resolve; });
   await page.route('**/models/standard.glb', async route => {
@@ -144,15 +144,11 @@ test('the intro outline reveals the same mascot and can be skipped while the mod
   });
   try {
     await page.goto('/');
-    const skip = page.getByRole('button', { name: 'Skip intro' });
-    await expect(skip).toBeVisible();
-    await expect(page.locator('.mascot-outline')).toHaveCSS('opacity', '1');
-    await expect(page.locator('.mascot-portrait')).toHaveCSS('opacity', '0');
-    await skip.press('Enter');
-    await expect(skip).toBeHidden();
-    const results = page.locator('#identity a[href="/results/"]');
-    await expect(results).toBeFocused();
-    await expect(page.locator('.mascot-portrait')).toHaveCSS('opacity', '1');
+    await expect(hero(page)).toBeVisible();
+    await expect(page.locator('#identity a[href="/results/"]')).toBeVisible();
+    await expect(page.locator('#identity a[href="/members/"]')).toBeVisible();
+    await page.locator('#identity a[href="#weave"]').press('Enter');
+    await expect(page.locator('#weave h2')).toBeFocused();
   } finally {
     releaseModel();
   }
