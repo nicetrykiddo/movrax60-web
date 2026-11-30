@@ -444,8 +444,8 @@ export class ClothSimulation {
       const free = col / (columns - 1);
       const wind =
         free *
-        (0.58 +
-          1.05 *
+        (1.05 + 0.42 * Math.sin(this.time * 0.74) +
+          2.65 *
             Math.sin(
               this.time * 2 - this.rest[j] * 1.6 + this.rest[j + 1] * 0.62,
             ));
