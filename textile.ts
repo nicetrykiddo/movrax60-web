@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ClothSimulation, clothShader } from './cloth-response';
 import { flagSurface, hoistPivot } from './flag-surface';
@@ -134,20 +135,30 @@ export function mountTextile() {
   renderer.toneMappingExposure = 1.16;
   const weave = makeSilkWeave(renderer.capabilities.getMaxAnisotropy());
   const scene = new THREE.Scene(),
-    camera = new THREE.PerspectiveCamera(35, 1, 0.1, 65),
-    clock = { value: 0 };
-  const key = new THREE.DirectionalLight(0xffcc98, 2.8);
-  key.position.set(-4.5, 4.5, 2.75);
-  const rim = new THREE.DirectionalLight(0xffa363, 2.4);
-  rim.position.set(5.1, 4, -3.3);
-  const bounce = new THREE.DirectionalLight(0xb4a7e2, 0.79);
-  bounce.position.set(4, 1, 3.1);
-  scene.add(
-    key,
-    rim,
-    bounce,
-    new THREE.HemisphereLight(0xf1c2a7, 0x29172c, 0.76),
-  );
+    camera = new THREE.PerspectiveCamera(35, 1, 0.1, 65);
+  const key = new THREE.DirectionalLight(0xffdfba, 2.35);
+  key.position.set(-4.4, 5.1, 3.35);
+  key.target.position.set(1.8, 1.6, 0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, {
+    left: -3.8,
+    right: 3.8,
+    top: 3.8,
+    bottom: -3.8,
+    near: 0.1,
+    far: 18,
+  });
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.normalBias = 0.024;
+  key.shadow.bias = -0.0008;
+  const rim = new THREE.DirectionalLight(0xffb886, 2.1);
+  rim.position.set(4, 3, -4);
+  const bounce = new THREE.HemisphereLight(0xcbcbdf, 0x27131c, 0.64);
+  scene.add(key, key.target, rim, bounce);
+  scene.environmentIntensity = 0.48;
   const simulation = new ClothSimulation();
   const cloth = new THREE.Group();
   cloth.name = 'Hoist pivot';
@@ -155,43 +166,19 @@ export function mountTextile() {
   simulation.collider.visible = false;
   cloth.add(simulation.collider);
   scene.add(cloth);
-  const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(12, 6),
-    new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      vertexShader:
-        'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:
-        'varying vec2 v;void main(){vec2 p=(v-.5)*vec2(3.8,4.8);gl_FragColor=vec4(.025,.009,.023,.62*exp(-dot(p,p)*2.));}',
-    }),
-  );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.set(1.62, -0.5, 0.05);
-  scene.add(shadow);
-  const dustGeo = new THREE.BufferGeometry(),
-    motes = new Float32Array(52 * 3);
-  for (let i = 0; i < 52; i++) {
-    const n = (k: number) =>
-      THREE.MathUtils.euclideanModulo(
-        Math.sin(i * 71.13 + k * 17.83) * 43758.55,
-        1,
-      );
-    motes.set([n(1) * 11 - 5, n(2) * 6 - 1.5, n(3) * 3.2 + 0.2], i * 3);
-  }
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(motes, 3));
-  const dust = new THREE.Points(
-    dustGeo,
-    new THREE.PointsMaterial({
-      color: 0xffbd85,
-      size: 0.012,
-      opacity: 0.43,
-      transparent: true,
+  // The collision surface follows the solver every step and is enough geometry
+  // for a soft fold shadow. Fine embroidery only needs to receive that shadow.
+  const shadowProxy = new THREE.Mesh(
+    simulation.collider.geometry,
+    new THREE.MeshBasicMaterial({
+      side: THREE.DoubleSide,
+      colorWrite: false,
       depthWrite: false,
     }),
   );
-  scene.add(dust);
-
+  shadowProxy.castShadow = true;
+  shadowProxy.frustumCulled = false;
+  cloth.add(shadowProxy);
   const ray = new THREE.Raycaster(),
     ndc = new THREE.Vector2();
   function releaseResources(root: THREE.Object3D) {
@@ -289,7 +276,6 @@ export function mountTextile() {
     last = now;
     const quiet = reduce.matches;
     if (!quiet) {
-      clock.value += dt;
       simulation.advance(dt);
     }
     look = lerp(look, quiet ? 0 : pointer, quiet ? 1 : 1 - Math.exp(-dt * 10));
@@ -321,8 +307,7 @@ export function mountTextile() {
     camera.projectionMatrix.elements[8] = 1 - 2 * fx;
     camera.projectionMatrix.elements[9] = 2 * fy - 1;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    dust.rotation.y = 0.014 * Math.sin(clock.value * 0.16);
-    dust.position.y = 0.07 * Math.sin(clock.value * 0.21);
+
     renderer.render(scene, camera);
     if (elapsed > 30 && elapsed < 160) slow++;
     else slow = Math.max(0, slow - 1);
@@ -472,6 +457,15 @@ export function mountTextile() {
     activate();
     scroll();
   }
+  new HDRLoader().load('/scenes/cloth-light.hdr', (texture) => {
+    if (disposed) {
+      texture.dispose();
+      return;
+    }
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    scene.environment = texture;
+    requestDraw();
+  });
   new GLTFLoader().load(
     '/models/standard.glb',
     (gltf) => {
@@ -500,6 +494,7 @@ export function mountTextile() {
         simulation.bindMesh(obj.geometry);
         obj.frustumCulled = false;
         const woven = obj.geometry.hasAttribute('uv');
+        obj.receiveShadow = true;
         if (woven && yarnMaterials.has(obj.material)) {
           // A shared GLB material needs separate shaders on the woven crest
           // and on the raised trim, since only one has cloth UVs.
@@ -588,6 +583,10 @@ export function mountTextile() {
     ready = false;
     activate();
     cloth.remove(simulation.collider);
+    cloth.remove(shadowProxy);
+    shadowProxy.material.dispose();
+    key.shadow.dispose();
+    scene.environment?.dispose();
     simulation.dispose();
     weave.dispose();
     releaseResources(scene);

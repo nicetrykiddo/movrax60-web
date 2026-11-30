@@ -874,11 +874,14 @@ h2 {
   }
 }
 
-/* The live silk stays in front of the room throughout its orbit. */
+/* A dark field leaves the thread highlights and folds legible. */
 .loom {
-  background:
-    linear-gradient(90deg, #171316a6, transparent 69%),
-    var(--flag-room-plate) center/cover;
+  background: radial-gradient(
+    ellipse at 70% 40%,
+    #44272a,
+    #211920 45%,
+    #100f14 83%
+  );
 }
 .film {
   --passage: 430svh;
@@ -1305,19 +1308,12 @@ h2 {
   --rain-plate: url('/scenes/rain-hd.webp');
   --projection-plate: url('/scenes/projection-hd.webp');
   --salt-plate: url('/scenes/salt-hd.webp');
-  --flag-room-plate: url('/scenes/flag-room-hd.webp');
 }
 @media (min-width: 1921px), (min-width: 1000px) and (min-resolution: 1.6dppx) {
   :root {
     --rain-plate: url('/scenes/rain-wide.webp');
     --projection-plate: url('/scenes/projection-wide.webp');
     --salt-plate: url('/scenes/salt-wide.webp');
-    --flag-room-plate: url('/scenes/flag-room-wide.webp');
-  }
-}
-@media (max-width: 730px) {
-  :root {
-    --flag-room-plate: url('/scenes/flag-room.jpg');
   }
 }
 
