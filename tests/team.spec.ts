@@ -59,7 +59,7 @@ test.describe('Small-screen HTML fallback', () => {
   });
 });
 
-test('all eight direct member links resolve to the right handle and public profile', async ({ page }) => {
+test('all direct member links resolve to the right handle and public profile', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
   for (const { handle, profile } of records.members) {
@@ -266,17 +266,19 @@ test('member jump links survive Back and the roster can be browsed with the keyb
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
   await directoryLink.click();
   await expect(page).toHaveURL(/\/members\/$/);
+  await expect(page.locator('.profile[data-active]')).toHaveId('player-nicetrykiddo');
   const menu = page.getByRole('navigation', { name: 'Choose a member' });
+  await expect(menu.getByRole('link', {name: 'lilmkt12'})).toHaveCount(0);
   const clay = menu.getByRole('link', { name: /clay_cs/ });
   await clay.click();
   await expect(page).toHaveURL(/\/members\/#player-clay_cs$/);
   await expect(clay).toHaveAttribute('aria-current', 'location');
   await expect(page.locator('.loom canvas:visible')).toHaveCount(0);
   await clay.press('ArrowDown');
-  const next = menu.getByRole('link', { name: /nicetrykiddo/ });
+  const next = menu.getByRole('link', { name: /NITROGOD/ });
   await expect(next).toBeFocused();
   await expect(next).toHaveAttribute('aria-current', 'location');
-  await expect(page.locator('#player-nicetrykiddo')).toBeInViewport();
+  await expect(page.locator('#player-nitrogod')).toBeInViewport();
   await page.goBack();
   await expect(page).toHaveURL(/#player-clay_cs$/);
   await expect(clay).toHaveAttribute('aria-current', 'location');
@@ -327,12 +329,12 @@ test('native scrolling loops the film in both directions and keeps one canvas', 
   await expect(hero(page)).toBeInViewport();
 });
 
-test('scrolling past either end of the roster wraps through all eight players', async ({ page }) => {
+test('scrolling past either end of the roster wraps through the full roster', async ({ page }) => {
   const last = records.members.at(-1)!;
   await page.goto('/members/' + memberHash(last.handle));
   const active = page.locator('.profile[data-active]');
   await expect(active).toHaveId(memberHash(last.handle).slice(1));
-  const step = await page.evaluate(() => Math.round((document.documentElement.scrollHeight - innerHeight) / 24));
+  const step = await page.evaluate(count => Math.round((document.documentElement.scrollHeight - innerHeight) / (3 * count)), records.members.length);
   for (const member of records.members) {
     await page.mouse.wheel(0, step);
     await expect(active).toHaveId(memberHash(member.handle).slice(1));

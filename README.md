@@ -1,6 +1,6 @@
 # movrax60
 
-Home follows a live Three.js flag from the crest to its hem, the members and contact. CTF Results screens three featured placements before the complete filterable table. Members pairs eight profiles with a rainy night window. Field Notes opens with the Salt Crown recap.
+Home follows a live Three.js flag from the crest to its hem, the members and contact. CTF Results screens three featured placements before the complete filterable table. Members pairs seven profiles with a rainy night window. Field Notes opens with the Salt Crown recap.
 
 ## Run locally
 

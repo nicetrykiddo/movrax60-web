@@ -20,6 +20,9 @@ function shadeSilk(
 ) {
   material.side = THREE.DoubleSide;
   const brocade = material.name === 'Copper brocade';
+  if (material.name === 'Oxblood silk') material.color.setHex(0xb71731);
+  if (brocade) material.color.setHex(0xf4aa30);
+  if (material.name === 'Mulberry reverse') material.color.setHex(0x8c214b);
   const physical = material instanceof THREE.MeshPhysicalMaterial;
   const useWeave = physical && woven;
   if (physical) {
@@ -136,7 +139,7 @@ export function mountTextile() {
   const weave = makeSilkWeave(renderer.capabilities.getMaxAnisotropy());
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(35, 1, 0.1, 65);
-  const key = new THREE.DirectionalLight(0xffdfba, 2.35);
+  const key = new THREE.DirectionalLight(0xffebd1, 2.5);
   key.position.set(-4.4, 5.1, 3.35);
   key.target.position.set(1.8, 1.6, 0);
   renderer.shadowMap.enabled = true;
@@ -154,11 +157,11 @@ export function mountTextile() {
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.normalBias = 0.024;
   key.shadow.bias = -0.0008;
-  const rim = new THREE.DirectionalLight(0xffb886, 2.1);
+  const rim = new THREE.DirectionalLight(0xff9351, 2.8);
   rim.position.set(4, 3, -4);
-  const bounce = new THREE.HemisphereLight(0xcbcbdf, 0x27131c, 0.64);
+  const bounce = new THREE.HemisphereLight(0xa69bff, 0x430e29, 0.7);
   scene.add(key, key.target, rim, bounce);
-  scene.environmentIntensity = 0.48;
+  scene.environmentIntensity = 0.32;
   const simulation = new ClothSimulation();
   const cloth = new THREE.Group();
   cloth.name = 'Hoist pivot';
@@ -268,6 +271,7 @@ export function mountTextile() {
     camera.aspect = width / height;
     scroll();
   }
+  let lightTime = 0;
   function draw(now: number) {
     frame = 0;
     if (disposed || document.hidden || !ready || !film) return;
@@ -277,6 +281,8 @@ export function mountTextile() {
     const quiet = reduce.matches;
     if (!quiet) {
       simulation.advance(dt);
+      lightTime += dt;
+      rim.intensity = 2.8 + 0.36 * Math.sin(lightTime * 0.7);
     }
     look = lerp(look, quiet ? 0 : pointer, quiet ? 1 : 1 - Math.exp(-dt * 10));
     cameraPose(quiet ? stops[reading].at : progress, pose);

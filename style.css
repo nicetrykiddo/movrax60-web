@@ -272,12 +272,10 @@ button:active,
 }
 .loom {
   z-index: -2;
-  background: radial-gradient(
-    ellipse at 72% 36%,
-    #35292b 0%,
-    #201c21 40%,
-    #151417 78%
-  );
+  background:
+    radial-gradient(ellipse at 87% 18%, #9b3f36a6, transparent 45%),
+    radial-gradient(ellipse at 74% 88%, #37318db8, transparent 57%),
+    radial-gradient(ellipse at 64% 48%, #65152d, #271328 62%, #140e20 100%);
   opacity: 0;
   transition: opacity 0.4s ease;
 }
@@ -312,13 +310,13 @@ button:active,
   align-items: center;
   justify-content: flex-end;
   padding-right: 12vw;
-  background: radial-gradient(ellipse at 72% 45%, #35282a, #18161a 70%);
+  background: radial-gradient(ellipse at 72% 45%, #532042, #170f24 74%);
 }
 .stage-fallback .brand-mark {
   width: min(35vw, 56vh);
   height: auto;
-  color: #b6895f;
-  opacity: 0.53;
+  color: #ffbf63;
+  opacity: 0.74;
 }
 .has-silk .stage-fallback {
   visibility: hidden;
@@ -874,15 +872,6 @@ h2 {
   }
 }
 
-/* A dark field leaves the thread highlights and folds legible. */
-.loom {
-  background: radial-gradient(
-    ellipse at 70% 40%,
-    #44272a,
-    #211920 45%,
-    #100f14 83%
-  );
-}
 .film {
   --passage: 430svh;
 }
@@ -1371,7 +1360,7 @@ h2 {
 }
 .directory .roster-nav {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0;
 }
 .directory .roster-nav a {

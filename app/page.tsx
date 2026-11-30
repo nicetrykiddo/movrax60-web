@@ -57,10 +57,10 @@ export default function HomePage() {
         </Stop>
         <Stop index={2}>
           <p className="eyebrow">
-            Members <span>/</span> 08 players
+            Members <span>/</span> {records.members.length} players
           </p>
           <h2>The roster.</h2>
-          <p className="lede">Eight players on our CTFtime team sheet.</p>
+          <p className="lede">Meet the players behind movrax60.</p>
           <Link className="action primary" href="/members/">
             Meet the team <ArrowUpRight />
           </Link>

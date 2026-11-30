@@ -3,6 +3,14 @@
   "checked": "2026-11-22",
   "members": [
     {
+      "handle": "nicetrykiddo",
+      "profile": "https://ctftime.org/user/247876",
+      "since": "December 2025",
+      "otherTeams": [
+        "RootKansen"
+      ]
+    },
+    {
       "handle": "N3thunt3r69",
       "profile": "https://ctftime.org/user/129391",
       "since": "February 2022",
@@ -22,28 +30,10 @@
       ]
     },
     {
-      "handle": "lilmkt12",
-      "profile": "https://ctftime.org/user/241112",
-      "since": "October 2025",
-      "otherTeams": [
-        "Cr4sh1ng0ut",
-        "Raccoons in your network",
-        "VortexOps"
-      ]
-    },
-    {
       "handle": "clay_cs",
       "profile": "https://ctftime.org/user/241408",
       "since": "October 2025",
       "focus": "Web challenges."
-    },
-    {
-      "handle": "nicetrykiddo",
-      "profile": "https://ctftime.org/user/247876",
-      "since": "December 2025",
-      "otherTeams": [
-        "RootKansen"
-      ]
     },
     {
       "handle": "NITROGOD",

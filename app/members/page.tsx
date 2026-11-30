@@ -5,7 +5,7 @@ import { playerId } from '../site';
 import records from '../../records.json';
 export const metadata: Metadata = {
   title: 'Members — movrax60',
-  description: 'The eight players on the movrax60 CTF team sheet.',
+  description: 'Meet the players on the movrax60 CTF team.',
 };
 export default function MembersPage() {
   return (
@@ -52,7 +52,7 @@ export default function MembersPage() {
                 >
                   <p className="eyebrow">
                     {m.handle === 'nicetrykiddo' ? 'Captain' : 'Player'} ·{' '}
-                    {String(i + 1).padStart(2, '0')} / 08
+                    {String(i + 1).padStart(2, '0')} / {String(records.members.length).padStart(2, '0')}
                   </p>
                   <h2>{m.handle}</h2>
                   <div className="profile-details">
