@@ -34,8 +34,11 @@ export default function MembersPage() {
           <h1>Members</h1>
           <div className="roster-grid">
             <nav className="roster-nav" aria-label="Choose a member">
-              {records.members.map((m) => (
+              {records.members.map((m, i) => (
                 <a key={m.handle} href={'#' + playerId(m.handle)}>
+                  <small aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
+                  </small>
                   {m.handle}
                 </a>
               ))}
@@ -52,16 +55,24 @@ export default function MembersPage() {
                     {String(i + 1).padStart(2, '0')} / 08
                   </p>
                   <h2>{m.handle}</h2>
-                  {m.focus && <p>{m.focus}</p>}
-                  <p>First listed in {m.since}.</p>
-                  {m.otherTeams && (
-                    <p className="other-teams">
-                      Also listed with {m.otherTeams.join(' · ')}.
-                    </p>
-                  )}
-                  <a className="action glass" href={m.profile}>
-                    CTFtime profile <ArrowUpRight />
-                  </a>
+                  <div className="profile-details">
+                    {m.focus && <p>{m.focus}</p>}
+                    <dl>
+                      <div>
+                        <dt>First listed</dt>
+                        <dd>{m.since}</dd>
+                      </div>
+                      {m.otherTeams && (
+                        <div>
+                          <dt>Also listed with</dt>
+                          <dd>{m.otherTeams.join(' · ')}</dd>
+                        </div>
+                      )}
+                    </dl>
+                    <a className="source-link" href={m.profile}>
+                      CTFtime profile <ArrowUpRight size={16} />
+                    </a>
+                  </div>
                 </article>
               ))}
             </div>
