@@ -32,7 +32,7 @@ export function attachInterface() {
       const advance = film.querySelector<HTMLAnchorElement>('.advance');
       if (advance) advance.href = '#' + stops[(i + 1) % stops.length].id;
       const copy = activeNodes[i].querySelector('.readout');
-      if (copy && !first && !motion.matches)
+      if (copy && i !== 0 && !first && !motion.matches)
         animate(copy, {
           opacity: [0.16, 1],
           translateY: [5, 0],
@@ -67,9 +67,30 @@ export function attachInterface() {
     // can carry momentum across the actual end of the camera path.
     if (resized || scrollY < lap * 0.4 || scrollY > lap * 2.6)
       scrollTo({ top: lap + position, behavior: 'instant' });
-    if (film) select(readingIndex(filmProgress()));
-    else
+    if (film) {
+      const progress = filmProgress();
+      const opening = Math.min(1, progress / 0.42);
+      const returnToCrest = Math.max(0, (progress - 1.13) / 0.12);
+      const mascotTravel = progress > 1.13 ? 1 - returnToCrest : opening;
+      const mascotFade =
+        progress > 1.13
+          ? returnToCrest
+          : 1 - Math.min(1, Math.max(0, (progress - 0.38) / 0.23));
+      const clothReveal =
+        progress > 1.13
+          ? 1 - returnToCrest
+          : Math.min(1, Math.max(0, (progress - 0.1) / 0.24));
+      const reading = readingIndex(progress);
+      film.style.setProperty(
+        '--mascot-travel',
+        String(motion.matches ? Number(reading === 1) : mascotTravel),
+      );
+      film.style.setProperty('--mascot-opacity', String(mascotFade));
+      document.body.style.setProperty('--cloth-reveal', String(clothReveal));
+      select(reading);
+    } else {
       select(Math.round((position / lap) * profiles.length) % profiles.length);
+    }
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(follow);
@@ -202,10 +223,12 @@ export function attachInterface() {
   addEventListener('popstate', restore, { signal });
   addEventListener('scroll', schedule, { signal, passive: true });
   addEventListener('resize', schedule, { signal });
+  motion.addEventListener('change', schedule, { signal });
   restore();
   document.dispatchEvent(new Event('flag:route'));
   return () => {
     owner.abort();
     cancelAnimationFrame(frame);
+    if (film) document.body.style.removeProperty('--cloth-reveal');
   };
 }

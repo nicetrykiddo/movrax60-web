@@ -114,7 +114,7 @@ function shadeSilk(
   material.defines = { ...material.defines, USE_UV: '' };
 }
 
-export function mountTextile() {
+export function mountTextile(onSceneReady: () => void) {
   const surface = document.createElement('div');
   surface.className = 'loom';
   surface.setAttribute('aria-hidden', 'true');
@@ -129,6 +129,7 @@ export function mountTextile() {
       powerPreference: 'high-performance',
     });
   } catch {
+    onSceneReady();
     return () => {};
   }
   document.body.prepend(surface);
@@ -272,6 +273,7 @@ export function mountTextile() {
     scroll();
   }
   let lightTime = 0;
+  let firstFrame = true;
   function draw(now: number) {
     frame = 0;
     if (disposed || document.hidden || !ready || !film) return;
@@ -315,6 +317,10 @@ export function mountTextile() {
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
     renderer.render(scene, camera);
+    if (firstFrame) {
+      firstFrame = false;
+      onSceneReady();
+    }
     if (elapsed > 30 && elapsed < 160) slow++;
     else slow = Math.max(0, slow - 1);
     if (slow > 26 && quality > 0.78 && devicePixelRatio > 1) {
@@ -516,6 +522,7 @@ export function mountTextile() {
       });
       if (!hasBinding) {
         releaseResources(gltf.scene);
+        onSceneReady();
         return;
       }
       cloth.add(gltf.scene);
@@ -528,6 +535,7 @@ export function mountTextile() {
     () => {
       ready = false;
       activate();
+      onSceneReady();
     },
   );
   window.addEventListener(

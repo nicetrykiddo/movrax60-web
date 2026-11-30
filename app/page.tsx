@@ -1,15 +1,7 @@
-import {
-  ArrowDown,
-  ArrowDownRight,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  ArrowUpRight,
-} from 'lucide-react';
+import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 
-import { BrandMark } from './brand';
 import { filmCycle, stops } from '../flag-track';
 import records from '../records.json';
 
@@ -34,23 +26,40 @@ export default function HomePage() {
         id="main"
         style={{ '--cycle': filmCycle } as CSSProperties}
       >
-        <div className="stage-fallback" aria-hidden="true">
-          <BrandMark />
+        <div className="stage-fallback" aria-hidden="true" />
+        <div className="mascot-stage" aria-hidden="true">
+          <div className="mascot-art">
+            <div className="mascot-portrait" />
+            <div className="mascot-outline" />
+          </div>
+        </div>
+        <div className="home-intro" hidden>
+          <div className="intro-status" role="status">
+            Loading the scene
+          </div>
+          <button type="button" className="intro-skip">
+            Skip intro <ArrowUpRight size={15} />
+          </button>
         </div>
         <Stop index={0}>
           <p className="eyebrow">International CTF team</p>
-          <h1>
-            movrax<span>60</span>
-          </h1>
-          <p className="lede">We play capture the flag across time zones.</p>
-          <a className="action primary" href="#weave">
-            Follow the flag <ArrowDownRight />
-          </a>
+          <h1>movrax60</h1>
+          <div className="home-navigation">
+            <Link href="/results/">
+              CTF Results <ArrowUpRight size={15} />
+            </Link>
+            <Link href="/members/">
+              Members <ArrowUpRight size={15} />
+            </Link>
+            <a href="#weave">
+              Follow the mascot <ArrowDown size={15} />
+            </a>
+          </div>
         </Stop>
         <Stop index={1}>
-          <p className="eyebrow">movrax60 / The standard</p>
-          <h2>Under the crest.</h2>
-          <p className="lede">Follow the hem to meet the team.</p>
+          <p className="eyebrow">The flag</p>
+          <h2>Follow the fold</h2>
+          <p className="lede">Drag the silk to move the folds.</p>
           <a className="action primary" href="#team">
             Meet the team <ArrowDownRight />
           </a>
@@ -59,10 +68,10 @@ export default function HomePage() {
           <p className="eyebrow">
             Members <span>/</span> {records.members.length} players
           </p>
-          <h2>The roster.</h2>
-          <p className="lede">Meet the players behind movrax60.</p>
+          <h2>Meet the team</h2>
+          <p className="lede">Seven players across time zones.</p>
           <Link className="action primary" href="/members/">
-            Meet the team <ArrowUpRight />
+            Open Members <ArrowUpRight />
           </Link>
         </Stop>
         <Stop index={3}>

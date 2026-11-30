@@ -1434,3 +1434,227 @@ h2 {
     overflow: auto;
   }
 }
+
+.home {
+  --home-ink: #0c1020;
+  --home-cream: #fff1cf;
+  color: var(--home-cream);
+}
+.home .stage-fallback {
+  background: radial-gradient(ellipse at 60% 49%, #254682, #141e45 52%, var(--home-ink) 82%);
+}
+.has-silk .home .stage-fallback {
+  visibility: visible;
+  z-index: -3;
+}
+body:has(.home) .loom[data-ready] {
+  opacity: var(--cloth-reveal, 1);
+  transition: none;
+  background: transparent;
+}
+body:has(.home) .loom::after {
+  background: linear-gradient(90deg, #0c1020cb, #0c102060 32%, transparent 67%);
+}
+.mascot-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: clip;
+  opacity: var(--mascot-opacity, 1);
+}
+.mascot-art {
+  position: absolute;
+  top: 8%;
+  right: 8%;
+  width: min(43vw, 68svh, 720px);
+  aspect-ratio: 1083 / 955;
+  transition: translate .58s cubic-bezier(.22,.68,.26,1), scale .58s cubic-bezier(.22,.68,.26,1);
+  transform: translate3d(calc(var(--mascot-travel, 0) * -7vw), calc(var(--mascot-travel, 0) * 27svh), 0)
+    scale(calc(1 - var(--mascot-travel, 0) * .57));
+}
+.mascot-art::before {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  background: radial-gradient(ellipse, #b2475f62, transparent 68%);
+}
+.mascot-portrait,
+.mascot-outline {
+  position: absolute;
+  inset: 0;
+  background: center / contain no-repeat;
+}
+.mascot-portrait {
+  background-image: url('/scenes/mascot.webp');
+  animation: mascot-hover 7s ease-in-out infinite alternate;
+  transition: opacity .44s ease;
+}
+.mascot-outline {
+  background-image: url('/scenes/outline.webp');
+  opacity: 0;
+  transition: opacity .44s ease;
+}
+@keyframes mascot-hover {
+  from { transform: translateY(0) rotate(-1deg); }
+  to { transform: translateY(2.5%) rotate(1deg); }
+}
+.film[data-intro] .mascot-art {
+  translate: -20vw 7svh;
+  scale: .7;
+  transition: none;
+}
+.film[data-intro] .mascot-portrait {
+  opacity: 0;
+  clip-path: inset(100% 0 0 0);
+  transition: none;
+}
+.film[data-intro] .mascot-outline {
+  opacity: 1;
+  transition: none;
+}
+.film:not([data-intro]) .mascot-portrait {
+  clip-path: inset(0);
+  transition: opacity .45s ease, clip-path .56s cubic-bezier(.22,.68,.26,1);
+}
+.film:not([data-playing]) .mascot-stage {
+  position: absolute;
+  height: 82svh;
+}
+.film:not([data-playing]) #identity .readout {
+  width: 100%;
+  align-self: end;
+}
+.home-intro {
+  position: fixed;
+  z-index: 6;
+  inset: auto var(--edge) max(30px, 7svh);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.home-intro[hidden] { display: none; }
+.intro-status { font-size: 14px; }
+.intro-status::after {
+  content: '';
+  display: block;
+  width: min(36vw, 190px);
+  height: 2px;
+  margin-top: 9px;
+  background: #ffc176;
+  transform-origin: left;
+  animation: intro-line 3.2s cubic-bezier(.15,.65,.28,1) both;
+}
+@keyframes intro-line {
+  from {transform: scaleX(.08)}
+  to {transform: scaleX(.84)}
+}
+.intro-skip {
+  pointer-events: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #f5b478;
+}
+#identity .readout h1 {
+  font: 700 clamp(56px, 16vw, 245px)/.95 'DM Sans', sans-serif;
+  letter-spacing: -.085em;
+  margin: 0;
+}
+#identity .eyebrow {color: var(--home-cream);}
+.home-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px clamp(15px, 3.8vw, 58px);
+}
+.home-navigation a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  position: relative;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.home-navigation a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 4px;
+  height: 1px;
+  background: #ffc07c;
+  transform: scaleX(.65);
+  transform-origin: left;
+  transition: transform .2s ease;
+}
+.home-navigation a:hover::after,
+.home-navigation a:focus-visible::after {transform: scaleX(1);}
+.film[data-playing] #identity .readout {
+  width: auto;
+  right: var(--edge);
+  top: auto;
+  bottom: max(62px, 8svh);
+  translate: none;
+  pointer-events: none;
+}
+.film[data-playing] #identity .eyebrow {
+  position: fixed;
+  top: max(92px, 13svh);
+  left: var(--edge);
+}
+.film[data-playing] #identity .home-navigation { margin-top: 26px; }
+.film[data-playing] #identity[data-active] .home-navigation a {
+  pointer-events: auto;
+}
+#identity .home-navigation a:last-child { margin-left: auto; }
+.film[data-playing][data-scene='identity'] .film-foot { display: none; }
+.film[data-intro] #identity .readout { opacity: 0; }
+.film[data-intro] #identity .home-navigation a { visibility: hidden; }
+.film[data-playing]:not([data-intro]) #identity .readout {
+  transition: opacity .42s ease;
+}
+@media (min-width: 730px) {
+  .film[data-playing]:not([data-scene='identity']) .readout {
+    top: 57svh;
+  }
+}
+@media (max-width: 729px) {
+  .mascot-art {
+    right: 7%;
+    top: max(76px, 13svh);
+    width: min(86vw, 46svh);
+    transform: translate3d(calc(var(--mascot-travel, 0) * 8vw), calc(var(--mascot-travel, 0) * 8svh), 0)
+      scale(calc(1 - var(--mascot-travel, 0) * .39));
+  }
+  .film[data-intro] .mascot-art {
+    translate: 0 7svh;
+    scale: .88;
+  }
+  .film[data-playing]::before { background: linear-gradient(transparent, #0c1020c8 42%, #0c1020 82%); }
+  .film[data-playing] #identity .readout { bottom: max(96px, 18svh); }
+  .film[data-playing] #identity .eyebrow { position: static; margin: 12px 0 0; }
+  .film[data-playing] #identity .readout h1 { order: -1; font-size: clamp(53px, 18.4vw, 104px); }
+  #identity .readout { display: flex; flex-direction: column; }
+  #identity .home-navigation a:last-child { margin-left: 0; }
+  .film[data-playing] #identity .home-navigation a:last-child {
+    position: fixed;
+    bottom: max(21px, 4svh);
+    left: var(--edge);
+  }
+  .film[data-playing] #identity .home-navigation { margin-top: 12px; }
+  .home-navigation a {font-size: 13px;}
+}
+@media (max-height: 680px) and (max-width: 729px) {
+  .film[data-playing] #identity .readout { bottom: max(75px, 12svh); }
+  .mascot-art {width: min(79vw, 43svh);}
+}
+@media (max-height: 540px) and (min-width: 730px) {
+  #identity .readout h1 {font-size: min(16vw, 30svh);}
+  .film[data-playing] #identity .home-navigation {margin-top: 5px;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-portrait { animation: none; }
+}
