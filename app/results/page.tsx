@@ -12,7 +12,9 @@ export default function ResultsPage() {
     <main id="main" className="result-room">
       <div className="screening">
         <div className="projection-set" aria-hidden="true">
-          <div className="projector"><Beam /></div>
+          <div className="projector">
+            <Beam />
+          </div>
         </div>
         {editions.map((event, i) => (
           <section className="screening-shot" key={event.name}>
