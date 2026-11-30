@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { editions } from '../results';
 import { ResultsTable } from './table';
+import { Beam } from './beam';
 import { ProjectionMotion } from './motion';
 
 export const metadata: Metadata = { title: 'CTF Results — movrax60' };
@@ -11,8 +12,7 @@ export default function ResultsPage() {
     <main id="main" className="result-room">
       <div className="screening">
         <div className="projection-set" aria-hidden="true">
-          <div className="projector" />
-          <div className="lit-dust" />
+          <div className="projector"><Beam /></div>
         </div>
         {editions.map((event, i) => (
           <section className="screening-shot" key={event.name}>
