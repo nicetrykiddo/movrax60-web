@@ -1,6 +1,6 @@
 # movrax60
 
-Home follows a live Three.js flag from the crest to its hem, the members and contact. CTF Results screens three featured placements before the complete filterable table. Members pairs seven profiles with a rainy night window. Field Notes opens with the Salt Crown recap.
+Home follows a live Three.js flag from the crest to its hem, the members and contact. CTF Results puts three featured placements above the complete filterable table. Members pairs eight profiles with a rainy night window. Field Notes opens with the Salt Crown recap.
 
 ## Run locally
 
@@ -22,6 +22,7 @@ Scrolling works with wheel, trackpad and touch. Grab the silk and drag up to pul
 ## Scene photography
 
 - Home lights the interactive silk using [Studio Small 09, Poly Haven](https://polyhaven.com/a/studio_small_09), released under CC0.
+- The studio wall and paper grain use [Grey Plaster 02, Poly Haven](https://polyhaven.com/a/grey_plaster_02), released under CC0.
 - Projector by [Jeremy Yap](https://unsplash.com/photos/J39X2xX_8CQ).
 - Rain on glass by [Christian Ladewig](https://unsplash.com/photos/ckyhWjWa3kU).
 - Salinas Grandes by [Mauro Mathys](https://unsplash.com/photos/Ck1TvNjEBUQ). The salt landscape illustrates the edition title.

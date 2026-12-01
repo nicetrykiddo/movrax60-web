@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     'movrax60 is an international capture the flag team. Meet the players and explore selected competition results.',
 };
 export const viewport: Viewport = {
-  themeColor: '#171519',
+  themeColor: '#151413',
   viewportFit: 'cover',
 };
 

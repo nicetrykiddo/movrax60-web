@@ -12,6 +12,9 @@ export function attachInterface() {
     ...document.querySelectorAll<HTMLAnchorElement>('.roster-nav a'),
   ];
   const motion = matchMedia('(prefers-reduced-motion:reduce)');
+  const portrait = matchMedia('(max-width:729px)');
+  const memberBack = directory?.querySelector<HTMLAnchorElement>('.members-back');
+  const counter = film?.querySelector('.scene-counter');
   let current = -1,
     frame = 0,
     first = true;
@@ -29,8 +32,9 @@ export function attachInterface() {
     });
     if (film) {
       film.dataset.scene = stops[i].id;
-      const advance = film.querySelector<HTMLAnchorElement>('.advance');
-      if (advance) advance.href = '#' + stops[(i + 1) % stops.length].id;
+      const chapter = i === 0 ? 1 : i === stops.length - 1 ? 3 : 2;
+      film.style.setProperty('--chapter', String(chapter));
+      if (counter) counter.textContent = '0' + chapter + ' / 03';
       const copy = activeNodes[i].querySelector('.readout');
       if (copy && i !== 0 && !first && !motion.matches)
         animate(copy, {
@@ -54,9 +58,21 @@ export function attachInterface() {
   }
   let previousLap = 0,
     previousPhase = 0;
+  function selectedMember() {
+    return choices.findIndex((a) => a.hash === location.hash);
+  }
+  function readPortraitRoster() {
+    const i = selectedMember();
+    directory?.toggleAttribute('data-member-detail', i >= 0);
+    select(Math.max(i, 0));
+  }
   function follow() {
     frame = 0;
     if (!film && !directory) return;
+    if (directory && portrait.matches) {
+      readPortraitRoster();
+      return;
+    }
     const lap = lapLength();
     if (!lap) return;
     const resized = previousLap > 0 && lap !== previousLap;
@@ -116,8 +132,14 @@ export function attachInterface() {
       (anchor ?? panels[0]).scrollIntoView({ behavior: 'instant' });
     }
     if (directory) {
-      const i = choices.findIndex((a) => a.hash === hash);
-      if (i >= 0 || !hash) memberJump(Math.max(i, 0), true);
+      if (portrait.matches) {
+        readPortraitRoster();
+        scrollTo({ top: 0, behavior: 'instant' });
+      } else {
+        directory.removeAttribute('data-member-detail');
+        const i = selectedMember();
+        if (i >= 0 || !hash) memberJump(Math.max(i, 0), true);
+      }
     }
     follow();
   }
@@ -127,7 +149,7 @@ export function attachInterface() {
     const destination =
       anchor.offsetTop + Math.round((y - anchor.offsetTop) / lap) * lap;
     if (Math.abs(y - scrollY) > 1) scrollTo({ top: y, behavior: 'instant' });
-    if (location.hash !== hash) history.pushState(null, '', hash);
+    if (location.hash !== hash) history.pushState(history.state, '', hash);
     scrollTo({
       top: destination,
       behavior: focus || motion.matches ? 'instant' : 'smooth',
@@ -168,10 +190,28 @@ export function attachInterface() {
     },
     { signal },
   );
+  film?.ownerDocument.addEventListener('keydown', (e) => {
+    if (
+      e.defaultPrevented || !['ArrowLeft', 'ArrowRight'].includes(e.key) ||
+      e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
+      !(e.target instanceof HTMLElement) ||
+      e.target.closest('a, button, input, select, textarea, [contenteditable], [role="dialog"]')
+    ) return;
+    const step = e.key === 'ArrowLeft' ? -1 : 1;
+    const next = panels[loopPosition(current + step, panels.length)];
+    if (!next) return;
+    e.preventDefault();
+    navigateFilm(next, '#' + next.id, true);
+  }, { signal });
   choices.forEach((a, i) => {
     const go = (j: number) => {
       const next = choices[j];
-      if (location.hash !== next.hash) history.pushState(null, '', next.hash);
+      if (location.hash !== next.hash) history.pushState(history.state, '', next.hash);
+      if (portrait.matches) {
+        restore();
+        profiles[j]?.querySelector('h2')?.focus({ preventScroll: true });
+        return;
+      }
       memberJump(j, true);
       follow();
       next.focus({ preventScroll: true });
@@ -179,7 +219,7 @@ export function attachInterface() {
     a.addEventListener(
       'click',
       (e) => {
-        if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
           e.preventDefault();
           go(i);
         }
@@ -204,6 +244,14 @@ export function attachInterface() {
       { signal },
     );
   });
+  memberBack?.addEventListener('click', (e) => {
+    if (!portrait.matches || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const previous = selectedMember();
+    history.pushState(history.state, '', location.pathname + location.search);
+    restore();
+    choices[previous]?.focus({ preventScroll: true });
+  }, { signal });
   addEventListener(
     'hashchange',
     () => {
@@ -214,6 +262,7 @@ export function attachInterface() {
   addEventListener('popstate', restore, { signal });
   addEventListener('scroll', schedule, { signal, passive: true });
   addEventListener('resize', schedule, { signal });
+  if (directory) portrait.addEventListener('change', restore, { signal });
   motion.addEventListener('change', schedule, { signal });
   restore();
   document.dispatchEvent(new Event('flag:route'));

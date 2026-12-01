@@ -1,11 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { ArrowUpRight, Menu, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowUpRight, Equal, Volume2, VolumeX, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { filmProgress, readingIndex } from '../flag-track';
-import { BrandLink } from './brand';
+import { BrandLink, BrandMark } from './brand';
 const links = [
   ['Home', '/#top'],
   ['CTF Results', '/results/'],
@@ -105,26 +105,24 @@ export function Header() {
           onClick={() => setOn((value) => !value)}
         >
           {on ? <Volume2 /> : <VolumeX />}
-          <span className="audio-meter" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
         </button>
         <Dialog.Root open={open} onOpenChange={setOpen}>
           <Dialog.Trigger className="mobile-trigger round" aria-label="Menu">
-            <Menu />
+            <Equal />
           </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Backdrop className="menu-backdrop" />
             <Dialog.Popup className="menu">
               <div className="menu-head">
-                <Dialog.Title>Menu</Dialog.Title>
+                <Link className="brand" href="/" onClick={() => setOpen(false)}>
+                  <BrandMark />
+                  <span>movrax60</span>
+                </Link>
                 <Dialog.Close className="round" aria-label="Close menu">
                   <X />
                 </Dialog.Close>
               </div>
+              <Dialog.Title>Menu</Dialog.Title>
               <nav aria-label="Mobile navigation">{menuLinks}</nav>
             </Dialog.Popup>
           </Dialog.Portal>

@@ -257,14 +257,15 @@ export function mountTextile() {
       rim.intensity = 2.4 + 0.22 * Math.sin(lightTime * 0.7);
     }
     look = lerp(look, quiet ? 0 : pointer, quiet ? 1 : 1 - Math.exp(-dt * 10));
-    cameraPose(quiet ? stops[reading].at : progress, pose);
+    const cameraTime = quiet ? stops[reading].at : progress;
+    cameraPose(cameraTime, pose);
     let [u, v, yaw, pitch, dist, fx, fy] = pose;
     flagSurface(u, v, target);
     const portrait = width < 730 && height > width * 0.86;
     if (portrait) {
       const wideShot =
-        1 - smooth(0.02, 0.26, progress) + smooth(0.825, 1, progress);
-      dist *= Math.max(1, 0.48 / camera.aspect) * (1.35 + 0.75 * wideShot);
+        1 - smooth(0.02, 0.26, cameraTime) + smooth(0.825, 1, cameraTime);
+      dist *= Math.max(1, 0.48 / camera.aspect) * (1.35 + 0.63 * wideShot);
       fx = 0.51;
       fy = 0.3 + 0.075 * (1 - wideShot);
     } else if (camera.aspect < 1.55) {

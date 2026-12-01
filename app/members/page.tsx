@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { playerId } from '../site';
 import records from '../../records.json';
 export const metadata: Metadata = {
@@ -10,53 +9,42 @@ export const metadata: Metadata = {
 export default function MembersPage() {
   return (
     <div className="directory">
-      <div className="window-scene" aria-hidden="true">
-        <i />
-        <div className="condensation">
-          {Array.from({ length: 14 }, (_, i) => (
-            <b
-              key={i}
-              style={{
-                left: ((i * 37 + 13) % 98) + '%',
-                top: ((i * 23 + 11) % 80) + '%',
-                animationDelay: -(i * 3.1) + 's',
-                animationDuration: 12 + (i % 6) + 's',
-              }}
-            />
-          ))}
-        </div>
-      </div>
       <main id="main" className="roster">
         <div className="member-sheet">
-          <Link className="quiet-link to-film" href="/#team">
-            <ArrowLeft /> Return to the flag
-          </Link>
-          <h1>Members</h1>
-          <div className="roster-grid">
-            <nav className="roster-nav" aria-label="Choose a member">
-              {records.members.map((m, i) => (
-                <a key={m.handle} href={'#' + playerId(m.handle)}>
-                  <small aria-hidden="true">
-                    {String(i + 1).padStart(2, '0')}
-                  </small>
-                  {m.handle}
-                </a>
-              ))}
-            </nav>
+          <header className="scene-banner member-banner">
+            <div className="window-scene scene-photo" aria-hidden="true" />
+            <p className="eyebrow">Movrax60 roster</p>
+            <h1>Members</h1>
+          </header>
+          <div className="roster-grid linen">
+            <div className="roster-list">
+              <p className="eyebrow">{String(records.members.length).padStart(2, '0')} players</p>
+              <nav className="roster-nav" aria-label="Choose a member">
+                {records.members.map((m, i) => (
+                  <a key={m.handle} href={'#' + playerId(m.handle)}>
+                    <small aria-hidden="true">{String(i + 1).padStart(2, '0')}</small>
+                    {m.handle}
+                    <ArrowRight aria-hidden="true" size={17} />
+                  </a>
+                ))}
+              </nav>
+            </div>
             <div className="profiles">
-              {records.members.map((m, i) => (
+              <a className="source-link members-back" href="/members/">
+                <ArrowLeft size={16} /> All members
+              </a>
+              {records.members.map((m) => (
                 <article
                   className="profile"
                   id={playerId(m.handle)}
                   key={m.handle}
                 >
                   <p className="eyebrow">
-                    {m.handle === 'nicetrykiddo' ? 'Captain' : 'Player'} ·{' '}
-                    {String(i + 1).padStart(2, '0')} / {String(records.members.length).padStart(2, '0')}
+                    {m.handle === 'nicetrykiddo' ? 'Captain' : 'Player'}
                   </p>
-                  <h2>{m.handle}</h2>
+                  <h2 tabIndex={-1}>{m.handle}</h2>
                   <div className="profile-details">
-                    {m.focus && <p>{m.focus}</p>}
+                    {m.focus && <p className="player-focus">{m.focus}</p>}
                     <dl>
                       <div>
                         <dt>First listed</dt>
@@ -70,7 +58,7 @@ export default function MembersPage() {
                       )}
                     </dl>
                     <a className="source-link" href={m.profile}>
-                      CTFtime profile <ArrowUpRight size={16} />
+                      View CTFtime profile <ArrowUpRight size={16} />
                     </a>
                   </div>
                 </article>

@@ -43,7 +43,7 @@ export function ResultsTable() {
       e.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
-    <section id="all-results" className="all-results" tabIndex={-1}>
+    <section id="all-results" className="all-results linen" tabIndex={-1}>
       <h2>All results</h2>
       <noscript>
         <style>{'.result-filters {display:none}'}</style>

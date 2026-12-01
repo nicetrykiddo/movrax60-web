@@ -277,6 +277,21 @@ test.describe('Touch layout', () => {
     await expect(page.locator('#all-results')).toBeInViewport();
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   });
+
+  test('a mobile profile opens from the roster and returns focus to its row', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/members/');
+    const row = page.getByRole('link', { name: 'clay_cs' });
+    const profile = page.getByRole('heading', { name: 'clay_cs' });
+    await expect(profile).toBeHidden();
+    await row.tap();
+    await expect(page).toHaveURL(/#player-clay_cs$/);
+    await expect(profile).toBeFocused();
+    await page.getByRole('link', { name: 'All members' }).tap();
+    await expect(page).toHaveURL(/\/members\/$/);
+    await expect(profile).toBeHidden();
+    await expect(row).toBeFocused();
+  });
 });
 
 test('member jump links survive Back and the roster can be browsed with the keyboard', async ({ page }) => {

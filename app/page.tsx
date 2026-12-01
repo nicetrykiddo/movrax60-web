@@ -2,7 +2,6 @@ import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 
-import { BrandMark } from './brand';
 import { filmCycle, stops } from '../flag-track';
 import records from '../records.json';
 
@@ -27,21 +26,21 @@ export default function HomePage() {
         id="main"
         style={{ '--cycle': filmCycle } as CSSProperties}
       >
-        <div className="stage-fallback" aria-hidden="true">
-          <BrandMark />
-        </div>
+        <div className="studio-wall" aria-hidden="true" />
+        <div className="stage-fallback" aria-hidden="true" />
+        <div className="studio-dust" aria-hidden="true" />
         <Stop index={0}>
           <p className="eyebrow">International CTF team</p>
           <h1 tabIndex={-1}>movrax60</h1>
           <div className="home-navigation">
+            <Link className="action primary" href="/members/">
+              Meet the team <ArrowUpRight size={18} />
+            </Link>
             <Link href="/results/">
               CTF Results <ArrowUpRight size={15} />
             </Link>
-            <Link href="/members/">
-              Members <ArrowUpRight size={15} />
-            </Link>
-            <a href="#weave">
-              Follow the mascot <ArrowDown size={15} />
+            <a href="#weave" className="opening-advance">
+              Follow the fold <ArrowDown size={15} />
             </a>
           </div>
         </Stop>
@@ -49,7 +48,7 @@ export default function HomePage() {
           <p className="eyebrow">The flag</p>
           <h2 tabIndex={-1}>Follow the fold</h2>
           <p className="lede">Drag the silk to move the folds.</p>
-          <a className="action primary" href="#team">
+          <a className="action framed" href="#team">
             Meet the team <ArrowDownRight />
           </a>
         </Stop>
@@ -67,8 +66,8 @@ export default function HomePage() {
           <p className="eyebrow">Contact</p>
           <h2 tabIndex={-1}>Get in touch.</h2>
           <p className="lede">CTF invites, collaborations and hellos.</p>
-          <a className="action primary" href={records.source}>
-            CTFtime <ArrowUpRight />
+          <a className="action framed" href={records.source}>
+            Find us on CTFtime <ArrowUpRight />
           </a>
           <ul className="contact-links">
             {records.contacts.map(({ label, url }) => (
@@ -88,13 +87,14 @@ export default function HomePage() {
           tabIndex={-1}
         />
         <div className="film-foot">
-          <a className="advance" href="#weave">
-            <ArrowDown /> Scroll to explore
+          <a className="advance" href="#contact">
+            Next: Contact <ArrowDownRight />
           </a>
           <a className="return-top" href="#top">
             <ArrowUp /> Return to the flag
           </a>
         </div>
+        <p className="scene-counter" aria-hidden="true" />
       </main>
     </div>
   );
