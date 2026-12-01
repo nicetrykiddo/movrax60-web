@@ -146,6 +146,7 @@ export class ClothSimulation {
   private readonly fringeDirection = new Vector3();
   private readonly previous = new Float32Array(count * 3);
   private readonly mass = new Float32Array(count);
+  private gust = 0;
   private readonly airPressure = new Float32Array(count * 3);
   private readonly restFrames = new Float32Array(count * 4);
   private readonly frame = new Quaternion();
@@ -444,7 +445,7 @@ export class ClothSimulation {
       const free = col / (columns - 1);
       const wind =
         free * Math.sqrt(free) *
-        (0.85 +
+        (0.85 + this.gust +
           0.42 * Math.sin(this.time * 0.74) +
           2.65 *
             Math.sin(
@@ -576,7 +577,8 @@ export class ClothSimulation {
   release() {
     this.grip = null;
   }
-  advance(seconds: number) {
+  advance(seconds: number, gust = 0) {
+    this.gust = gust;
     this.accumulator = Math.min(this.accumulator + seconds, timeStep * 5);
     if (this.accumulator < timeStep) return;
     while (this.accumulator >= timeStep) {

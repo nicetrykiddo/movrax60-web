@@ -44,6 +44,7 @@ export function mountCrestInspection(
   let drift = 0;
   let drag: { id: number; x: number; y: number; at: number; travel: number } | undefined;
   let fit = 0;
+  let lastRect: DOMRect | undefined;
 
   const open = () => {
     film.dataset.crest = 'open';
@@ -208,9 +209,12 @@ export function mountCrestInspection(
   return {
     close,
     toggle: toggleCrest,
-    draw(width: number, height: number, now: number, dt: number, quiet: boolean) {
-      if (film.dataset.crest !== 'open') return false;
-      const rect = frame.getBoundingClientRect();
+    draw(width: number, height: number, now: number, dt: number, quiet: boolean, departing = false) {
+      if (!model || (!departing && film.dataset.crest !== 'open')) return false;
+      const bounds = frame.getBoundingClientRect();
+      if (bounds.width > 0) lastRect = bounds;
+      const rect = lastRect;
+      if (!rect) return false;
       const nextFit = Math.min(rect.width * .91, rect.height * .97);
       if (fit !== nextFit) {
         fit = nextFit;

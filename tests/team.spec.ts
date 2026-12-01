@@ -167,7 +167,7 @@ test('the homepage has usable links while the stitched flag loads', async ({ pag
     await expect(page.locator('nav a[href="/members/"]:visible').first()).toBeVisible();
     await page.locator('body').press('ArrowRight');
     await expect(page.locator('.opening-shutter')).toBeHidden();
-    await expect(page.locator('#weave h2')).toBeFocused();
+    await expect(page.locator('#contact h2')).toBeFocused();
   } finally {
     releaseModel();
   }
@@ -198,7 +198,7 @@ test('the mascot loads on demand, retries, and returns focus to the flag control
   await expect(turner).toBeHidden();
   await expect(toggle).toBeFocused();
   await toggle.press('Enter');
-  await page.locator('#weave').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+  await page.locator('#contact').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
   await expect(page.locator('.film')).not.toHaveAttribute('data-crest');
   expect(requests).toBe(2);
 });
@@ -211,15 +211,15 @@ test('clicking the stitched wizard reveals the crest while dragging or tapping t
   const film = page.locator('.film');
   await page.mouse.click(720, 785);
   await expect(film).not.toHaveAttribute('data-crest');
-  await page.mouse.move(720, 562);
+  await page.mouse.move(720, 540);
   await expect(film).toHaveAttribute('data-crest-hover', '');
   await page.mouse.down();
-  await page.mouse.move(825, 562, { steps: 8 });
+  await page.mouse.move(825, 540, { steps: 8 });
   await page.mouse.up();
   await expect(film).not.toHaveAttribute('data-crest');
-  await page.mouse.click(720, 562);
+  await page.mouse.click(720, 540);
   await expect(film).toHaveAttribute('data-crest', 'open');
-  await page.mouse.click(720, 562);
+  await page.mouse.click(720, 540);
   await expect(film).not.toHaveAttribute('data-crest');
 });
 
@@ -228,28 +228,33 @@ test('a tap on the wizard works without mouse hover', async ({ browser }) => {
   try {
     await page.goto((test.info().project.use.baseURL ?? '') + '/');
     await expect(ready(page)).toBeVisible({ timeout: 20000 });
-    await page.touchscreen.tap(195, 447);
+    await page.touchscreen.tap(195, 430);
     await expect(page.locator('.film')).toHaveAttribute('data-crest', 'open');
-    await page.touchscreen.tap(195, 447);
+    await page.touchscreen.tap(195, 430);
     await expect(page.locator('.film')).not.toHaveAttribute('data-crest');
   } finally {
     await page.close();
   }
 });
 
-test('the home camera follows the same cloth through weave, roster and contact', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('scroll carries the title out and brings contact in on the same canvas', async ({ page }) => {
   await page.goto('/');
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('.opening-shutter')).toBeHidden();
   const canvas = await ready(page).locator('canvas').elementHandle();
-  await page.locator('body').press('ArrowRight');
-  await expect(page.locator('#weave')).toHaveAttribute('data-active', '');
-  await page.locator('#weave a[href="#team"]').click();
-  await expect(page.locator('#team')).toHaveAttribute('data-active', '');
-  await page.locator('nav a[href="#contact"]:visible').click();
+  const title = page.locator('.opening-wordmark');
+  await expect(page.locator('main')).not.toContainText('Silk and copper');
+  await expect(page.locator('main')).not.toContainText('International CTF team');
+  await page.evaluate(() => {
+    const contact = document.getElementById('contact')!;
+    scrollTo({ top: contact.offsetTop * .74, behavior: 'instant' });
+  });
+  await expect(page.locator('#identity')).toHaveAttribute('data-outgoing', '');
+  await expect(title).toBeVisible();
+  await expect.poll(() => title.evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(.98);
   await expect(page.locator('#contact')).toHaveAttribute('data-active', '');
+  await expect(title).toBeHidden();
   expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
-  await expect(page.locator('main')).not.toContainText(records.spotlight.title);
 });
 
 test('home smooths the wheel while keeping reduced-motion scrolling native', async ({ page }) => {
@@ -375,13 +380,12 @@ test.describe('Touch layout', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 30);
   });
 
-  test('a touch swipe carries the same flag across the scroll seam', async ({ page }) => {
-    await page.goto('/#contact');
+  test('a downward touch swipe settles at contact using the same canvas', async ({ page }) => {
+    await page.goto('/');
     const canvas = await ready(page).locator('canvas').elementHandle();
-    const lap = await page.locator('#identity').evaluate(el => (el as HTMLElement).offsetTop);
-    await page.evaluate(lap => scrollTo({ top: lap * 2 - 65, behavior: 'instant' }), lap);
-    await swipe(page, page.locator('.grab'), -4, -180);
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(2 * lap);
+    const end = await page.locator('#contact').evaluate(el => (el as HTMLElement).offsetTop);
+    await swipe(page, page.locator('.grab'), -4, -300);
+    await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), end)).toBeLessThan(4);
     expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
   });
 
@@ -415,8 +419,8 @@ test.describe('Touch layout', () => {
 
 test('member jump links survive Back and the roster can be browsed with the keyboard', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/#team');
-  const directoryLink = page.getByRole('link', { name: /open members/i });
+  await page.goto('/');
+  const directoryLink = page.locator('nav a[href="/members/"]:visible').first();
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
   await directoryLink.click();
   await expect(page).toHaveURL(/\/members\/$/);
@@ -442,7 +446,7 @@ test('member jump links survive Back and the roster can be browsed with the keyb
   await page.goBack();
   await expect(page).toHaveURL(/\/members\/$/);
   await page.goBack();
-  await expect(page).toHaveURL(/\/#team$/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(directoryLink).toBeInViewport();
 });
 
@@ -463,27 +467,18 @@ test('the missing-page route returns HTTP 404 and a working way home', async ({ 
   await expect(hero(page)).toBeInViewport();
 });
 
-test('native scrolling loops the film in both directions and keeps one canvas', async ({ page }) => {
-  await page.goto('/#contact');
-  await expect(ready(page)).toBeVisible();
-  const canvas = await ready(page).locator('canvas').elementHandle();
-  const lap = await page.locator('#identity').evaluate(el => (el as HTMLElement).offsetTop);
-  const active = page.locator('.film-stop[data-active]');
-  for (let turn = 0; turn < 2; turn++) {
-    await page.mouse.wheel(0, Math.round(lap * 0.22));
-    await expect(active).toHaveId('identity');
-    await page.mouse.wheel(0, Math.round(lap * 0.78));
-    await expect(active).toHaveId('contact');
-  }
-  for (let turn = 0; turn < 2; turn++) {
-    await page.mouse.wheel(0, -Math.round(lap * 0.78));
-    await expect(active).toHaveId('identity');
-    await page.mouse.wheel(0, -Math.round(lap * 0.22));
-    await expect(active).toHaveId('contact');
-  }
-  expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
-  await page.getByRole('link', { name: 'Return to the flag' }).click();
-  await expect(hero(page)).toBeInViewport();
+test('magnetic wheel scrolling settles at both resting shots and stops at contact', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/\blenis\b/);
+  const end = await page.locator('#contact').evaluate(el => (el as HTMLElement).offsetTop);
+  await page.mouse.wheel(0, 280);
+  await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), end)).toBeLessThan(4);
+  await expect(page.locator('.film-stop[data-active]')).toHaveId('contact');
+  await page.mouse.wheel(0, 420);
+  await expect(page.locator('.film-stop[data-active]')).toHaveId('contact');
+  await page.mouse.wheel(0, -290);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(4);
+  await expect(page.locator('.film-stop[data-active]')).toHaveId('identity');
 });
 
 test('scrolling the desktop light table keeps the open member selected', async ({ page }) => {

@@ -1,8 +1,7 @@
-import { ArrowDownRight, ArrowUp, ArrowUpRight } from 'lucide-react';
-import Link from 'next/link';
+import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 
-import { filmCycle, stops } from '../flag-track';
+import { stops } from '../flag-track';
 import records from '../records.json';
 import { BrandMark } from './brand';
 import { pageMetadata, pages, siteOrigin } from './site-metadata';
@@ -47,21 +46,16 @@ export default function HomePage() {
       <main
         className="film"
         id="main"
-        style={{ '--cycle': filmCycle } as CSSProperties}
       >
         <div className="studio-backdrop" aria-hidden="true" />
         <picture className="satin-plate" aria-hidden="true">
           <source media="(max-width: 729px) and (orientation: portrait)" srcSet="/scenes/satin-stage-portrait.webp" />
-          <img src="/scenes/satin-stage.webp" alt="" width={1440} height={810} fetchPriority="high" />
+          <img src="/scenes/satin-stage.webp" alt="" width={1672} height={941} fetchPriority="high" />
         </picture>
         <div className="stage-fallback" aria-hidden="true" />
         <div className="studio-dust" aria-hidden="true" />
         <Stop index={0}>
-          <h1 tabIndex={-1}>movrax60</h1>
-          <div className="opening-caption">
-            <p>International CTF team</p>
-            <p aria-hidden="true">The team crest</p>
-          </div>
+          <h1 tabIndex={-1}><span className="opening-wordmark">movrax60</span></h1>
         </Stop>
         <div className="opening-stage">
           <button className="crest-toggle" type="button" aria-label="Reveal the crest" aria-expanded="false" aria-controls="crest-turn">
@@ -82,24 +76,6 @@ export default function HomePage() {
           <p className="crest-status" role="status" />
         </div>
         <Stop index={1}>
-          <p className="eyebrow">The flag</p>
-          <h2 tabIndex={-1}>Silk and copper</h2>
-          <a className="action" href="#team">
-            Meet the team <ArrowDownRight />
-          </a>
-        </Stop>
-        <Stop index={2}>
-          <p className="eyebrow">
-            Members <span>/</span> {records.members.length} players
-          </p>
-          <h2 tabIndex={-1}>Meet the team</h2>
-          <p className="lede">Players across time zones.</p>
-          <Link className="action" href="/members/">
-            Open Members <ArrowUpRight />
-          </Link>
-        </Stop>
-        <Stop index={3}>
-          <p className="eyebrow">Contact</p>
           <h2 tabIndex={-1}>Get in touch.</h2>
           <p className="lede">CTF invites, collaborations and hellos.</p>
           <a className="action" href={records.source}>
@@ -123,9 +99,6 @@ export default function HomePage() {
           tabIndex={-1}
         />
         <div className="film-foot">
-          <a className="advance" href="#contact">
-            Contact <ArrowDownRight />
-          </a>
           <a className="return-top" href="#top">
             <ArrowUp /> Return to the flag
           </a>

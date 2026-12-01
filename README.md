@@ -1,6 +1,6 @@
 # movrax60
 
-Home opens on a live Three.js flag hung against black satin. The camera follows the cloth from the crest to its hem, the members and contact. GSAP handles the exposure and camera timing, and Lenis smooths wheel scrolling. CTF Results screens three featured placements before the complete filterable table. Members shows the roster as film mounts on a light table. Field Notes opens with the Salt Crown recap.
+Home opens on a live Three.js flag hung against black satin. The camera tracks the silk as a gust carries the shot into Contact. Scroll eases into either resting shot when the gesture ends. GSAP handles the exposure and camera timing, and Lenis smooths wheel scrolling. CTF Results screens three featured placements before the complete filterable table. Members shows the roster as film mounts on a light table. Field Notes opens with the Salt Crown recap.
 
 ## Run locally
 

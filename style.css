@@ -220,11 +220,6 @@ body:has(.home) .bar { position: fixed; }
   transition: opacity 340ms ease-out;
   animation: flag-in 880ms var(--ease) both;
 }
-.film[data-scene='weave'] .stage-fallback {
-  background-image: url('/scenes/flag-weave.webp');
-  --flag-left: 11.8vw;
-  --flag-top: 7.8svh;
-}
 .film[data-scene='contact'] .stage-fallback { opacity: .6; animation: none; }
 .has-silk .home .stage-fallback {
   opacity: 0;
@@ -252,7 +247,7 @@ body:has(.home) .bar { position: fixed; }
   from { opacity: .22; transform: translateY(12px); }
 }
 
-.film { position: relative; --passage: 430svh; }
+.film { position: relative; --passage: 140svh; }
 .film-stop {
   display: flex;
   align-items: center;
@@ -280,13 +275,12 @@ body:has(.home) .bar { position: fixed; }
 .pending { color: var(--ghost); font-size: 11px; }
 
 .film[data-playing] {
-  --lap: calc(var(--passage) * var(--cycle));
-  height: calc(3 * var(--lap) + 100dvh);
+  height: calc(var(--passage) + 100dvh);
   display: flow-root;
 }
 .film[data-playing] .film-stop {
   position: absolute;
-  top: calc(var(--lap) + var(--passage) * var(--at));
+  top: calc(var(--passage) * var(--at));
   width: 100%;
   height: 1px;
   min-height: 0;
@@ -301,7 +295,8 @@ body:has(.home) .bar { position: fixed; }
   visibility: hidden;
   pointer-events: none;
 }
-.film[data-playing] .film-stop[data-active] .readout { visibility: visible; pointer-events: auto; }
+.film[data-playing] .film-stop:is([data-active], [data-outgoing]) .readout { visibility: visible; }
+.film[data-playing] .film-stop[data-active] .readout { pointer-events: auto; }
 
 .grab, .film-foot { display: none; }
 .has-silk .film[data-playing] .grab {
@@ -320,9 +315,18 @@ body:has(.home) .bar { position: fixed; }
   z-index: 4;
   display: flex;
 }
-.film-foot a { display: none; }
-.film:is([data-scene='weave'], [data-scene='team']) .advance,
-.film[data-scene='contact'] .return-top { display: inline-flex; }
+.film-foot a {
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 8px;
+  transition: visibility 0s linear 320ms, opacity 260ms ease-out, translate 320ms var(--ease);
+}
+.film[data-scene='contact'] .return-top {
+  opacity: 1;
+  visibility: visible;
+  translate: none;
+  transition-delay: 0s;
+}
 
 @media (min-width: 730px) {
   .loom::after {
@@ -635,7 +639,6 @@ body:has(.result-room) .bar {
     --flag-left: calc(48.2vw - var(--flag-width) * .65);
     --flag-top: 9.7svh;
   }
-  .film[data-scene='weave'] .stage-fallback { --flag-left: -28vw; --flag-top: 10svh; }
   .studio-dust { background-position: right center; opacity: .24; }
   .film-stop { align-items: end; padding-bottom: 105px; }
   .readout, .film[data-playing] .readout { width: calc(100% - var(--edge) * 2); }
@@ -645,8 +648,9 @@ body:has(.result-room) .bar {
   .film[data-playing]::before {
     content: '';
     position: fixed;
-    z-index: 0;
     inset: 39% 0 0;
+    z-index: 2;
+    transition: opacity 500ms ease;
     pointer-events: none;
     background: linear-gradient(transparent, #110e0e6e 39%, #110e0eac 80%);
   }

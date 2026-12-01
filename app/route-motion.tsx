@@ -33,11 +33,13 @@ export function RouteMotion() {
           reel.to(exposure, { opacity: .24, duration: .03, ease: 'power1.in' }, cut)
             .to(exposure, { opacity: 0, duration: .06, ease: 'power2.out' }, cut + .03);
         }
-        stage.querySelectorAll('.screening-shot:not(:first-of-type) .projection-copy').forEach(copy => {
-          gsap.from(copy, {
-            opacity: .35, y: 26, ease: 'power2.out',
-            scrollTrigger: { trigger: copy, start: 'top 96%', end: 'top 60%', scrub: true },
+        stage.querySelectorAll('.screening-shot').forEach((shot, i) => {
+          const copy = shot.querySelector('.projection-copy');
+          const letterbox = gsap.timeline({
+            scrollTrigger: { trigger: shot, start: i === 0 ? 'top top' : 'top bottom', end: 'bottom top', scrub: .18 },
           });
+          if (i > 0) letterbox.fromTo(copy, { opacity: .32, y: 30 }, { opacity: 1, y: 0, duration: .30 }, 0);
+          letterbox.to(copy, { opacity: .42, y: -30, duration: .32 }, .68);
         });
       } else if (stage.classList.contains('roster')) {
         gsap.from(stage.querySelector('.roster-heading'), {
@@ -65,8 +67,12 @@ export function RouteMotion() {
           scrollTrigger: { trigger: cover, start: 'top top', end: 'bottom top', scrub: true },
         });
         gsap.from(stage.querySelector('.salt-cover h1'), {
-          clipPath: 'inset(0 0 22% 0)', y: 17, opacity: .72,
+          clipPath: 'inset(0 0 22% 0)', translateY: 17, opacity: .72,
           duration: .72, ease: 'power3.out', clearProps: 'clipPath,transform,opacity',
+        });
+        gsap.to(stage.querySelector('.edition-caption'), {
+          y: -16, opacity: .45, ease: 'none',
+          scrollTrigger: { trigger: cover, start: 'top top', end: 'bottom top', scrub: true },
         });
       }
       return () => lenis.destroy();

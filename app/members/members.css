@@ -75,6 +75,10 @@ body:has(.roster) .bar {
   border-radius: 4px;
   border: 1px solid #000b;
 }
+.slide-image { transition: scale 320ms var(--ease), filter 260ms ease; }
+@media (hover: hover) {
+  .member-slide:hover .slide-image { scale: 1.04; filter: brightness(1.11); }
+}
 .slide-label {
   min-width: 0;
   display: flex;

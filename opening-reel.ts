@@ -3,7 +3,7 @@ import gsap from 'gsap';
 export function playOpening(film: HTMLElement, motion: MediaQueryList) {
   const shutter = film.querySelector<HTMLElement>('.opening-shutter');
   const plate = film.querySelector<HTMLImageElement>('.satin-plate img');
-  const title = film.querySelector('#identity h1');
+  const title = film.querySelector('.opening-wordmark');
   if (!shutter || !plate || !title || motion.matches ||
       !['', '#top', '#identity', '#main'].includes(location.hash)) return;
   try {

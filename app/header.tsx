@@ -24,7 +24,7 @@ export function Header() {
       const i = readingIndex(filmProgress());
       setActive(
         path === '/'
-          ? i === 3
+          ? i === 1
             ? 'Contact'
             : 'Home'
           : (links.find(

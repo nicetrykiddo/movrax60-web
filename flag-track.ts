@@ -1,52 +1,27 @@
 // The camera positions are the same cloth UVs and orbit angles used to draw
 // the editable OpenPencil study. Distances are in the Blender rig's units.
 export const stops = [
-  { id: 'identity', at: 0, enter: 0 },
-  { id: 'weave', at: 0.42, enter: 0.22 },
-  { id: 'team', at: 0.79, enter: 0.735 },
-  { id: 'contact', at: 1, enter: 0.895 },
+  { id: 'identity', at: 0 },
+  { id: 'contact', at: 1 },
 ] as const;
 
-// Leave space after Contact to return to the opening camera.
-export const filmCycle = 1.25;
-
-export function loopPosition(position: number, length: number) {
-  return ((position % length) + length) % length;
-}
-
 export function filmProgress() {
-  const origin = document.getElementById('identity');
-  if (!origin?.offsetTop) return 0;
-  return (
-    (filmCycle * loopPosition(scrollY, origin.offsetTop)) / origin.offsetTop
-  );
+  const contact = document.getElementById('contact');
+  return contact?.offsetTop ? Math.max(0, Math.min(1, scrollY / contact.offsetTop)) : 0;
 }
 
-export function readingIndex(p: number) {
-  if (p >= 1.21) return 0;
-  let i = stops.length - 1;
-  while (i > 0 && p < stops[i].enter) i--;
-  return i;
+export function readingIndex(progress: number) {
+  return progress >= .67 ? 1 : 0;
 }
 
-export const hemMarks = [0.26, 0.34, 0.42, 0.5, 0.58] as const;
+export const hemMarks = [.31, .38, .44, .51, .59] as const;
 
 const keys = [
-  [0, 0.48, 0.5, -18, 6, 8.8, 0.716, 0.49],
-  [0.16, 0.34, 0.33, -9, 7, 5.38, 0.71, 0.51],
-  [0.26, 0.16, 0.095, -5, 11, 3.38, 0.7, 0.62],
-  [0.34, 0.316, 0.095, 4, 10, 2.78, 0.71, 0.61],
-  [0.42, 0.472, 0.095, 12, 9, 2.62, 0.72, 0.62],
-  [0.5, 0.628, 0.095, 21, 9, 2.73, 0.72, 0.59],
-  [0.58, 0.784, 0.095, 27, 11, 2.86, 0.7, 0.55],
-  [0.65, 0.92, 0.13, 30, 13, 3.14, 0.67, 0.57],
-  [0.7, 0.95, 0.16, 31, 14, 3.22, 0.67, 0.56],
-  [0.79, 0.755, 0.284, 32, 13, 3.4, 0.7, 0.51],
-  [0.87, 0.74, 0.32, 25, 10, 3.78, 0.69, 0.5],
-  [1, 0.5, 0.49, 12, 7, 8.65, 0.70, 0.50],
-  [1.075, 0.5, 0.5, 4, 8, 9.0, 0.70, 0.49],
-  [1.17, 0.48, 0.5, -13, 8, 8.9, 0.70, 0.49],
-  [filmCycle, 0.48, 0.5, -18, 6, 8.8, 0.716, 0.49],
+  [0,    .48, .50, -18, 6,  8.45, .532, .60],
+  [.21,  .47, .49, -12, 6,  8.35, .536, .59],
+  [.45,  .50, .46,   4, 9,  6.75, .57,  .57],
+  [.68,  .50, .47,  19, 8,  7.72, .68,  .52],
+  [1,    .50, .49,  12, 7,  8.65, .705, .50],
 ];
 function slope(i: number, c: number) {
   if (i === 0 || i === keys.length - 1) return 0;
