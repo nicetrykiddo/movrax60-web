@@ -519,6 +519,10 @@ export class ClothSimulation {
     geometry.setAttribute('clothOffset', new BufferAttribute(offsets, 3));
   }
 
+  surfacePoint(u: number, v: number, out: Vector3) {
+    return sample(this.positions, binding(u, v), out);
+  }
+
   grab(u: number, v: number) {
     const bind = binding(u, v);
     const origin = sample(this.positions, bind, new Vector3());

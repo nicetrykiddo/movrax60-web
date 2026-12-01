@@ -144,6 +144,32 @@ stamp_text('movrax60',-.22,.27,stamp)
 stamp_text('INTERNATIONAL CTF TEAM',-.44,.071,stamp)
 stamp_text('HARD ENAMEL   /   60',-.69,.058,stamp)
 
+if os.environ.get('PIN_EXPORT'):
+    # Export the same die, enamel and hardware used by the studio renders.
+    for metal in (nickel, edge, bronze, milled):
+        material_nodes = metal.node_tree
+        roughness = material_nodes.nodes.get('Principled BSDF').inputs['Roughness']
+        for link in list(roughness.links):
+            material_nodes.links.remove(link)
+    bpy.ops.object.select_all(action='DESELECT')
+    rig.select_set(True)
+    for part in rig.children:
+        part.select_set(True)
+    bpy.context.view_layer.objects.active = next(part for part in rig.children if part.type == 'CURVE')
+    bpy.ops.object.convert(target='MESH')
+    rig.select_set(True)
+    # Project the grain across the die so separate metal pieces share its scale.
+    for part in rig.children:
+        uv = part.data.uv_layers.active or part.data.uv_layers.new()
+        transform = part.matrix_world
+        for loop in part.data.loops:
+            position = transform @ part.data.vertices[loop.vertex_index].co
+            uv.data[loop.index].uv = (position.x / 3.8 + .5, position.y / 3.8 + .5)
+    bpy.ops.export_scene.gltf(
+        filepath=os.environ['PIN_EXPORT'], export_format='GLB', use_selection=True,
+    )
+    raise SystemExit
+
 def area(name,loc,power,color,width,height):
     lamp=bpy.data.lights.new(name,'AREA');lamp.energy=power;lamp.color=color
     lamp.shape='RECTANGLE';lamp.size=width;lamp.size_y=height

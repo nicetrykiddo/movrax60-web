@@ -1,8 +1,8 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import records from '../../records.json';
-export const metadata: Metadata = { title: 'Field Notes — movrax60' };
+import { pageMetadata } from '../site-metadata';
+export const metadata = pageMetadata('/field-notes/');
 export default function Notes() {
   const event = records.spotlight;
   return (

@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import records from '../records.json' with { type: 'json' };
 import { prepareRoster } from '../app/members/roster';
+import { pages, siteOrigin } from '../app/site-metadata';
 
 const hero = (page: Page) => page.getByRole('heading', { name: 'movrax60', exact: true });
 const ready = (page: Page) => page.locator('.loom[data-ready]');
@@ -161,9 +162,11 @@ test('the homepage has usable links while the stitched flag loads', async ({ pag
   try {
     await page.goto('/');
     await expect(hero(page)).toBeVisible();
-    await expect(page.locator('#identity a[href="/results/"]')).toBeVisible();
-    await expect(page.locator('#identity a[href="/members/"]')).toBeVisible();
-    await page.locator('#identity a[href="#weave"]').press('Enter');
+    await expect(page.locator('.opening-shutter')).toBeVisible();
+    await expect(page.locator('nav a[href="/results/"]:visible').first()).toBeVisible();
+    await expect(page.locator('nav a[href="/members/"]:visible').first()).toBeVisible();
+    await page.locator('body').press('ArrowRight');
+    await expect(page.locator('.opening-shutter')).toBeHidden();
     await expect(page.locator('#weave h2')).toBeFocused();
   } finally {
     releaseModel();
@@ -171,12 +174,75 @@ test('the homepage has usable links while the stitched flag loads', async ({ pag
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
 });
 
+test('the mascot loads on demand, retries, and returns focus to the flag control', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/models/crest.glb', route => {
+    requests++;
+    return requests === 1 ? route.abort() : route.continue();
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(ready(page)).toBeVisible({ timeout: 20000 });
+  const toggle = page.getByRole('button', { name: 'Reveal the crest' });
+  expect(requests).toBe(0);
+  await toggle.press('Enter');
+  await expect(page.getByRole('status')).toContainText('The crest couldn’t load.');
+  await toggle.press('Enter');
+  const turner = page.getByRole('group', { name: 'Rotate the mascot' });
+  await expect(turner).toBeVisible();
+  await expect(turner).toBeFocused();
+  await turner.press('ArrowRight');
+  await expect(page.locator('#identity')).toHaveAttribute('data-active', '');
+  await expect(page.locator('canvas')).toHaveCount(1);
+  await turner.press('Escape');
+  await expect(turner).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await toggle.press('Enter');
+  await page.locator('#weave').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+  await expect(page.locator('.film')).not.toHaveAttribute('data-crest');
+  expect(requests).toBe(2);
+});
+
+test('clicking the stitched wizard reveals the crest while dragging or tapping the hem stays on the flag', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(ready(page)).toBeVisible({ timeout: 20000 });
+  const film = page.locator('.film');
+  await page.mouse.click(720, 785);
+  await expect(film).not.toHaveAttribute('data-crest');
+  await page.mouse.move(720, 562);
+  await expect(film).toHaveAttribute('data-crest-hover', '');
+  await page.mouse.down();
+  await page.mouse.move(825, 562, { steps: 8 });
+  await page.mouse.up();
+  await expect(film).not.toHaveAttribute('data-crest');
+  await page.mouse.click(720, 562);
+  await expect(film).toHaveAttribute('data-crest', 'open');
+  await page.mouse.click(720, 562);
+  await expect(film).not.toHaveAttribute('data-crest');
+});
+
+test('a tap on the wizard works without mouse hover', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  try {
+    await page.goto((test.info().project.use.baseURL ?? '') + '/');
+    await expect(ready(page)).toBeVisible({ timeout: 20000 });
+    await page.touchscreen.tap(195, 447);
+    await expect(page.locator('.film')).toHaveAttribute('data-crest', 'open');
+    await page.touchscreen.tap(195, 447);
+    await expect(page.locator('.film')).not.toHaveAttribute('data-crest');
+  } finally {
+    await page.close();
+  }
+});
+
 test('the home camera follows the same cloth through weave, roster and contact', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
   const canvas = await ready(page).locator('canvas').elementHandle();
-  await page.locator('#identity a[href="#weave"]').click();
+  await page.locator('body').press('ArrowRight');
   await expect(page.locator('#weave')).toHaveAttribute('data-active', '');
   await page.locator('#weave a[href="#team"]').click();
   await expect(page.locator('#team')).toHaveAttribute('data-active', '');
@@ -184,6 +250,38 @@ test('the home camera follows the same cloth through weave, roster and contact',
   await expect(page.locator('#contact')).toHaveAttribute('data-active', '');
   expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
   await expect(page.locator('main')).not.toContainText(records.spotlight.title);
+});
+
+test('home smooths the wheel while keeping reduced-motion scrolling native', async ({ page }) => {
+  await page.route('**/models/standard.glb', route => route.abort());
+  await page.goto('/');
+  const root = page.locator('html');
+  await expect(root).toHaveClass(/\blenis\b/);
+  const start = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, 420);
+  await expect(root).toHaveClass(/\blenis-smooth\b/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start + 350);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(root).not.toHaveClass(/\blenis\b/);
+});
+
+test('the public HTML and sitemap point at the canonical site', async ({ request }) => {
+  const robots = await request.get('/robots.txt');
+  const sitemap = await request.get('/sitemap.xml');
+  expect(robots.ok() && sitemap.ok()).toBe(true);
+  expect(await robots.text()).toContain(`Sitemap: ${siteOrigin}/sitemap.xml`);
+  const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  expect(urls).toEqual(Object.keys(pages).map(path => siteOrigin + path));
+  for (const [path, metadata] of Object.entries(pages)) {
+    const html = await (await request.get(path)).text();
+    expect(html).toContain(`<title>${metadata.title}</title>`);
+    expect(html).toContain(`<link rel="canonical" href="${siteOrigin}${path}"`);
+    expect(html).toContain(`property="og:url" content="${siteOrigin}${path}"`);
+    expect(html).toContain(`property="og:image" content="${siteOrigin}/scenes/share-card.jpg"`);
+    if (path === '/') expect(html).toContain(`"sameAs":["${records.source}"]`);
+  }
+  const preview = await request.get('/scenes/share-card.jpg');
+  expect(preview.headers()['content-type']).toContain('image/jpeg');
 });
 
 test('all three featured shots keep their rank, event and source together while scrolling', async ({ page }) => {

@@ -1,15 +1,12 @@
-import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import records from '../../records.json';
 import { prepareRoster } from './roster';
 import { ProfileInteractions } from './interactions';
+import { pageMetadata } from '../site-metadata';
 import './members.css';
 
-export const metadata: Metadata = {
-  title: 'Members — movrax60',
-  description: 'Meet the players on the movrax60 CTF team.',
-};
+export const metadata = pageMetadata('/members/');
 
 export default function MembersPage() {
   const members = prepareRoster(records.members);

@@ -1,4 +1,6 @@
-import { animate } from 'animejs/animation';
+import gsap from 'gsap';
+import { playOpening } from './opening-reel';
+import Lenis from 'lenis';
 import { filmCycle, filmProgress, loopPosition, readingIndex, stops } from './flag-track';
 
 export function attachInterface() {
@@ -9,7 +11,11 @@ export function attachInterface() {
     { signal } = owner;
   const panels = [...film.querySelectorAll<HTMLElement>('.film-stop')];
   const motion = matchMedia('(prefers-reduced-motion:reduce)');
-  const counter = film.querySelector('.scene-counter');
+  const image = film.querySelector('.satin-plate img');
+  const dust = film.querySelector('.studio-dust');
+  let track: gsap.core.Timeline | undefined;
+  let chapterCut: gsap.core.Tween | undefined;
+  let scrollEngine: Lenis | undefined;
   let current = -1,
     frame = 0,
     first = true;
@@ -21,23 +27,44 @@ export function attachInterface() {
       el.toggleAttribute('data-active', i === j);
     });
     film.dataset.scene = stops[i].id;
-    const chapter = i === 0 ? 1 : i === stops.length - 1 ? 3 : 2;
-    film.style.setProperty('--chapter', String(chapter));
-    if (counter) counter.textContent = '0' + chapter + ' / 03';
     const copy = panels[i].querySelector('.readout');
-    if (copy && i !== 0 && !first && !motion.matches)
-      animate(copy, {
-        opacity: [0.16, 1],
-        translateY: [5, 0],
-        duration: 320,
-        ease: 'outCubic',
-      });
+    chapterCut?.progress(1).kill();
+    if (copy && i !== 0 && !first && !motion.matches) {
+      chapterCut = gsap.fromTo(copy,
+        { opacity: .55, y: i === 3 ? 0 : 12 },
+        { opacity: 1, y: 0, duration: .42, ease: 'power3.out', clearProps: 'transform,opacity' }
+      );
+    }
     document.dispatchEvent(new CustomEvent('flag:reading', { detail: i }));
     first = false;
   }
   const lapLength = () => panels[0].offsetTop;
   let previousLap = 0,
     previousPhase = 0;
+  function setScroll(top: number, instant = true) {
+    if (scrollEngine) scrollEngine.scrollTo(top, { immediate: instant, force: true });
+    else scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
+  }
+  function configureScroll() {
+    scrollEngine?.destroy();
+    if (motion.matches) {
+      chapterCut?.progress(1).kill();
+      track?.progress(0).kill();
+      track = undefined;
+    } else if (image && dust && !track) {
+      track = gsap.timeline({ paused: true })
+        .fromTo(image, { scale: 1, xPercent: 0 }, { scale: 1.19, xPercent: -2, duration: .62, ease: 'power1.inOut' }, 0)
+        .to(image, { scale: 1, xPercent: 0, duration: .38, ease: 'power1.inOut' }, .62)
+        .fromTo(dust, { xPercent: 0, yPercent: 0 }, { xPercent: 5, yPercent: -2, duration: .62, ease: 'sine.inOut' }, 0)
+        .to(dust, { xPercent: 0, yPercent: 0, duration: .38, ease: 'sine.inOut' }, .62);
+    }
+    scrollEngine = motion.matches ? undefined : new Lenis({
+      autoRaf: true,
+      lerp: .13,
+      syncTouch: false,
+      prevent: node => node.classList.contains('menu'),
+    });
+  }
   function follow() {
     frame = 0;
     const lap = lapLength();
@@ -48,9 +75,18 @@ export function attachInterface() {
     previousPhase = position / lap;
     // Rebase well outside the middle lap so native wheel and touch scrolling
     // can carry momentum across the actual end of the camera path.
-    if (resized || scrollY < lap * 0.4 || scrollY > lap * 2.6)
-      scrollTo({ top: lap + position, behavior: 'instant' });
+    if (resized || scrollY < lap * 0.4 || scrollY > lap * 2.6) {
+      const top = lap + position;
+      const remaining = !resized && scrollEngine?.isScrolling === 'smooth'
+        ? scrollEngine.targetScroll - scrollEngine.animatedScroll
+        : 0;
+      setScroll(top);
+      if (remaining) scrollEngine?.scrollTo(top + remaining, { lerp: .13, programmatic: false });
+    }
     const progress = filmProgress();
+    track?.progress(progress / filmCycle);
+    const openingTravel = progress >= 1.21 ? 0 : Math.min(1, progress / .18);
+    film.style.setProperty('--opening-travel', String(motion.matches ? 0 : openingTravel));
     const shade = Math.min(1, Math.max(0, (progress - 0.1) / 0.13));
     document.body.style.setProperty(
       '--hem-shade',
@@ -85,7 +121,7 @@ export function attachInterface() {
       !id || id === 'top' || id === 'main'
         ? panels[0]
         : document.getElementById(id);
-    (anchor ?? panels[0]).scrollIntoView({ behavior: 'instant' });
+    setScroll((anchor ?? panels[0]).offsetTop);
     follow();
   }
   function navigateFilm(anchor: HTMLElement, hash: string, focus: boolean) {
@@ -93,12 +129,9 @@ export function attachInterface() {
     const y = lap + loopPosition(scrollY, lap);
     const destination =
       anchor.offsetTop + Math.round((y - anchor.offsetTop) / lap) * lap;
-    if (Math.abs(y - scrollY) > 1) scrollTo({ top: y, behavior: 'instant' });
+    if (Math.abs(y - scrollY) > 1) setScroll(y);
     if (location.hash !== hash) history.pushState(history.state, '', hash);
-    scrollTo({
-      top: destination,
-      behavior: focus || motion.matches ? 'instant' : 'smooth',
-    });
+    setScroll(destination, focus || motion.matches);
     if (focus) {
       follow();
       anchor.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true });
@@ -157,11 +190,20 @@ export function attachInterface() {
   addEventListener('popstate', restore, { signal });
   addEventListener('scroll', schedule, { signal, passive: true });
   addEventListener('resize', schedule, { signal });
-  motion.addEventListener('change', schedule, { signal });
+  motion.addEventListener('change', () => {
+    configureScroll();
+    schedule();
+  }, { signal });
   restore();
+  configureScroll();
+  const stopOpening = playOpening(film, motion);
   document.dispatchEvent(new Event('flag:route'));
   return () => {
+    stopOpening?.();
+    chapterCut?.progress(1).kill();
+    track?.progress(0).kill();
     owner.abort();
+    scrollEngine?.destroy();
     cancelAnimationFrame(frame);
     document.body.style.removeProperty('--hem-shade');
   };

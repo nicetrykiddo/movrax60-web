@@ -1,0 +1,201 @@
+body:has(.home) .bar { border-bottom: 0; }
+body:has(.home) .pill-nav a::after { content: none; }
+
+.home .film {
+  --flag-center: 62.5svh;
+  --object-half: 29svh;
+  --opening-travel: 0;
+}
+.home .studio-backdrop {
+  --key-light-size: 60% 88%;
+  --key-light-position: 52% 23%;
+}
+.satin-plate {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  overflow: hidden;
+}
+.satin-plate img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.satin-plate::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(#0b0b0d60, transparent 54%, #09080a6e);
+}
+.film:is(:not([data-scene]), [data-scene='identity']) .stage-fallback {
+  --flag-width: min(180vw, 143svh);
+  --flag-left: calc(50vw - var(--flag-width) * .659);
+  --flag-top: calc(var(--flag-center) - var(--flag-width) * .308);
+  z-index: 3;
+}
+.film:is(:not([data-scene]), [data-scene='identity']) .stage-fallback::before {
+  position: absolute;
+  content: '';
+  top: calc(var(--flag-top) + var(--flag-width) * .124);
+  bottom: 0;
+  left: calc(var(--flag-left) + var(--flag-width) * .398 - 3px);
+  width: clamp(3px, .44vw, 8px);
+  background: linear-gradient(90deg, #141417, #46352d 60%, #1a1515);
+  mask-image: linear-gradient(#000 0 88%, transparent);
+}
+body:has(.film[data-scene='identity']) .loom { z-index: 3; }
+.film[data-scene='identity'] .studio-dust { z-index: 4; opacity: .25; mix-blend-mode: screen; }
+.film[data-scene='identity']::before { content: none; }
+
+.home #identity .readout {
+  position: fixed;
+  inset: max(68px, 10svh) 0 auto;
+  z-index: 6;
+  width: 100%;
+  text-align: center;
+  translate: none;
+  pointer-events: none;
+}
+.film:not([data-playing]) #identity { position: relative; }
+.film:not([data-playing]) #identity .readout { position: absolute; }
+.film:not([data-playing]) .stage-fallback { position: absolute; inset-block: 0 auto; height: 100svh; }
+.home .film[data-playing] #identity[data-active] .readout {
+  opacity: calc(1 - var(--opening-travel) * .95);
+  transform: translateY(calc(var(--opening-travel) * -6svh));
+}
+.home #identity h1 {
+  color: #f1e4d8;
+  font-size: clamp(74px, min(23vw, 25.8svh), 235px);
+  line-height: .85;
+  letter-spacing: -.037em;
+  margin: 0 0 .02em;
+  transform-origin: center top;
+  transition: transform 620ms cubic-bezier(.19, 1, .22, 1);
+}
+.film[data-crest='open'] #identity h1 { transform: translateY(-.025em) scale(.89); }
+.opening-caption {
+  display: grid;
+  overflow: hidden;
+  justify-items: center;
+  font-size: clamp(13px, 1.1vw, 16px);
+  line-height: 1.65;
+  font-weight: 500;
+  color: var(--ghost);
+}
+.opening-caption p {
+  grid-area: 1 / 1;
+  transition: translate 450ms var(--ease), opacity 260ms ease-out;
+}
+.opening-caption p:last-child { opacity: 0; translate: 0 100%; }
+.film[data-crest='open'] .opening-caption p:first-child { opacity: 0; translate: 0 -100%; }
+.film[data-crest='open'] .opening-caption p:last-child { opacity: 1; translate: none; }
+.opening-shutter:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  background: #080708;
+  overflow: hidden;
+  pointer-events: none;
+}
+.shutter-lockup {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  font: 400 clamp(34px, 6.3vw, 62px)/1 var(--serif);
+  color: #eddfd2;
+}
+.shutter-lockup .brand-mark { width: .66em; height: .66em; }
+.shutter-light {
+  position: absolute;
+  inset: 48% -25% auto;
+  height: 5px;
+  background: linear-gradient(90deg, transparent 6%, #a45229 40%, #ffe0ae 52%, #d8723e 62%, transparent 92%);
+  filter: blur(6px);
+  opacity: .5;
+  transform: rotate(-8deg);
+}
+
+.opening-stage { display: none; }
+.has-silk .film[data-scene='identity'] .opening-stage {
+  display: block;
+  position: fixed;
+  z-index: 5;
+  inset: calc(var(--flag-center) - var(--object-half)) 0 auto;
+  height: calc(var(--object-half) * 2);
+  pointer-events: none;
+}
+.crest-toggle {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  color: #ffe8bb;
+  transform: translate(var(--crest-x, -100px), var(--crest-y, -100px)) translate(-50%, -50%);
+  pointer-events: none;
+}
+.crest-toggle:focus-visible { outline: none; }
+.crest-glint {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
+  opacity: .45;
+  scale: .30;
+  filter: drop-shadow(0 0 7px #ff9958d9);
+  transition: opacity 180ms ease, scale 420ms var(--ease), rotate 450ms var(--ease);
+}
+.film[data-crest-hover] .crest-glint,
+.crest-toggle:focus-visible .crest-glint {
+  opacity: 1;
+  scale: .94;
+  rotate: 8deg;
+}
+.crest-toggle:focus-visible .crest-glint { filter: drop-shadow(0 0 9px #ffe3b9); }
+.film[data-crest='loading'] .crest-glint { opacity: 1; scale: .70; rotate: 38deg; }
+.film[data-crest='open'] .crest-toggle:not(:focus-visible) .crest-glint { opacity: 0; scale: .28; }
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .crest-toggle[aria-expanded='false'] .crest-glint { animation: glint-arrive 1150ms 600ms var(--ease); }
+}
+@keyframes glint-arrive {
+  48% { opacity: .9; scale: .8; }
+}
+.crest-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.crest-turn:not([hidden]) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--crest-size);
+  height: var(--crest-size);
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+.crest-turn:focus-visible { outline-color: #ffe3b9; outline-offset: 6px; }
+.crest-turn[data-dragging] { cursor: grabbing; }
+.has-silk .film[data-playing][data-scene='identity'] .grab {
+  inset: 0;
+  cursor: default;
+}
+.has-silk .film[data-playing][data-scene='identity'][data-cloth-hover] .grab { cursor: grab; }
+.has-silk .film[data-playing][data-scene='identity'][data-crest-hover] .grab { cursor: pointer; }
+.has-silk .film[data-playing][data-scene='identity'][data-cloth-hover] .grab:active { cursor: grabbing; }
+.has-silk .film[data-playing][data-crest='open'] .grab { display: none; }
+
+@media (max-width: 729px) and (orientation: portrait) {
+  .home .film { --flag-center: 53svh; --object-half: 29svh; }
+  .home #identity .readout { top: max(90px, 13svh); }
+  .home #identity h1 { font-size: min(26vw, 17svh); }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .home .film { --flag-center: 65svh; --object-half: 29svh; }
+  .home #identity .readout { top: max(46px, 9svh); }
+  .home #identity h1 { font-size: clamp(52px, 20svh, 105px); }
+}

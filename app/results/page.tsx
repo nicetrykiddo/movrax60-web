@@ -1,11 +1,10 @@
-import type { Metadata } from 'next';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { editions } from '../results';
 import { ResultsTable } from './table';
 import { Beam } from './beam';
-import { ProjectionMotion } from './motion';
+import { pageMetadata } from '../site-metadata';
 
-export const metadata: Metadata = { title: 'CTF Results — movrax60' };
+export const metadata = pageMetadata('/results/');
 
 export default function ResultsPage() {
   return (
@@ -14,6 +13,7 @@ export default function ResultsPage() {
         <div className="projection-set" aria-hidden="true">
           <div className="projector">
             <Beam />
+            <div className="projection-exposure" />
           </div>
         </div>
         {editions.map((event, i) => (
@@ -48,7 +48,6 @@ export default function ResultsPage() {
         ))}
       </div>
       <ResultsTable />
-      <ProjectionMotion />
     </main>
   );
 }
