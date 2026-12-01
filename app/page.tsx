@@ -26,7 +26,7 @@ export default function HomePage() {
         id="main"
         style={{ '--cycle': filmCycle } as CSSProperties}
       >
-        <div className="studio-wall" aria-hidden="true" />
+        <div className="studio-backdrop" aria-hidden="true" />
         <div className="stage-fallback" aria-hidden="true" />
         <div className="studio-dust" aria-hidden="true" />
         <Stop index={0}>

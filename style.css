@@ -197,17 +197,20 @@ body:has(.roster[data-book]) .bar { position: fixed; }
 .action.framed { min-width: 174px; border: 1px solid var(--rule); }
 .action.framed:hover { background: #f1e6d514; }
 
-.studio-wall, .stage-fallback, .studio-dust, .loom {
+.studio-backdrop, .stage-fallback, .studio-dust, .loom {
   position: fixed;
   inset: 0;
   pointer-events: none;
 }
-.studio-wall {
+.studio-backdrop {
+  --key-light-size: 65% 83%;
+  --key-light-position: 85% 19%;
   z-index: -3;
   background:
-    linear-gradient(to top, var(--deep), #10100f00 40%),
-    linear-gradient(90deg, #10100ff2, #10100f94 35%, #10100f22 68%, #10100f36),
-    url('/scenes/studio-wall.webp') center / cover no-repeat;
+    radial-gradient(ellipse var(--key-light-size) at var(--key-light-position),
+      #50352e, #33211e 38%, #1a1313 74%, transparent),
+    radial-gradient(ellipse 57% 69% at 76% 93%, #2a191d, transparent 81%),
+    #110e0e;
   animation: studio-in 880ms ease-out both;
 }
 .stage-fallback {
@@ -367,7 +370,7 @@ body:has(.roster[data-book]) .bar { position: fixed; }
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, #10100fe8, #10100fc2 22%, #10100f28 48%, transparent 61%);
+    background: linear-gradient(90deg, #110e0ee8, #110e0ec2 22%, #110e0e28 48%, transparent 61%);
     opacity: var(--hem-shade, 0);
   }
 }
@@ -619,11 +622,9 @@ body:has(.roster[data-book]) .bar { position: fixed; }
   .plain-nav svg { display: none; }
 
   .eyebrow { font-size: 10px; }
-  .studio-wall {
-    background-image:
-      linear-gradient(to top, var(--deep), #10100f00 45%),
-      linear-gradient(90deg, #10100fbc, #10100f0d),
-      url('/scenes/studio-wall.webp');
+  .studio-backdrop {
+    --key-light-size: 110% 60%;
+    --key-light-position: 71% 16%;
   }
   .stage-fallback {
     --flag-width: min(169.2vw, 89svh);
@@ -650,7 +651,7 @@ body:has(.roster[data-book]) .bar { position: fixed; }
     z-index: 0;
     inset: 39% 0 0;
     pointer-events: none;
-    background: linear-gradient(transparent, #10100f6e 39%, #10100fac 80%);
+    background: linear-gradient(transparent, #110e0e6e 39%, #110e0eac 80%);
   }
   .has-silk .film[data-playing] .grab { inset: 65px 0 47svh; }
   .film[data-playing] .opening-advance,
