@@ -1,9 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import records from '../records.json' with { type: 'json' };
+import { prepareRoster } from '../app/members/roster';
 
 const hero = (page: Page) => page.getByRole('heading', { name: 'movrax60', exact: true });
 const ready = (page: Page) => page.locator('.loom[data-ready]');
-const memberHash = (handle: string) => `#player-${handle.toLowerCase()}`;
+const roster = prepareRoster(records.members);
 async function swipe(page: Page, target: Locator, dx: number, dy = 0) {
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
@@ -62,17 +63,32 @@ test.describe('Small-screen HTML fallback', () => {
 test('all direct member links resolve to the right handle and public profile', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const { handle, profile } of records.members) {
-    const hash = memberHash(handle);
+  for (const { id, handle, label, profile } of roster) {
+    const hash = '#' + encodeURIComponent(id);
     await page.goto('/members/' + hash);
-    const member = page.locator(hash);
+    const member = page.locator(`[id=${JSON.stringify(id)}]`);
     await expect(member).toBeInViewport();
-    await expect(member).toContainText(handle);
+    await expect(member).toContainText(label);
     if (handle === 'nicetrykiddo') await expect(member).toContainText('Captain');
     const active = page.getByRole('navigation', { name: 'Choose a member' }).locator('a[aria-current]');
     await expect(active).toHaveAttribute('href', hash);
-    await expect(member.locator(`a[href="${profile}"]`)).toBeVisible();
+    if (profile) await expect(member.locator(`a[href="${profile}"]`)).toBeVisible();
   }
+});
+
+test('the roster accepts new members with just a name, bio and optional image', () => {
+  const [newMember, fallback] = prepareRoster([
+    { name: 'Vera Tide', bio: 'I enjoy reversing challenges.', image: '/members/vera-tide.webp' },
+    { handle: 'nightbell' },
+  ]);
+  expect(newMember).toMatchObject({
+    id: 'player-vera-tide',
+    label: 'Vera Tide',
+    bio: 'I enjoy reversing challenges.',
+    image: '/members/vera-tide.webp',
+  });
+  expect(fallback.image).toMatch(/^\/scenes\//);
+  expect(() => prepareRoster([{ name: 'Vera Tide' }, { handle: 'vera-tide' }])).toThrow(/distinct handle/);
 });
 
 test('sound is requested only after activation and can be muted again', async ({ page }) => {
@@ -287,6 +303,11 @@ test.describe('Touch layout', () => {
     await row.tap();
     await expect(page).toHaveURL(/#player-clay_cs$/);
     await expect(profile).toBeFocused();
+    const panel = await page.locator('#player-clay_cs').boundingBox();
+    const slide = await row.boundingBox();
+    const next = await page.getByRole('link', { name: 'NITROGOD' }).boundingBox();
+    expect(panel!.y).toBeGreaterThan(slide!.y + slide!.height);
+    expect(next!.y).toBeGreaterThan(panel!.y + panel!.height);
     await page.getByRole('link', { name: 'All members' }).tap();
     await expect(page).toHaveURL(/\/members\/$/);
     await expect(profile).toBeHidden();
@@ -301,7 +322,8 @@ test('member jump links survive Back and the roster can be browsed with the keyb
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
   await directoryLink.click();
   await expect(page).toHaveURL(/\/members\/$/);
-  await expect(page.locator('.profile[data-active]')).toHaveId('player-nicetrykiddo');
+  await expect(page.locator('.roster')).toHaveAttribute('data-light-table', '');
+  await expect(page.locator('.profile[data-active]')).toHaveCount(0);
   const menu = page.getByRole('navigation', { name: 'Choose a member' });
   await expect(menu.getByRole('link', {name: 'lilmkt12'})).toHaveCount(0);
   const clay = menu.getByRole('link', { name: /clay_cs/ });
@@ -309,9 +331,11 @@ test('member jump links survive Back and the roster can be browsed with the keyb
   await expect(page).toHaveURL(/\/members\/#player-clay_cs$/);
   await expect(clay).toHaveAttribute('aria-current', 'location');
   await expect(page.locator('.loom canvas:visible')).toHaveCount(0);
-  await clay.press('ArrowDown');
+  await clay.press('ArrowRight');
   const next = menu.getByRole('link', { name: /NITROGOD/ });
   await expect(next).toBeFocused();
+  await expect(clay).toHaveAttribute('aria-current', 'location');
+  await next.press('Enter');
   await expect(next).toHaveAttribute('aria-current', 'location');
   await expect(page.locator('#player-nitrogod')).toBeInViewport();
   await page.goBack();
@@ -364,18 +388,14 @@ test('native scrolling loops the film in both directions and keeps one canvas', 
   await expect(hero(page)).toBeInViewport();
 });
 
-test('scrolling past either end of the roster wraps through the full roster', async ({ page }) => {
-  const last = records.members.at(-1)!;
-  await page.goto('/members/' + memberHash(last.handle));
+test('scrolling the desktop light table keeps the open member selected', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 760 });
+  const last = roster.at(-1)!;
+  await page.goto('/members/#' + encodeURIComponent(last.id));
   const active = page.locator('.profile[data-active]');
-  await expect(active).toHaveId(memberHash(last.handle).slice(1));
-  const step = await page.evaluate(count => Math.round((document.documentElement.scrollHeight - innerHeight) / (3 * count)), records.members.length);
-  for (const member of records.members) {
-    await page.mouse.wheel(0, step);
-    await expect(active).toHaveId(memberHash(member.handle).slice(1));
-  }
-  await page.mouse.wheel(0, step);
-  await expect(active).toHaveId(memberHash(records.members[0].handle).slice(1));
-  await page.mouse.wheel(0, -step);
-  await expect(active).toHaveId(memberHash(last.handle).slice(1));
+  await expect(active).toHaveId(last.id);
+  await page.mouse.wheel(0, -500);
+  await expect(page.getByRole('heading', { name: 'Members' })).toBeInViewport();
+  await expect(active).toHaveId(last.id);
+  await expect(page.getByRole('navigation', { name: 'Choose a member' }).getByRole('link')).toHaveCount(roster.length);
 });
