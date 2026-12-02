@@ -160,10 +160,14 @@ export class ClothSimulation {
   private readonly constraints: {
     a: number;
     b: number;
+    wa: number;
+    wb: number;
+    totalMass: number;
     distance: number;
     stretch: number;
     compression: number;
   }[] = [];
+  private readonly tautConstraints: typeof this.constraints = [];
   private grip:
     | (Grip & {
         origin: Vector3;
@@ -234,6 +238,9 @@ export class ClothSimulation {
   }
 
   private connect(a: number, b: number, stretch: number, compression: number) {
+    const wa = this.mass[a], wb = this.mass[b];
+    const totalMass = wa + wb;
+    if (totalMass === 0) return;
     const p = this.rest,
       i = a * 3,
       j = b * 3;
@@ -242,7 +249,9 @@ export class ClothSimulation {
       p[i + 1] - p[j + 1],
       p[i + 2] - p[j + 2],
     );
-    this.constraints.push({ a, b, distance, stretch, compression });
+    const edge = { a: i, b: j, wa, wb, totalMass, distance, stretch, compression };
+    this.constraints.push(edge);
+    if (stretch >= 0.5) this.tautConstraints.push(edge);
   }
 
   private surfaceFrame(points: Float32Array, i: number) {
@@ -337,25 +346,21 @@ export class ClothSimulation {
       vector.subVectors(this.grip.goal, this.grip.target).multiplyScalar(0.34);
       this.grip.target.add(vector.clampLength(0, 0.091));
     }
+    const edges = this.constraints;
     for (let pass = 0; pass < solverPasses; pass++) {
       if (this.grip && pass < 2) this.constrainGrip(this.grip, 0.72);
-      const reverse = pass % 2 === 1;
-      for (let n = 0; n < this.constraints.length; n++) {
-        const edge =
-          this.constraints[reverse ? this.constraints.length - 1 - n : n];
-        const a = edge.a * 3,
-          b = edge.b * 3;
-        const wa = this.mass[edge.a],
-          wb = this.mass[edge.b];
-        if (wa + wb === 0) continue;
+      const forward = pass % 2 === 0;
+      const end = forward ? edges.length : -1;
+      const stride = forward ? 1 : -1;
+      for (let n = forward ? 0 : edges.length - 1; n !== end; n += stride) {
+        const { a, b, wa, wb, totalMass, distance, stretch, compression } = edges[n];
         const x = p[a] - p[b],
           y = p[a + 1] - p[b + 1],
           z = p[a + 2] - p[b + 2];
         const length = Math.sqrt(x * x + y * y + z * z);
         if (length < 0.0001) continue;
-        const stiffness =
-          length > edge.distance ? edge.stretch : edge.compression;
-        const scale = ((1 - edge.distance / length) * stiffness) / (wa + wb);
+        const stiffness = length > distance ? stretch : compression;
+        const scale = ((1 - distance / length) * stiffness) / totalMass;
         p[a] -= x * scale * wa;
         p[a + 1] -= y * scale * wa;
         p[a + 2] -= z * scale * wa;
@@ -379,20 +384,15 @@ export class ClothSimulation {
   private relaxTautYarns() {
     const p = this.positions;
     let changed = false;
-    for (const edge of this.constraints) {
-      if (edge.stretch < 0.5) continue; // Two-step bending constraints can shorten freely.
-      const a = edge.a * 3,
-        b = edge.b * 3;
+    // Two-step bending constraints can shorten freely.
+    for (const { a, b, wa, wb, totalMass, distance } of this.tautConstraints) {
       const dx = p[a] - p[b],
         dy = p[a + 1] - p[b + 1],
         dz = p[a + 2] - p[b + 2];
       const lengthSq = dx * dx + dy * dy + dz * dz;
-      if (lengthSq <= (1.06 * edge.distance) ** 2) continue;
-      const wa = this.mass[edge.a],
-        wb = this.mass[edge.b];
-      if (wa + wb === 0) continue;
+      if (lengthSq <= (1.06 * distance) ** 2) continue;
       const scale =
-        (1 - (1.045 * edge.distance) / Math.sqrt(lengthSq)) / (wa + wb);
+        (1 - (1.045 * distance) / Math.sqrt(lengthSq)) / totalMass;
       p[a] -= dx * wa * scale;
       p[a + 1] -= dy * wa * scale;
       p[a + 2] -= dz * wa * scale;
@@ -430,6 +430,7 @@ export class ClothSimulation {
 
   private applyAirPressure() {
     const p = this.positions;
+    const steadyWind = 0.85 + this.gust + 0.42 * Math.sin(this.time * 0.74);
     for (let i = 0; i < count; i++) {
       if (this.mass[i] === 0) continue;
       const col = i % columns,
@@ -445,8 +446,7 @@ export class ClothSimulation {
       const free = col / (columns - 1);
       const wind =
         free * Math.sqrt(free) *
-        (0.85 + this.gust +
-          0.42 * Math.sin(this.time * 0.74) +
+        (steadyWind +
           2.65 *
             Math.sin(
               this.time * 2 - this.rest[j] * 1.6 + this.rest[j + 1] * 0.62,

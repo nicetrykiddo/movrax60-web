@@ -26,7 +26,7 @@ export function makeCinemaOptics() {
     depthWrite: false,
     vertexShader: `
       varying vec2 plate;
-      void main() { plate = uv; gl_Position = vec4(position.xy, 0., 1.); }
+      void main() { plate = uv; gl_Position = vec4(position.xy, 1., 1.); }
     `,
     fragmentShader: `
       varying vec2 plate;
@@ -35,6 +35,17 @@ export function makeCinemaOptics() {
 
       float band(float x,float blur) { return exp(-x*x/blur); }
 
+      // Five-by-five marks, packed into integers so the sweep needs no texture.
+      float scanMark(vec2 grid) {
+        const uint marks[8] = uint[8](0x427c84u, 0x1151151u, 0x454544u, 0x1041041u,
+                                     0x7c00u, 0x1000u, 0x1f8d63fu, 0x1555555u);
+        vec2 cell = floor(grid);
+        ivec2 pixel = ivec2(floor(fract(grid) * 7.)) - 1;
+        if (any(lessThan(pixel, ivec2(0))) || any(greaterThanEqual(pixel, ivec2(5)))) return 0.;
+        int index = int(mod(abs(cell.x * 17. + cell.y * 29. + floor(scroll * 16.) * 3.), 8.));
+        return float((marks[index] >> uint(pixel.x + pixel.y * 5)) & 1u);
+      }
+
       void main() {
         vec2 p = plate - .5;
         float age = max(0., phase - impulse);
@@ -42,11 +53,16 @@ export function makeCinemaOptics() {
         float wave = band(distanceFromHit - age * .53, .012)
           * sin(distanceFromHit * 31. - age * 15.) * exp(-age * 3.4);
         float sway = (pointer.x - .5) * .29 + (pointer.y - .5) * .10;
-        float lane = p.x + .34 - .27 * sin(p.y * 3.2 + .52 + phase * .19 + sway);
-        lane += .029 * sin(p.y * 7.1 - phase*.26) + .067 * wave;
-        float key = band(lane, .0038) * smoothstep(-.60, -.09, -p.y) * .32;
-        key += band(lane - .03, .053) * .16;
-        float fill = band(p.x - .60 + .22 * sin(p.y * 4. - phase * .22), .022) * .38;
+        if (front < .5) {
+          float lane = p.x + .34 - .27 * sin(p.y * 3.2 + .52 + phase * .19 + sway);
+          lane += .029 * sin(p.y * 7.1 - phase*.26) + .067 * wave;
+          float key = band(lane, .0038) * smoothstep(-.60, -.09, -p.y) * .32;
+          key += band(lane - .03, .053) * .16;
+          float fill = band(p.x - .60 + .22 * sin(p.y * 4. - phase * .22), .022) * .38;
+          vec3 color = mix(vec3(.43,.23,.18),vec3(.64,.32,.20), clamp(fill,0.,1.));
+          gl_FragColor = vec4(color, (key + fill) * exposure);
+          return;
+        }
 
         // This layer sits in front of the cloth. Keep the center optically clear.
         float edge = smoothstep(.28, .54, abs(p.x));
@@ -54,15 +70,22 @@ export function makeCinemaOptics() {
         float glass = band(p.y + .51 - .27 * sin(p.x*4.2 + .5+sway) + wave * .052, .006);
         float rim = band(p.x - .52 - .08*sin(p.y*5.3 + .4 + phase*.23), .003);
         float glint = max(0., wave) * .21 * smoothstep(.0, .08, age);
-        float sweep = smoothstep(.16, .33, scroll) * (1. - smoothstep(.61, .79, scroll));
-        float sweepPath = p.y + p.x * .78 - mix(-.65, .77, scroll)
-                        + sin(p.x * 4.8 + scroll * 3.) * .13;
-        float lick = (band(sweepPath, .0016) * .13 + band(sweepPath, .030) * .14) * sweep;
-        float flare = (glass * .20 + rim * .14) * edge + glint + lick;
-        float bloom = (key + fill) * exposure;
-        vec3 backColor = mix(vec3(.43,.23,.18),vec3(.64,.32,.20), clamp(fill,0.,1.));
         vec3 filmColor = mix(vec3(.35,.13,.10),vec3(.75,.40,.24), clamp(rim,0.,1.));
-        gl_FragColor = vec4(mix(backColor, filmColor, front), mix(bloom, flare, front));
+        float flare = (glass * .20 + rim * .14) * edge + glint;
+        if (scroll > .16 && scroll < .79) {
+          float sweep = smoothstep(.16, .33, scroll) * (1. - smoothstep(.61, .79, scroll));
+          float path = p.y + p.x * .78 - mix(-.65, .77, scroll)
+                     + sin(p.x * 4.8 + scroll * 3.) * .13;
+          flare += (band(path, .0016) * .13 + band(path, .030) * .14) * sweep;
+          if (abs(path) < .145) {
+            float gridSize = clamp(aspect * 49., 29., 58.);
+            float glyph = scanMark(plate * vec2(aspect, 1.) * gridSize);
+            float ink = glyph * band(path, .0068) * sweep * .24;
+            filmColor = mix(filmColor, vec3(.84,.56,.39), ink * 3.2);
+            flare += ink;
+          }
+        }
+        gl_FragColor = vec4(filmColor, flare);
       }
     `,
   });
@@ -117,9 +140,10 @@ export function makeCinemaOptics() {
       uniforms.origin.value.set(x, y);
       uniforms.impulse.value = uniforms.phase.value;
     },
-    draw(renderer: WebGLRenderer, now: number, aspect: number, exposure: number, foreground: boolean, scroll: number) {
+    draw(renderer: WebGLRenderer, now: number, aspect: number, exposure: number, foreground: boolean, scroll: number, behindOpaque = false) {
       if (!foreground) uniforms.pointer.value.lerp(aim, .13);
       suspendedDust.visible = foreground;
+      material.depthTest = behindOpaque;
       uniforms.phase.value = now;
       uniforms.aspect.value = aspect;
       uniforms.exposure.value = exposure;

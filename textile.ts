@@ -338,18 +338,22 @@ export function mountTextile() {
     crestVisible = showingCrest;
     crestMix = quiet ? Number(showingCrest) : clamp(crestMix + (showingCrest ? 1 : -1) * dt * 2.30, 0, 1);
     const sweep = quiet ? 0 : progress;
-    optics.draw(renderer, lightTime, width / height, 1 + charge * .65, false, sweep);
+    const aspect = width / height;
+    const exposure = 1 + charge * .65;
     if (dissolve && crest && crestMix > 0 && crestMix < 1) {
+      optics.draw(renderer, lightTime, aspect, exposure, false, sweep);
       dissolve.draw(
         THREE.MathUtils.smootherstep(crestMix, 0, 1),
         impact,
         () => renderer.render(scene, camera),
         () => { crest?.draw(width, height, now, dt, quiet, true); },
       );
-    } else if (!crest?.draw(width, height, now, dt, quiet)) {
-      renderer.render(scene, camera);
+    } else {
+      if (!crest?.draw(width, height, now, dt, quiet)) renderer.render(scene, camera);
+      // Opaque silk and metal already wrote depth, so only shade the exposed backdrop.
+      optics.draw(renderer, lightTime, aspect, exposure, false, sweep, true);
     }
-    optics.draw(renderer, lightTime, width / height, 1, true, sweep);
+    optics.draw(renderer, lightTime, aspect, 1, true, sweep);
     renderer.autoClear = true;
     if (!openingRendered) {
       openingRendered = true;
@@ -406,7 +410,7 @@ export function mountTextile() {
           !isSceneTarget(e.target)
         )
           return;
-                setRay(e.clientX, e.clientY);
+        setRay(e.clientX, e.clientY);
         const hit = ray.intersectObject(simulation.collider, false)[0];
         if (!hit?.uv) return;
         let grip = null;

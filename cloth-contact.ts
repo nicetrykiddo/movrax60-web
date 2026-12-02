@@ -56,12 +56,13 @@ function segmentDistance(
   const ur = u.dot(r),
     vr = v.dot(r);
   const denominator = uu * vv - uv * uv;
-  const clamp = (value: number) => Math.max(0, Math.min(1, value));
-  let s = denominator > 1e-12 ? clamp((uv * vr - ur * vv) / denominator) : 0;
+  let s = denominator > 1e-12
+    ? Math.max(0, Math.min(1, (uv * vr - ur * vv) / denominator))
+    : 0;
   let t = vv > 1e-12 ? (uv * s + vr) / vv : 0;
   if (t < 0 || t > 1 || vv <= 1e-12) {
-    t = clamp(t);
-    s = uu > 1e-12 ? clamp((uv * t - ur) / uu) : 0;
+    t = Math.max(0, Math.min(1, t));
+    s = uu > 1e-12 ? Math.max(0, Math.min(1, (uv * t - ur) / uu)) : 0;
   }
   outA.copy(a).addScaledVector(u, s);
   outB.copy(c).addScaledVector(v, t);
@@ -88,13 +89,20 @@ export class ClothContact {
   private readonly slip = new Vector3();
   private readonly bary = new Vector3();
   private readonly move = Array.from({ length: 5 }, () => new Vector3());
+  private readonly points = [this.a, this.b, this.tri.a, this.tri.b, this.tri.c];
+  private readonly indices = new Int32Array(5);
+  private readonly weights = new Float64Array(5);
+  private readonly sweepMin: Float32Array;
+  private readonly sweepMax: Float32Array;
   private earliest = 1;
 
   constructor(columns: number, indices: ArrayLike<number>) {
     const faces: BoundedFace[] = [];
     const edges = new Map<string, Edge>();
+    let lastVertex = 0;
     for (let i = 0; i < indices.length; i += 3) {
       const face: Face = [indices[i], indices[i + 1], indices[i + 2]];
+      lastVertex = Math.max(lastVertex, ...face);
       faces.push({ indices: face, box: new Box3() });
       for (let j = 0; j < 3; j++) {
         const a = face[j],
@@ -104,23 +112,32 @@ export class ClothContact {
     }
     this.edges = [...edges.values()];
     this.bounds = tree(faces, columns);
+    this.sweepMin = new Float32Array((lastVertex + 1) * 3);
+    this.sweepMax = new Float32Array(this.sweepMin.length);
   }
 
-  private refit(node: Bounds, before: Float32Array, after: Float32Array) {
+  private refit(node: Bounds) {
     node.box.makeEmpty();
     if (node.faces) {
+      const min = this.sweepMin, max = this.sweepMax;
       for (const face of node.faces) {
-        face.box.makeEmpty();
-        for (const index of face.indices) {
-          face.box.expandByPoint(this.scratch.fromArray(before, index * 3));
-          face.box.expandByPoint(this.scratch.fromArray(after, index * 3));
-        }
+        const a = face.indices[0] * 3, b = face.indices[1] * 3, c = face.indices[2] * 3;
+        face.box.min.set(
+          Math.min(min[a], min[b], min[c]),
+          Math.min(min[a + 1], min[b + 1], min[c + 1]),
+          Math.min(min[a + 2], min[b + 2], min[c + 2]),
+        );
+        face.box.max.set(
+          Math.max(max[a], max[b], max[c]),
+          Math.max(max[a + 1], max[b + 1], max[c + 1]),
+          Math.max(max[a + 2], max[b + 2], max[c + 2]),
+        );
         node.box.union(face.box);
       }
       return;
     }
     for (const child of node.children) {
-      this.refit(child, before, after);
+      this.refit(child);
       node.box.union(child.box);
     }
   }
@@ -184,8 +201,12 @@ export class ClothContact {
     apply: boolean,
   ) {
     if (face.includes(edge[0]) || face.includes(edge[1])) return;
-    const indices = [edge[0], edge[1], ...face];
-    const points = [this.a, this.b, this.tri.a, this.tri.b, this.tri.c];
+    const { indices, points, weights } = this;
+    indices[0] = edge[0];
+    indices[1] = edge[1];
+    indices[2] = face[0];
+    indices[3] = face[1];
+    indices[4] = face[2];
     for (let i = 0; i < 5; i++) {
       points[i].fromArray(before, indices[i] * 3);
       this.move[i].fromArray(after, indices[i] * 3).sub(points[i]);
@@ -233,13 +254,11 @@ export class ClothContact {
       ),
     );
     if (!this.tri.getBarycoord(this.closestFace, this.bary)) return;
-    const weights = [
-      1 - along,
-      along,
-      -this.bary.x,
-      -this.bary.y,
-      -this.bary.z,
-    ];
+    weights[0] = 1 - along;
+    weights[1] = along;
+    weights[2] = -this.bary.x;
+    weights[3] = -this.bary.y;
+    weights[4] = -this.bary.z;
     let projected = 0,
       mobility = 0;
     for (let i = 0; i < 5; i++) {
@@ -313,7 +332,12 @@ export class ClothContact {
     // the corrected sweep because solving one contact can move a nearby fold.
     for (let pass = 0; pass < 3; pass++) {
       this.earliest = 1;
-      this.refit(this.bounds, before, after);
+      // Neighboring triangles share vertices. Bound each swept vertex once per pass.
+      for (let i = 0; i < this.sweepMin.length; i++) {
+        this.sweepMin[i] = Math.min(before[i], after[i]);
+        this.sweepMax[i] = Math.max(before[i], after[i]);
+      }
+      this.refit(this.bounds);
       for (const edge of this.edges)
         this.sweepEdge(edge, before, after, mass, pass < 2);
       if (this.earliest === 1) return;
