@@ -60,7 +60,16 @@ export function makeCinemaOptics() {
           key += band(lane - .03, .053) * .16;
           float fill = band(p.x - .60 + .22 * sin(p.y * 4. - phase * .22), .022) * .38;
           vec3 color = mix(vec3(.12,.22,.34),vec3(.21,.37,.55), clamp(fill,0.,1.));
-          gl_FragColor = vec4(color, (key + fill) * exposure);
+          // The water below the flag catches scattered red between the dark ripples.
+          float height = mix(.22, .13, smoothstep(.72, 1.42, aspect));
+          float bank = p.x - (pointer.x - .5) * .045;
+          bank += .021 * sin(plate.y * 64. - phase * .7) + wave * .012;
+          float ribbon = band(bank, .020) * band(plate.y - height, .006);
+          float ripples = pow(.5 + .5 * sin(plate.y * 237. + sin(p.x * 29.) * 1.4 + phase * 1.1), 3.);
+          float reflection = ribbon * ripples * .18 * (1. - scroll);
+          float light = (key + fill) * exposure;
+          color = mix(color, vec3(.55,.16,.18), reflection / max(.001, reflection + light));
+          gl_FragColor = vec4(color, light + reflection);
           return;
         }
 

@@ -40,22 +40,23 @@ function shadeSilk(
   woven: boolean,
   cloth: ClothSimulation,
   weave: THREE.DataTexture,
+  handLight: THREE.Vector4,
 ) {
   material.side = THREE.DoubleSide;
   const brocade = material.name === 'Copper brocade';
-  if (material.name === 'Oxblood silk') material.color.setHex(0xba1820);
-  if (brocade) material.color.setHex(0xffe7c2);
+  if (material.name === 'Oxblood silk') material.color.setHex(0xb21a24);
+  if (brocade) material.color.setHex(0xf4e5d1);
   if (material.name === 'Mulberry reverse') material.color.setHex(0x9b1b22);
   const physical = material instanceof THREE.MeshPhysicalMaterial;
   const useWeave = physical && woven;
   if (physical) {
-    const clothRoughness = brocade ? 0.51 : 0.61;
+    const clothRoughness = brocade ? 0.53 : 0.64;
     material.roughness = woven ? clothRoughness : 0.68;
     material.sheen = woven ? 0.78 : 0.51;
     material.sheenRoughness = woven ? 0.57 : 0.66;
     material.sheenColor
       .copy(material.color)
-      .lerp(new THREE.Color(0.57, 0.37, 0.28), 0.28);
+      .lerp(new THREE.Color(0.47, 0.44, 0.49), 0.22);
     if (useWeave) {
       material.anisotropy = brocade ? 0.49 : 0.37;
       material.anisotropyRotation = Math.PI / 2;
@@ -77,7 +78,7 @@ function shadeSilk(
     shader.uniforms.fringeRotation = { value: cloth.fringe };
     shader.vertexShader =
       clothShader +
-      'varying vec2 loomUV;\n' +
+      'varying vec2 loomUV; varying vec2 fabricUV;\n' +
       shader.vertexShader
         .replace(
           '#include <beginnormal_vertex>',
@@ -90,12 +91,14 @@ function shadeSilk(
           '#include <begin_vertex>',
           `#include <begin_vertex>
         loomUV = uv;
+        fabricUV = _cloth.xy;
         transformed = clothRest + sampleCloth(clothDelta, false).xyz + rotateWithCloth(clothOffset, rotation);`,
         );
     if (!useWeave) return;
     shader.uniforms.silkWeave = { value: weave };
+    shader.uniforms.handLight = { value: handLight };
     shader.fragmentShader =
-      'uniform sampler2D silkWeave; varying vec2 loomUV;\n' +
+      'uniform sampler2D silkWeave; uniform vec4 handLight; varying vec2 loomUV; varying vec2 fabricUV;\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -121,7 +124,15 @@ function shadeSilk(
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-        roughnessFactor += (0.52 - silkSample.b) * 0.24;`,
+        vec2 offset = (fabricUV - handLight.xy) * vec2(1.06, 1.);
+        float lightFalloff = exp(-dot(offset, offset) * mix(38., 83., handLight.w));
+        roughnessFactor += (0.52 - silkSample.b) * 0.24 - lightFalloff * handLight.z * .19;`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+        float yarnLight = lightFalloff * handLight.z * (.43 + .57 * silkSample.b);
+        totalEmissiveRadiance += vec3(.10, .14, .20) * yarnLight;`,
         )
         .replace(
           '#include <lights_physical_fragment>',
@@ -167,12 +178,12 @@ export function mountTextile() {
     camera = new THREE.PerspectiveCamera(35, 1, 0.1, 65);
   const optics = makeCinemaOptics();
   const dissolve = makeCrestDissolve(renderer);
-  const key = new THREE.DirectionalLight(0xfff6ed, 2.7);
+  const key = new THREE.DirectionalLight(0xfff7f1, 2.43);
   key.position.set(-4.4, 5.1, 3.35);
   key.target.position.set(1.8, 1.6, 0);
-  const rim = new THREE.DirectionalLight(0xb9d2ec, 2.05);
+  const rim = new THREE.DirectionalLight(0xabc9ec, 2.17);
   rim.position.set(4, 3, -4);
-  const bounce = new THREE.HemisphereLight(0xd1ddef, 0x29222a, 1.05);
+  const bounce = new THREE.HemisphereLight(0xd3deed, 0x252634, .93);
   scene.add(key, key.target, rim, bounce, makeHoist());
 
   const simulation = new ClothSimulation();
@@ -199,6 +210,8 @@ export function mountTextile() {
   const target = new THREE.Vector3(),
     angles = new THREE.Vector3(),
     glint = new THREE.Vector3();
+  const handLight = new THREE.Vector4(.56, .5, 0, 0);
+  const handTarget = new THREE.Vector2(.56, .5);
   const impact = new THREE.Vector2(.52, .40);
   const pose: number[] = [];
   const stitchMaterials = new Map<number, THREE.MeshStandardMaterial>();
@@ -230,6 +243,7 @@ export function mountTextile() {
     wizard: boolean;
   } | null = null;
   let inView = viewport.getBoundingClientRect().bottom > 0;
+  let hoveringSilk = false;
   let modelLoaded = false;
   let openingRendered = false;
   let crestVisible = false;
@@ -251,6 +265,7 @@ export function mountTextile() {
     reading = readingIndex(next);
     if (film?.dataset.crest && next > .17) crest?.close();
     if (reading !== 0 || next > .24) {
+      hoveringSilk = false;
       film?.removeAttribute('data-crest-hover');
       film?.removeAttribute('data-cloth-hover');
     }
@@ -280,9 +295,9 @@ export function mountTextile() {
     const charge = Math.sin(progress * Math.PI) ** 2;
     const cameraTime = quiet ? stops[reading].at : progress;
     const outro = smooth(.48, 1, cameraTime);
-    key.intensity = lerp(2.7, 2.18, outro);
-    bounce.intensity = lerp(1.05, .88, outro);
-    rim.intensity = lerp(2.05, 2.55, outro);
+    key.intensity = lerp(2.43, 2.12, outro);
+    bounce.intensity = lerp(.93, .86, outro);
+    rim.intensity = lerp(2.17, 2.50, outro);
     if (!quiet) {
       simulation.advance(dt, charge * 1.15);
       lightTime += dt;
@@ -343,6 +358,14 @@ export function mountTextile() {
     renderer.autoClear = false;
     renderer.clear();
     const showingCrest = film.dataset.crest === 'open';
+    const holding = !!drag?.grip;
+    const lightStrength = reading !== 0 || showingCrest ? 0 : holding ? .88 : hoveringSilk ? .40 : 0;
+    const { damp } = THREE.MathUtils;
+    const follow = handLight.z < .025 || holding ? 1 : 1 - Math.exp(-dt * 34);
+    handLight.x = lerp(handLight.x, handTarget.x, follow);
+    handLight.y = lerp(handLight.y, handTarget.y, follow);
+    handLight.z = quiet ? 0 : damp(handLight.z, lightStrength, lightStrength > handLight.z ? 27 : 14, dt);
+    handLight.w = quiet ? 0 : damp(handLight.w, Number(holding), 22, dt);
     if (showingCrest !== crestVisible && !quiet) optics.strike(impact.x, impact.y);
     crestVisible = showingCrest;
     crestMix = quiet ? Number(showingCrest) : clamp(crestMix + (showingCrest ? 1.15 : -1.8) * dt, 0, 1);
@@ -393,6 +416,8 @@ export function mountTextile() {
     crestVisible = false;
     crest = film ? mountCrestInspection(film, renderer, requestDraw, releaseResources) : undefined;
     drag = null;
+    hoveringSilk = false;
+    handLight.z = handLight.w = 0;
     pointer = 0;
     simulation.reset();
     function atOpening() {
@@ -422,6 +447,8 @@ export function mountTextile() {
         setRay(e.clientX, e.clientY);
         const hit = ray.intersectObject(simulation.collider, false)[0];
         if (!hit?.uv) return;
+        handTarget.copy(hit.uv);
+        film.toggleAttribute('data-cloth-pressed', !reduce.matches);
         let grip = null;
         if (hit?.uv && !reduce.matches) {
           const origin = simulation.grab(hit.uv.x, hit.uv.y);
@@ -455,6 +482,8 @@ export function mountTextile() {
         if (ready && film && !drag && e.pointerType === 'mouse' && atOpening() && film.dataset.crest !== 'open') {
           setRay(e.clientX, e.clientY);
           const hit = isSceneTarget(e.target) && ray.intersectObject(simulation.collider, false)[0];
+          hoveringSilk = !!(hit && hit.uv);
+          if (hit && hit.uv) handTarget.copy(hit.uv);
           film.toggleAttribute('data-cloth-hover', !!hit);
           film.toggleAttribute('data-crest-hover', !!hit && isWizard(hit.uv));
           requestDraw();
@@ -491,6 +520,7 @@ export function mountTextile() {
     function cancelGrab() {
       simulation.release();
       drag = null;
+      film?.removeAttribute('data-cloth-pressed');
       requestDraw();
     }
     function release(e: PointerEvent) {
@@ -509,6 +539,7 @@ export function mountTextile() {
     window.addEventListener('pointercancel', release, options);
     window.addEventListener('blur', cancelGrab, options);
     document.documentElement.addEventListener('pointerleave', () => {
+      hoveringSilk = false;
       film?.removeAttribute('data-crest-hover');
       film?.removeAttribute('data-cloth-hover');
       requestDraw();
@@ -558,7 +589,7 @@ export function mountTextile() {
           obj.material = wovenVariants.get(source)!;
         }
         if (!configured.has(obj.material)) {
-          shadeSilk(obj.material, woven, simulation, weave);
+          shadeSilk(obj.material, woven, simulation, weave, handLight);
           if (woven && obj.material.name === 'Copper brocade') {
             brocade = obj.material;
             obj.material.emissive.setHex(0xffaf77);
@@ -608,6 +639,7 @@ export function mountTextile() {
     () => {
       if (reduce.matches) {
         drag = null;
+        film?.removeAttribute('data-cloth-pressed');
         simulation.reset();
       }
       requestDraw();

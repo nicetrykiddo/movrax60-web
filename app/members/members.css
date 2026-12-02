@@ -55,15 +55,30 @@ body:has(.roster) .bar {
   transition: transform 200ms var(--ease);
 }
 .slide-window {
+  position: relative;
+  isolation: isolate;
   overflow: clip;
   background: #1b1d23;
   aspect-ratio: 1.12;
+  transition: scale 210ms var(--ease);
 }
+.slide-window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 85% 77% at var(--light-x, 50%) var(--light-y, 50%), #d4dcf04a, transparent 73%);
+  mix-blend-mode: screen;
+  transition: opacity 185ms var(--ease);
+}
+.member-slide:active .slide-window { scale: .977; transition-duration: 85ms; }
+.member-slide:is(:focus-visible, :active) .slide-window::after { opacity: .64; }
 .member-slide[aria-current] .slide-label { color: var(--copper); }
 @media (hover: hover) {
   .member-slide:hover { transform: translateY(-3px); }
 }
-.member-slide:active { transform: translateY(1px); }
+
 .slide-image, .profile-image {
   width: 100%;
   height: auto;
@@ -71,9 +86,12 @@ body:has(.roster) .bar {
   aspect-ratio: 4 / 3;
   object-fit: cover;
 }
-.slide-image { height: 100%; transition: scale 320ms var(--ease), filter 260ms ease; }
-@media (hover: hover) {
-  .member-slide:hover .slide-image { scale: 1.04; filter: brightness(1.11); }
+.slide-image { height: 100%; transition: transform 190ms var(--ease); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .member-slide:hover .slide-image {
+    transform: translate(calc((50% - var(--light-x, 50%)) * .19), calc((50% - var(--light-y, 50%)) * .15)) scale(1.20);
+  }
+  .member-slide:hover .slide-window::after { opacity: 1; }
 }
 .slide-label {
   min-width: 0;

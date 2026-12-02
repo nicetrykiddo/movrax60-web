@@ -10,6 +10,7 @@ export function ProfileInteractions() {
     const profiles = [...roster.querySelectorAll<HTMLElement>('.profile')];
     const narrow = matchMedia('(max-width: 899px)');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const canFollow = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
     const owner = new AbortController();
     const { signal } = owner;
 
@@ -94,6 +95,21 @@ export function ProfileInteractions() {
     tiles.forEach((tile, i) => {
       tile.setAttribute('aria-controls', profiles[i].id);
       tile.setAttribute('aria-expanded', 'false');
+      const artwork = tile.querySelector<HTMLElement>('.slide-window')!;
+      const resetLight = () => {
+        artwork.style.removeProperty('--light-x');
+        artwork.style.removeProperty('--light-y');
+      };
+      tile.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse' || !canFollow.matches || transition) return;
+        const rect = tile.getBoundingClientRect();
+        const x = Math.max(0, Math.min(100, (event.clientX - rect.left) / rect.width * 100));
+        const y = Math.max(0, Math.min(100, (event.clientY - rect.top) / rect.height * 100));
+        artwork.style.setProperty('--light-x', `${x.toFixed(1)}%`);
+        artwork.style.setProperty('--light-y', `${y.toFixed(1)}%`);
+      }, { signal, passive: true });
+      tile.addEventListener('pointerleave', resetLight, { signal });
+      canFollow.addEventListener('change', resetLight, { signal });
       tile.addEventListener('keydown', (event) => {
         const columns = narrow.matches ? 2 : 4;
         const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];

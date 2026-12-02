@@ -231,8 +231,19 @@ test('the animated particle reveal renders without a WebGL error', async ({ page
   page.on('console', message => {
     if (message.type() === 'error' && /shader|WebGLProgram/i.test(message.text())) shaderErrors.push(message.text());
   });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
+  const film = page.locator('.film');
+  await page.mouse.move(720, 540);
+  await expect(film).toHaveAttribute('data-cloth-hover', '');
+  await page.mouse.down();
+  await expect(film).toHaveAttribute('data-cloth-pressed', '');
+  await page.mouse.move(787, 531, { steps: 6 });
+  await page.mouse.up();
+  await expect(film).not.toHaveAttribute('data-cloth-pressed');
+  await page.mouse.move(40, 110);
+  await expect(film).not.toHaveAttribute('data-cloth-hover');
   const toggle = page.getByRole('button', { name: 'Reveal the crest' });
   await toggle.press('Enter');
   const turner = page.getByRole('group', { name: 'Rotate the mascot' });
@@ -514,6 +525,11 @@ test('scrolling the desktop light table keeps the open member selected', async (
   await expect(page.getByRole('heading', { name: 'Members' })).toBeInViewport();
   await expect(active).toHaveId(last.id);
   await expect(page.getByRole('navigation', { name: 'Choose a member' }).getByRole('link')).toHaveCount(roster.length);
+  const slide = page.locator('.slide-window').first();
+  await slide.hover({ position: { x: 45, y: 38 } });
+  await expect(slide).toHaveAttribute('style', /--light-x: [\d.]+%; --light-y: [\d.]+%/);
+  await page.mouse.move(0, 0);
+  await expect(slide).not.toHaveAttribute('style', /--light-/);
 });
 
 test('the extended landing page leads to real content and ends at Contact', async ({ page }) => {
