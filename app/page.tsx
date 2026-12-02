@@ -51,12 +51,12 @@ export default function HomePage() {
       <div className="film">
         <div className="film-viewport">
           <div className="studio-backdrop" aria-hidden="true" />
-          <div className="velvet-stage" aria-hidden="true">
+          <div className="ravine-stage" aria-hidden="true">
             <picture>
-              <source media="(max-width: 729px) and (orientation: portrait)" srcSet="/scenes/velvet-portrait.webp" />
-              <img src="/scenes/velvet-entry.webp" alt="" width={2160} height={1200} fetchPriority="high" />
+              <source media="(max-width: 729px) and (orientation: portrait)" srcSet="/scenes/ravine-portrait.webp" />
+              <img src="/scenes/ravine-entry.webp" alt="" width={2240} height={1260} fetchPriority="high" />
             </picture>
-            <img className="velvet-outro" src="/scenes/velvet-outro.webp" alt="" width={2160} height={1200} decoding="async" />
+            <img className="ravine-exit" src="/scenes/ravine-featured.webp" alt="" width={1880} height={1058} decoding="async" />
           </div>
           <div className="stage-fallback" aria-hidden="true" />
           <div className="studio-dust" aria-hidden="true" />
@@ -113,7 +113,6 @@ export default function HomePage() {
           <img src="/scenes/salt-hd.webp" width={1920} height={1080} alt="" loading="lazy" decoding="async" />
         </picture>
         <div className="home-note-copy" data-home-reveal>
-          <p className="eyebrow">Field Notes</p>
           <h2 id="home-notes-title">{event.edition}</h2>
           <Link className="scene-link" href="/field-notes/">Read the recap <ArrowUpRight aria-hidden="true" /></Link>
         </div>
@@ -130,8 +129,8 @@ export default function HomePage() {
           </div>
         </div>
         <picture className="contact-crest" aria-hidden="true">
-          <source media="(max-width: 729px)" srcSet="/scenes/crest-afterglow-portrait.webp" />
-          <img src="/scenes/crest-afterglow.webp" width={1580} height={890} alt="" loading="lazy" decoding="async" />
+          <source media="(max-width: 729px)" srcSet="/scenes/ravine-crest-portrait.webp" />
+          <img src="/scenes/ravine-crest.webp" width={1840} height={1035} alt="" loading="lazy" decoding="async" />
         </picture>
         <a className="return-top" href="#top" aria-label="Return to the flag"><ArrowUp aria-hidden="true" /></a>
       </footer>

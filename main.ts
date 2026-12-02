@@ -13,7 +13,7 @@ export function attachInterface() {
   const panels = [...film.querySelectorAll<HTMLElement>('.film-stop')];
   const chapters = makeChapterMotion(panels);
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const plates = film.querySelectorAll('.velvet-stage img');
+  const plates = film.querySelectorAll('.ravine-stage img');
   const dust = film.querySelector('.studio-dust');
   let track: gsap.core.Timeline | undefined;
   let lenis: Lenis | undefined;

@@ -2,7 +2,7 @@ body:has(.home) .bar {
   border-bottom: 0;
   margin-inline: 0;
   padding-inline: var(--edge);
-  background: linear-gradient(#0b090bd4, transparent);
+  background: linear-gradient(rgb(8 10 13 / .88), transparent);
 }
 body:has(.home) .bar .brand { min-width: 44px; min-height: 44px; }
 body:has(.home) .bar .brand span {
@@ -13,8 +13,8 @@ body:has(.home) .bar .brand span {
   clip-path: inset(50%);
 }
 body:has(.home) .pill-nav a::after { content: none; }
-body:has(.home) .pill-nav a { color: #ccc5c1; transition: color 190ms var(--ease); }
-body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
+body:has(.home) .pill-nav a { color: var(--ghost); transition: color 190ms var(--ease); }
+body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: var(--cream); }
 
 .film {
   position: relative;
@@ -28,7 +28,7 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: #0b090c;
+  background: var(--deep);
 }
 .film[data-playing] { height: calc(100svh + var(--film-travel)); }
 .film[data-playing] .film-viewport { position: sticky; top: 0; height: 100svh; }
@@ -40,7 +40,7 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
   height: 14svh;
   pointer-events: none;
   opacity: var(--stage-cut, 0);
-  background: linear-gradient(transparent, #100d10);
+  background: linear-gradient(transparent, var(--deep));
 }
 .film-stop { position: relative; min-height: 100svh; }
 .film[data-playing] .film-stop { position: absolute; inset: 0; min-height: 0; pointer-events: none; }
@@ -48,16 +48,16 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
 .film[data-playing] .film-stop:is([data-active], [data-outgoing]) .readout { visibility: visible; }
 .film[data-playing] .film-stop[data-active]:not(#identity) .readout { pointer-events: auto; }
 
-.studio-backdrop, .stage-fallback, .studio-dust, .loom, .velvet-stage {
+.studio-backdrop, .stage-fallback, .studio-dust, .loom, .ravine-stage {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 .studio-backdrop {
   z-index: -4;
-  background: radial-gradient(ellipse 63% 88% at 52% 23%, #31201c, #131013 68%, #0b090c);
+  background: radial-gradient(ellipse 63% 88% at 53% 43%, #1b222b, #10151c 70%, var(--deep));
 }
-.velvet-stage {
+.ravine-stage {
   z-index: -3;
   overflow: hidden;
 }
@@ -85,11 +85,11 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, #100b10f5, #100b10b0 31%, #100b1020 53%, transparent 67%);
+    background: linear-gradient(90deg, #090c11f6, #0b0f16c6 31%, #0b0f1624 53%, transparent 67%);
     opacity: var(--hem-shade, 0);
   }
 }
-.velvet-stage img {
+.ravine-stage img {
   position: absolute;
   inset: 0;
   display: block;
@@ -99,19 +99,19 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
   translate: calc(var(--look-x, 0) * -20px) calc(var(--look-y, 0) * -13px);
   transition: translate 940ms var(--ease);
 }
-.velvet-stage .velvet-outro { opacity: var(--stage-cut, 0); object-position: 68% 50%; }
+.ravine-stage .ravine-exit { opacity: var(--stage-cut, 0); object-position: 68% 50%; }
 .film[data-playing] .studio-dust {
   translate: calc(var(--look-x, 0) * 26px) calc(var(--look-y, 0) * 16px);
   transition: translate 560ms var(--ease), opacity 500ms ease;
 }
-.velvet-stage::after {
+.ravine-stage::after {
   position: absolute;
   inset: 0;
   content: '';
   background:
-    linear-gradient(180deg, #09090cf0, #09090c91 13%, transparent 48%),
-    linear-gradient(90deg, rgb(10 7 9 / calc(var(--stage-cut, 0) * .94)), transparent 70%),
-    linear-gradient(0deg, #0a080bd9, transparent 31%);
+    linear-gradient(180deg, #07090deb, #08101991 17%, #0b101723 43%, transparent 62%),
+    linear-gradient(90deg, rgb(9 12 17 / calc(var(--stage-cut, 0) * .96)), transparent 72%),
+    linear-gradient(0deg, #070a10b8, transparent 24%);
 }
 .stage-fallback {
   --flag-width: min(184vw, 158svh);
@@ -150,7 +150,7 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
   place-items: center;
   width: 48px;
   height: 48px;
-  color: #fff3e9;
+  color: var(--cream);
   transition: transform 240ms var(--ease), color 240ms var(--ease);
 }
 .opening-next:hover { transform: translateY(4px); color: var(--copper); }
@@ -159,7 +159,7 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
 
 .home #identity h1 {
   translate: 0 calc(var(--opening-travel, 0) * -3svh);
-  color: #f0eeeb;
+  color: var(--cream);
   font: 660 clamp(64px, min(12.6vw, 18svh), 218px)/.9 'Syne', 'DM Sans', sans-serif;
   letter-spacing: -.084em;
   margin: 0;
@@ -172,7 +172,7 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
   padding: .04em .08em .12em .025em;
   text-shadow: 0 10px 34px #090609a8;
 }
-.opening-wordmark span { color: #ccc6c3; }
+.opening-wordmark span { color: #d9dce0; }
 .film-stop:is([data-active], [data-outgoing]) .opening-wordmark {
   animation: title-idle 8s ease-in-out infinite alternate;
   rotate: calc(var(--look-x, 0) * .46deg);
@@ -190,7 +190,7 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
 }
 .film:not([data-playing]) #featured {
   min-height: 78svh;
-  background: linear-gradient(90deg, #0d090df2, #0d090d79), url('/scenes/velvet-outro.webp') center / cover;
+  background: linear-gradient(90deg, #080c13f2, #080c1379), url('/scenes/ravine-featured.webp') center / cover;
 }
 #featured .readout {
   position: relative;
@@ -201,15 +201,15 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
   font: 620 clamp(56px, min(8vw, 15svh), 143px)/.84 var(--display-font);
   letter-spacing: -.079em;
   text-wrap: balance;
-  color: #f4eeea;
+  color: var(--cream);
   margin: 0 0 .28em;
 }
 .feature-result {
   margin: 0 0 14px;
   font-size: clamp(14px, 1.28vw, 20px);
-  color: #dac9bf;
+  color: var(--ghost);
 }
-.feature-result strong { color: #ffdbc6; font-weight: 700; font-variant-numeric: tabular-nums; }
+.feature-result strong { color: #f2bc99; font-weight: 700; font-variant-numeric: tabular-nums; }
 .feature-result span { padding-inline: .42em; }
 .grab { display: none; }
 .has-silk .film[data-playing] .grab {
@@ -235,14 +235,14 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
   z-index: 11;
   display: grid;
   place-items: center;
-  background: #080708;
+  background: var(--deep);
   overflow: hidden;
   pointer-events: none;
 }
 .shutter-lockup {
   display: flex;
   align-items: center;
-  color: #ede5df;
+  color: var(--cream);
 }
 .shutter-lockup .brand-mark { width: clamp(36px, 5.6vw, 78px); height: auto; aspect-ratio: 1; }
 .shutter-light {
@@ -331,9 +331,10 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
 .has-silk .film[data-playing][data-crest='open'] .grab { display: none; }
 
 @media (max-width: 729px) and (orientation: portrait) {
-  .film { --flag-center: 51svh; --title-top: max(86px, 15svh); }
+  .film { --flag-center: 48svh; --title-top: max(86px, 16svh); }
+  .stage-fallback { --flag-width: min(168vw, 158svh); }
   .home #identity h1 { font-size: min(16vw, 15svh); }
-  .velvet-stage .velvet-outro { object-position: 69% center; }
+  .ravine-stage .ravine-exit { object-position: 63% center; }
   #featured { align-items: end; padding-bottom: clamp(54px, 12svh, 108px); }
   #featured .readout { width: 100%; max-width: 520px; }
   #featured h2 { font-size: clamp(47px, 14vw, 86px); text-wrap: initial; }
@@ -344,8 +345,12 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: #fff7f0; }
     z-index: 3;
     pointer-events: none;
     opacity: var(--hem-shade, 0);
-    background: linear-gradient(transparent, #100b109c 32%, #100b10e8 72%);
+    background: linear-gradient(transparent, #080b129c 32%, #080b12e8 72%);
   }
+}
+@media (min-width: 730px) and (orientation: portrait) {
+  .film { --flag-center: 58svh; }
+  .stage-fallback { --flag-width: min(169vw, 148svh); }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .film { --flag-center: 65svh; --title-top: max(45px, 9svh); }

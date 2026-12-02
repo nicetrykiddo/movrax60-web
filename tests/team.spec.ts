@@ -226,6 +226,23 @@ test('clicking the stitched wizard reveals the crest while dragging or tapping t
   await expect(film).not.toHaveAttribute('data-crest');
 });
 
+test('the animated particle reveal renders without a WebGL error', async ({ page }) => {
+  const shaderErrors: string[] = [];
+  page.on('console', message => {
+    if (message.type() === 'error' && /shader|WebGLProgram/i.test(message.text())) shaderErrors.push(message.text());
+  });
+  await page.goto('/');
+  await expect(ready(page)).toBeVisible({ timeout: 20000 });
+  const toggle = page.getByRole('button', { name: 'Reveal the crest' });
+  await toggle.press('Enter');
+  const turner = page.getByRole('group', { name: 'Rotate the mascot' });
+  await expect(turner).toBeVisible();
+  await page.evaluate(() => new Promise<void>(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }));
+  expect(shaderErrors).toEqual([]);
+});
+
 test('a tap on the wizard works without mouse hover', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   try {

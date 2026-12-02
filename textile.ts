@@ -167,12 +167,12 @@ export function mountTextile() {
     camera = new THREE.PerspectiveCamera(35, 1, 0.1, 65);
   const optics = makeCinemaOptics();
   const dissolve = makeCrestDissolve(renderer);
-  const key = new THREE.DirectionalLight(0xfffaf4, 2.8);
+  const key = new THREE.DirectionalLight(0xfff6ed, 2.7);
   key.position.set(-4.4, 5.1, 3.35);
   key.target.position.set(1.8, 1.6, 0);
-  const rim = new THREE.DirectionalLight(0xffffff, 2.4);
+  const rim = new THREE.DirectionalLight(0xb9d2ec, 2.05);
   rim.position.set(4, 3, -4);
-  const bounce = new THREE.HemisphereLight(0xeeeeee, 0x252525, 1.05);
+  const bounce = new THREE.HemisphereLight(0xd1ddef, 0x29222a, 1.05);
   scene.add(key, key.target, rim, bounce, makeHoist());
 
   const simulation = new ClothSimulation();
@@ -280,9 +280,9 @@ export function mountTextile() {
     const charge = Math.sin(progress * Math.PI) ** 2;
     const cameraTime = quiet ? stops[reading].at : progress;
     const outro = smooth(.48, 1, cameraTime);
-    key.intensity = lerp(2.8, 2.18, outro);
+    key.intensity = lerp(2.7, 2.18, outro);
     bounce.intensity = lerp(1.05, .88, outro);
-    rim.intensity = lerp(2.4, 2.73, outro);
+    rim.intensity = lerp(2.05, 2.55, outro);
     if (!quiet) {
       simulation.advance(dt, charge * 1.15);
       lightTime += dt;
@@ -295,15 +295,19 @@ export function mountTextile() {
     const portrait = width < 730 && height > width * 0.86;
     if (portrait) {
       const ending = smooth(.4, 1, cameraTime);
-      dist = Math.max(dist, lerp(7.36, 8.1, ending) / camera.aspect);
+      dist = Math.max(dist, lerp(8.02, 8.1, ending) / camera.aspect);
       fx = lerp(.535, .507, ending);
-      fy = lerp(.49, .36, ending);
+      fy = lerp(.465, .36, ending);
     } else {
       dist = Math.max(dist, 7.4 / camera.aspect);
       if (height <= 540) {
         dist = Math.max(dist, lerp(9.9, 8.65, cameraTime));
         fy = lerp(.655, fy, cameraTime);
       } else if (camera.aspect < 1.45) {
+        if (camera.aspect < 1) {
+          dist = Math.max(dist, 7.94 / camera.aspect);
+          fy = lerp(.56, fy, cameraTime);
+        }
         fx = lerp(fx, .62, smooth(.6, 1, cameraTime));
       }
     }
@@ -341,14 +345,14 @@ export function mountTextile() {
     const showingCrest = film.dataset.crest === 'open';
     if (showingCrest !== crestVisible && !quiet) optics.strike(impact.x, impact.y);
     crestVisible = showingCrest;
-    crestMix = quiet ? Number(showingCrest) : clamp(crestMix + (showingCrest ? 1 : -1) * dt * 2.30, 0, 1);
+    crestMix = quiet ? Number(showingCrest) : clamp(crestMix + (showingCrest ? 1.15 : -1.8) * dt, 0, 1);
     const sweep = quiet ? 0 : progress;
     const aspect = width / height;
     const exposure = 1 + charge * .65;
     if (dissolve && crest && crestMix > 0 && crestMix < 1) {
       optics.draw(renderer, lightTime, aspect, exposure, false, sweep);
       dissolve.draw(
-        THREE.MathUtils.smootherstep(crestMix, 0, 1),
+        crestMix,
         impact,
         () => renderer.render(scene, camera),
         () => { crest?.draw(width, height, now, dt, quiet, true); },

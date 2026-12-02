@@ -29,7 +29,8 @@ export function mountCrestInspection(
   const edge = new THREE.DirectionalLight(0xff795d, 2.1);
   key.position.set(-3, 4, 5);
   edge.position.set(3, .4, -3);
-  scene.add(key, edge, pivot);
+  const bounce = new THREE.HemisphereLight(0xd1e2f5, 0x352b26, .65);
+  scene.add(key, edge, bounce, pivot);
 
   let model: THREE.Object3D | undefined;
   let reflections: THREE.WebGLRenderTarget | undefined;
@@ -75,7 +76,7 @@ export function mountCrestInspection(
     invalidate();
   };
 
-  const toggleCrest = () => {
+  const toggleCrest = async () => {
     if (requested) {
       close();
       return;
@@ -89,8 +90,13 @@ export function mountCrestInspection(
     status.textContent = 'Loading the crest…';
     if (loading) return;
     loading = true;
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('/models/crest.glb', ({ scene: object }) => {
-      loading = false;
+    try {
+      const response = await fetch('/models/crest.glb', {
+        signal: AbortSignal.any([owner.signal, AbortSignal.timeout(12_000)]),
+      });
+      if (!response.ok) throw new Error('Crest model unavailable');
+      const bytes = await response.arrayBuffer();
+      const { scene: object } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '/models/');
       if (owner.signal.aborted) {
         disposeModel(object);
         return;
@@ -138,14 +144,15 @@ export function mountCrestInspection(
         }
         invalidate();
       });
-    }, undefined, () => {
-      loading = false;
+    } catch {
       if (!owner.signal.aborted && requested) {
         requested = false;
         delete film.dataset.crest;
         status.textContent = 'The crest couldn’t load.';
       }
-    });
+    } finally {
+      loading = false;
+    }
   };
   toggle.addEventListener('click', toggleCrest, options);
 

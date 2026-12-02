@@ -1,13 +1,13 @@
 @import './fonts.css';
 
 :root {
-  --ink: #151413;
-  --deep: #10100f;
-  --cream: #f6ebdd;
-  --ivory: #f1e6d5;
-  --ghost: #c4b5a3;
-  --copper: #e2a783;
-  --rule: #423934;
+  --ink: #171b21;
+  --deep: #0a0c10;
+  --cream: #f2efeb;
+  --ivory: #e0ded9;
+  --ghost: #c4c5c8;
+  --copper: #e0aa87;
+  --rule: #383b43;
   --paper: #e9e1d4;
   --line: #c6b8a8;
   --brown: #5f5146;
@@ -234,7 +234,7 @@ body:has(.home) .bar { position: fixed; }
 
 .result-room {
   --projection-plate: url('/scenes/projection-hd.webp');
-  background: #171519;
+  background: #101218;
 }
 body:has(.result-room) .bar {
   position: fixed;

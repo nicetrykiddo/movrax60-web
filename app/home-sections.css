@@ -1,6 +1,6 @@
 .home {
-  background: #100d10;
-  --home-ivory: #f3ede8;
+  background: var(--deep);
+  --home-ivory: var(--cream);
 }
 
 .scene-link {
@@ -10,13 +10,13 @@
   align-items: center;
   gap: 13px;
   font-size: 15px;
-  color: #f0d7ca;
+  color: var(--ivory);
   transition: color 220ms var(--ease);
 }
 .scene-link svg, .home-portraits svg {
   width: 17px;
   height: 17px;
-  color: #dba186;
+  color: var(--copper);
   stroke-width: 1.5;
   transition: transform 250ms var(--ease);
 }
@@ -31,8 +31,8 @@
   min-height: 76svh;
   padding: clamp(90px, 12vw, 180px) var(--edge) clamp(90px, 12vw, 170px);
   background:
-    radial-gradient(ellipse 66% 100% at 80% 38%, #281317, transparent 80%),
-    #100d10;
+    radial-gradient(ellipse 66% 100% at 80% 38%, #21161b, transparent 80%),
+    var(--deep);
 }
 .home-scene-heading {
   display: flex;
@@ -62,7 +62,7 @@
 .home-portraits a { display: block; }
 .portrait-window {
   overflow: clip;
-  background: #27181a;
+  background: #181b20;
   aspect-ratio: 1.2;
 }
 .home-portraits li:nth-child(2) .portrait-window { aspect-ratio: 1.1; }
@@ -130,7 +130,7 @@
   display: grid;
   align-items: center;
   overflow: clip;
-  background: #0b090b;
+  background: var(--deep);
 }
 .contact-copy { position: relative; z-index: 1; }
 .contact-crest {
@@ -152,8 +152,8 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(90deg, #0b090bd9, #0b090b4d 62%, transparent),
-              linear-gradient(0deg, #0b090bd6, transparent 53%, #0b090b42);
+  background: linear-gradient(90deg, #090c12f2, #090c124d 61%, transparent),
+              linear-gradient(0deg, #090c12de, transparent 53%, #090c1233);
 }
 .home-contact-links { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: clamp(15px, 3.3vw, 32px); }
 .home-contact .return-top {
@@ -185,9 +185,9 @@
   .contact-crest {
     inset: 10svh 0 auto;
     height: 66svh;
-    opacity: .83;
+    opacity: .94;
     mask-image: linear-gradient(transparent, #000 12% 80%, transparent);
   }
-  .contact-crest img { object-fit: contain; object-position: center; }
-  .home-contact::after { background: linear-gradient(0deg, #0b090bf2, #0b090bd7 23%, #0b090b1a 70%); }
+  .contact-crest img { object-fit: cover; object-position: center 43%; }
+  .home-contact::after { background: linear-gradient(0deg, #090c12f4, #090c12d7 23%, #090c121a 70%); }
 }

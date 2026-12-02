@@ -59,7 +59,7 @@ export function makeCinemaOptics() {
           float key = band(lane, .0038) * smoothstep(-.60, -.09, -p.y) * .32;
           key += band(lane - .03, .053) * .16;
           float fill = band(p.x - .60 + .22 * sin(p.y * 4. - phase * .22), .022) * .38;
-          vec3 color = mix(vec3(.43,.23,.18),vec3(.64,.32,.20), clamp(fill,0.,1.));
+          vec3 color = mix(vec3(.12,.22,.34),vec3(.21,.37,.55), clamp(fill,0.,1.));
           gl_FragColor = vec4(color, (key + fill) * exposure);
           return;
         }
@@ -70,7 +70,7 @@ export function makeCinemaOptics() {
         float glass = band(p.y + .51 - .27 * sin(p.x*4.2 + .5+sway) + wave * .052, .006);
         float rim = band(p.x - .52 - .08*sin(p.y*5.3 + .4 + phase*.23), .003);
         float glint = max(0., wave) * .21 * smoothstep(.0, .08, age);
-        vec3 filmColor = mix(vec3(.35,.13,.10),vec3(.75,.40,.24), clamp(rim,0.,1.));
+        vec3 filmColor = mix(vec3(.15,.23,.34),vec3(.38,.53,.68), clamp(rim,0.,1.));
         float flare = (glass * .20 + rim * .14) * edge + glint;
         if (scroll > .16 && scroll < .79) {
           float sweep = smoothstep(.16, .33, scroll) * (1. - smoothstep(.61, .79, scroll));
@@ -81,7 +81,7 @@ export function makeCinemaOptics() {
             float gridSize = clamp(aspect * 49., 29., 58.);
             float glyph = scanMark(plate * vec2(aspect, 1.) * gridSize);
             float ink = glyph * band(path, .0068) * sweep * .24;
-            filmColor = mix(filmColor, vec3(.84,.56,.39), ink * 3.2);
+            filmColor = mix(filmColor, vec3(.66,.63,.57), ink * 3.2);
             flare += ink;
           }
         }
@@ -126,7 +126,7 @@ export function makeCinemaOptics() {
       varying float strength;
       void main() {
         float falloff = max(0., 1. - length(gl_PointCoord - .5) * 2.);
-        gl_FragColor = vec4(.99,.62,.35, strength * falloff * falloff);
+        gl_FragColor = vec4(.77,.82,.86, strength * falloff * falloff);
       }
     `,
   });
