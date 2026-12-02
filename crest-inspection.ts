@@ -104,13 +104,19 @@ export function mountCrestInspection(
       object.position.copy(bounds.getCenter(new THREE.Vector3())).multiplyScalar(-unit);
       model = object;
       pivot.add(model);
-      const generator = new THREE.PMREMGenerator(renderer);
-      const room = new RoomEnvironment();
-      reflections = generator.fromScene(room, .035);
-      scene.environment = reflections.texture;
-      scene.environmentIntensity = .65;
-      room.dispose();
-      generator.dispose();
+      if (requested) open();
+      // Paint the model with the direct lights before compiling the reflection capture.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (owner.signal.aborted) return;
+        const generator = new THREE.PMREMGenerator(renderer);
+        const room = new RoomEnvironment();
+        reflections = generator.fromScene(room, .035);
+        scene.environment = reflections.texture;
+        scene.environmentIntensity = .65;
+        room.dispose();
+        generator.dispose();
+        invalidate();
+      }));
       new THREE.TextureLoader().load('/scenes/crest-finish.webp', (texture) => {
         if (owner.signal.aborted) {
           texture.dispose();
@@ -132,7 +138,6 @@ export function mountCrestInspection(
         }
         invalidate();
       });
-      if (requested) open();
     }, undefined, () => {
       loading = false;
       if (!owner.signal.aborted && requested) {
