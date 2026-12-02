@@ -6,6 +6,7 @@ import { RouteMotion } from './route-motion';
 import { BrandSymbol } from './brand';
 import { siteOrigin } from './site-metadata';
 import '../style.css';
+import './lettering.css';
 
 export const metadata: Metadata = {
   title: 'movrax60 — International CTF team',

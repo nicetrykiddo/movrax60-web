@@ -133,19 +133,25 @@
   background: var(--deep);
 }
 .contact-copy { position: relative; z-index: 1; }
-.contact-crest {
+.contact-crest, .contact-water {
   position: absolute;
   z-index: -2;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.contact-crest img {
+.contact-crest img, .contact-water img {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
   object-position: 72% 51%;
+}
+.contact-water {
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent 68%, #000 93%);
 }
 .home-contact::after {
   content: '';
@@ -188,6 +194,6 @@
     opacity: .94;
     mask-image: linear-gradient(transparent, #000 12% 80%, transparent);
   }
-  .contact-crest img { object-fit: cover; object-position: center 43%; }
+  .contact-crest img, .contact-water img { object-fit: cover; object-position: center 43%; }
   .home-contact::after { background: linear-gradient(0deg, #090c12f4, #090c12d7 23%, #090c121a 70%); }
 }

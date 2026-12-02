@@ -260,10 +260,18 @@ export function mountTextile() {
   let openingRendered = false;
   let crestVisible = false;
   let crestMix = 0;
+  function cancelGrab() {
+    simulation.release();
+    drag = null;
+    film?.removeAttribute('data-cloth-pressed');
+    requestDraw();
+  }
   function activate() {
     const visible = ready && !!film;
+    if (!visible && drag) cancelGrab();
     if (!visible && film?.dataset.crest) crest?.close();
     surface.toggleAttribute('data-ready', visible);
+    film?.toggleAttribute('data-loom', visible);
     document.body.classList.toggle('has-silk', visible);
   }
   function requestDraw() {
@@ -534,12 +542,6 @@ export function mountTextile() {
       },
       { ...options, passive: false },
     );
-    function cancelGrab() {
-      simulation.release();
-      drag = null;
-      film?.removeAttribute('data-cloth-pressed');
-      requestDraw();
-    }
     function release(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return;
       if (e.type === 'pointerup' && drag.grip && drag.moved && atOpening() && !reduce.matches) {
@@ -659,8 +661,7 @@ export function mountTextile() {
     'change',
     () => {
       if (reduce.matches) {
-        drag = null;
-        film?.removeAttribute('data-cloth-pressed');
+        if (drag) cancelGrab();
         clothRecoil.w = 0;
         simulation.reset();
       }

@@ -106,6 +106,7 @@ body:has(.roster) .bar {
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
+.member-name { display: inline-block; max-width: 100%; }
 .slide-label svg { color: #d3a08d; transition: transform 160ms var(--ease); }
 .member-slide:is(:hover, :focus-visible) svg { transform: translateX(3px); }
 
@@ -157,7 +158,7 @@ body:has(.roster) .bar {
 
 :root:has(.roster[data-transitioning])::view-transition-old(root) { animation: none; opacity: 0; }
 :root:has(.roster[data-transitioning])::view-transition-new(root) { animation: none; }
-::view-transition-group(member-artwork) { animation-duration: 280ms; animation-timing-function: var(--ease); }
+::view-transition-group(member-artwork), ::view-transition-group(member-lettering) { animation-duration: 370ms; animation-timing-function: var(--ease); }
 
 @media (min-width: 900px) {
   .member-slide:nth-child(4n + 2) { margin-top: 30px; }

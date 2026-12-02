@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 
 import { stops } from '../flag-track';
 import records from '../records.json';
+import { Masthead } from './masthead';
+import { ProofTitle, SaltTitle, TitleWords } from './title-type';
 import { BrandMark } from './brand';
 import { pageMetadata, pages, siteOrigin } from './site-metadata';
 import './opening.css';
@@ -61,7 +63,7 @@ export default function HomePage() {
           <div className="stage-fallback" aria-hidden="true" />
           <div className="studio-dust" aria-hidden="true" />
           <Stop index={0}>
-            <h1 tabIndex={-1}><span className="opening-wordmark">movrax<span>60</span></span></h1>
+            <h1 tabIndex={-1}><Masthead /></h1>
             <a className="opening-next" href="#featured" aria-label="Featured result"><ArrowDown aria-hidden="true" /></a>
           </Stop>
           <div className="opening-stage">
@@ -76,7 +78,7 @@ export default function HomePage() {
             <p className="crest-status" role="status" />
           </div>
           <Stop index={1}>
-            <h2 tabIndex={-1}>{event.title}</h2>
+            <h2 tabIndex={-1}><TitleWords text={event.title} /></h2>
             <p className="feature-result"><strong>#{event.place}</strong> overall <span aria-hidden="true">·</span> {event.solved}/{event.challenges} solved</p>
             <Link className="scene-link" href="/results/">CTF Results <ArrowUpRight aria-hidden="true" /></Link>
           </Stop>
@@ -90,7 +92,7 @@ export default function HomePage() {
 
       <section className="home-members" aria-labelledby="home-members-title">
         <header className="home-scene-heading" data-home-reveal>
-          <h2 id="home-members-title">Members</h2>
+          <h2 id="home-members-title"><ProofTitle>Members</ProofTitle></h2>
           <Link className="scene-link" href="/members/">Full roster <ArrowUpRight aria-hidden="true" /></Link>
         </header>
         <ul className="home-portraits">
@@ -113,7 +115,7 @@ export default function HomePage() {
           <img src="/scenes/salt-hd.webp" width={1920} height={1080} alt="" loading="lazy" decoding="async" />
         </picture>
         <div className="home-note-copy" data-home-reveal>
-          <h2 id="home-notes-title">{event.edition}</h2>
+          <h2 id="home-notes-title"><SaltTitle text={event.edition} /></h2>
           <Link className="scene-link" href="/field-notes/">Read the recap <ArrowUpRight aria-hidden="true" /></Link>
         </div>
       </section>
@@ -129,6 +131,10 @@ export default function HomePage() {
           </div>
         </div>
         <picture className="contact-crest" aria-hidden="true">
+          <source media="(max-width: 729px)" srcSet="/scenes/ravine-crest-portrait.webp" />
+          <img src="/scenes/ravine-crest.webp" width={1840} height={1035} alt="" loading="lazy" decoding="async" />
+        </picture>
+        <picture className="contact-water" aria-hidden="true">
           <source media="(max-width: 729px)" srcSet="/scenes/ravine-crest-portrait.webp" />
           <img src="/scenes/ravine-crest.webp" width={1840} height={1035} alt="" loading="lazy" decoding="async" />
         </picture>

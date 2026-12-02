@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import records from '../../records.json';
 import { prepareRoster } from './roster';
+import { ProofTitle } from '../title-type';
 import { ProfileInteractions } from './interactions';
 import { pageMetadata } from '../site-metadata';
 import './members.css';
@@ -13,7 +14,7 @@ export default function MembersPage() {
   return (
     <main id="main" className="roster">
       <header className="roster-heading">
-        <h1>Members</h1>
+        <h1><ProofTitle>Members</ProofTitle></h1>
         <p className="eyebrow">
           {members.length} {members.length === 1 ? 'player' : 'players'}
         </p>
@@ -39,7 +40,7 @@ export default function MembersPage() {
                 />
               </div>
               <span className="slide-label">
-                {member.label}
+                <span className="member-name">{member.label}</span>
                 <ArrowRight aria-hidden="true" size={18} />
               </span>
             </a>
@@ -67,7 +68,7 @@ export default function MembersPage() {
               />
               <div className="profile-details">
                 {member.handle === 'nicetrykiddo' && <p className="eyebrow">Captain</p>}
-                <h2 id={member.id + '-title'} tabIndex={-1}>{member.label}</h2>
+                <h2 id={member.id + '-title'} tabIndex={-1}><span className="member-name">{member.label}</span></h2>
                 {member.handle && member.handle !== member.label && <p className="profile-handle">{member.handle}</p>}
                 {member.bio && <p className="profile-bio">{member.bio}</p>}
                 {(member.since || member.otherTeams?.length) && (

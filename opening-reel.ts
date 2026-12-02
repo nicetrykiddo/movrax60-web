@@ -44,10 +44,9 @@ export function playOpening(film: HTMLElement, motion: MediaQueryList) {
       })
       .to(lockup, { y: -6, opacity: 0, duration: .24, ease: 'power2.out' }, .08)
       .to(shutter, { opacity: 0, duration: .42, ease: 'power2.out' }, .12)
-      .fromTo(title, { yPercent: 25, opacity: .25, clipPath: 'inset(0 0 44% 0)' }, {
-        yPercent: 0, opacity: 1, clipPath: 'inset(0 0 0% 0)',
-        duration: .73, ease: 'power4.out', clearProps: 'transform,opacity,clipPath',
-      }, .13);
+      .fromTo(title, { y: 13, opacity: .35 }, {
+        y: 0, opacity: 1, duration: .55, ease: 'power3.out',
+      }, .14);
   };
   const ready = () => {
     if (!plate.complete || !flagReady || closing) return;

@@ -1,3 +1,4 @@
+import { SaltTitle } from '../title-type';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import records from '../../records.json';
@@ -10,7 +11,7 @@ export default function Notes() {
       <header className="scene-banner salt-cover">
         <div className="salt-plate" aria-hidden="true" />
         <p className="eyebrow">Field Notes</p>
-        <h1>The Salt Crown</h1>
+        <h1><SaltTitle text={event.edition} /></h1>
         <p className="edition-caption">{event.organizer} <span aria-hidden="true">·</span> {event.date}</p>
       </header>
       <article className="recap" id="recap" aria-labelledby="recap-title">

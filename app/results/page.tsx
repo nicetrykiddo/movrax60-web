@@ -25,7 +25,12 @@ export default function ResultsPage() {
                   {String(i + 1).padStart(2, '0')} / {String(editions.length).padStart(2, '0')}
                 </p>
               </div>
-              <p className="projected-rank">{event.metric.split(' ')[0]}</p>
+              <p className="projected-rank">
+                <span className="rank-print">
+                  {event.metric.split(' ')[0]}
+                  <span className="rank-register" data-frame={event.metric.split(' ')[0]} aria-hidden="true" />
+                </span>
+              </p>
               <h2>{event.name}</h2>
               <p className="shot-score">
                 {event.metric.split(' ').slice(1).join(' ')} · {event.line}

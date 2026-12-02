@@ -1,6 +1,5 @@
 import gsap from 'gsap';
 import Lenis from 'lenis';
-import { makeChapterMotion } from './chapter-motion';
 import { playOpening } from './opening-reel';
 import { filmProgress, filmTravel, readingIndex, stops } from './flag-track';
 
@@ -11,7 +10,6 @@ export function attachInterface() {
   const owner = new AbortController();
   const { signal } = owner;
   const panels = [...film.querySelectorAll<HTMLElement>('.film-stop')];
-  const chapters = makeChapterMotion(panels);
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const plates = film.querySelectorAll('.ravine-stage img');
   const dust = film.querySelector('.studio-dust');
@@ -20,9 +18,8 @@ export function attachInterface() {
   let current = -1, frame = 0, progress = 0, renderedProgress = -1, magnet: number | undefined;
   let gesture = 0, gestureFrom = 0, touchStart = 0, settling = false;
 
-  function select(index: number, direction: number, animated: boolean) {
+  function select(index: number) {
     if (index === current) return;
-    chapters.cut(current, index, direction, current >= 0 && animated && !motion.matches);
     current = index;
     panels.forEach((el, i) => {
       el.inert = i !== index;
@@ -72,7 +69,6 @@ export function attachInterface() {
     lenis?.destroy();
     if (motion.matches) {
       lenis = undefined;
-      chapters.reset();
       track?.revert();
       track = undefined;
       film.style.removeProperty('--look-x');
@@ -96,16 +92,27 @@ export function attachInterface() {
   function follow(animated = true) {
     frame = 0;
     const next = filmProgress(film);
-    const direction = next < progress ? -1 : 1;
     progress = next;
     if (renderedProgress === progress && animated) return;
     renderedProgress = progress;
     track?.progress(progress);
-    film.style.setProperty('--opening-travel', String(motion.matches ? 0 : Math.min(1, Math.max(0, (progress - .12) / .55))));
-    const blend = gsap.utils.clamp(0, 1, (progress - .36) / .53);
-    film.style.setProperty('--stage-cut', String(motion.matches ? Number(readingIndex(progress)) : blend * blend * (3 - 2 * blend)));
-    film.style.setProperty('--hem-shade', String(gsap.utils.clamp(0, 1, (progress - .43) / .3)));
-    select(readingIndex(progress), direction, animated);
+    const reading = readingIndex(progress);
+    const quiet = motion.matches;
+    const trackBetween = (start: number, end: number) => {
+      const t = gsap.utils.clamp(0, 1, (progress - start) / (end - start));
+      return t * t * (3 - 2 * t);
+    };
+    // The sticky stage moves on the same scroll clock as the camera.
+    const title = quiet ? 1 - reading : 1 - trackBetween(.44, .57);
+    const result = quiet ? reading : trackBetween(.54, .79);
+    film.style.setProperty('--title-pass', String(quiet ? 0 : trackBetween(.17, .66)));
+    film.style.setProperty('--title-opacity', String(title));
+    film.style.setProperty('--result-reveal', String(result));
+    film.style.setProperty('--stage-cut', String(quiet ? reading : trackBetween(.36, .89)));
+    film.style.setProperty('--hem-shade', String(trackBetween(.43, .76)));
+    panels[0].toggleAttribute('data-crossing', reading === 1 && title > 0);
+    panels[1].toggleAttribute('data-crossing', reading === 0 && result > 0);
+    select(reading);
     if (animated) scheduleMagnet();
   }
 
@@ -219,7 +226,6 @@ export function attachInterface() {
   return () => {
     stopMagnet();
     stopOpening?.();
-    chapters.reset();
     track?.revert();
     owner.abort();
     lenis?.destroy();

@@ -35,17 +35,6 @@ export function makeCinemaOptics() {
 
       float band(float x,float blur) { return exp(-x*x/blur); }
 
-      // Five-by-five marks, packed into integers so the sweep needs no texture.
-      float scanMark(vec2 grid) {
-        const uint marks[8] = uint[8](0x427c84u, 0x1151151u, 0x454544u, 0x1041041u,
-                                     0x7c00u, 0x1000u, 0x1f8d63fu, 0x1555555u);
-        vec2 cell = floor(grid);
-        ivec2 pixel = ivec2(floor(fract(grid) * 7.)) - 1;
-        if (any(lessThan(pixel, ivec2(0))) || any(greaterThanEqual(pixel, ivec2(5)))) return 0.;
-        int index = int(mod(abs(cell.x * 17. + cell.y * 29. + floor(scroll * 16.) * 3.), 8.));
-        return float((marks[index] >> uint(pixel.x + pixel.y * 5)) & 1u);
-      }
-
       void main() {
         vec2 p = plate - .5;
         float age = max(0., phase - impulse);
@@ -81,19 +70,9 @@ export function makeCinemaOptics() {
         float glint = max(0., wave) * .21 * smoothstep(.0, .08, age);
         vec3 filmColor = mix(vec3(.15,.23,.34),vec3(.38,.53,.68), clamp(rim,0.,1.));
         float flare = (glass * .20 + rim * .14) * edge + glint;
-        if (scroll > .16 && scroll < .79) {
-          float sweep = smoothstep(.16, .33, scroll) * (1. - smoothstep(.61, .79, scroll));
-          float path = p.y + p.x * .78 - mix(-.65, .77, scroll)
-                     + sin(p.x * 4.8 + scroll * 3.) * .13;
-          flare += (band(path, .0016) * .13 + band(path, .030) * .14) * sweep;
-          if (abs(path) < .145) {
-            float gridSize = clamp(aspect * 49., 29., 58.);
-            float glyph = scanMark(plate * vec2(aspect, 1.) * gridSize);
-            float ink = glyph * band(path, .0068) * sweep * .24;
-            filmColor = mix(filmColor, vec3(.66,.63,.57), ink * 3.2);
-            flare += ink;
-          }
-        }
+        float cue = smoothstep(.27, .40, scroll) * (1. - smoothstep(.51, .65, scroll));
+        float path = p.y + p.x * .36 - mix(-.12, .42, scroll);
+        flare += band(path, .003) * edge * cue * .13;
         gl_FragColor = vec4(filmColor, flare);
       }
     `,

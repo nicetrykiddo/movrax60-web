@@ -17,17 +17,23 @@ export function ProfileInteractions() {
     let selected = -1;
     let transition: ViewTransition | undefined;
     let namedImage: HTMLElement | null = null;
+    let namedLabel: HTMLElement | null = null;
 
-    function nameImage(image: HTMLElement | null) {
+    function namePortrait(container?: Element) {
+      const image = container?.querySelector<HTMLElement>('img') ?? null;
+      const label = container?.querySelector<HTMLElement>('.member-name') ?? null;
       namedImage?.style.removeProperty('view-transition-name');
       if (image) image.style.viewTransitionName = 'member-artwork';
       namedImage = image;
+      namedLabel?.style.removeProperty('view-transition-name');
+      if (label) label.style.viewTransitionName = 'member-lettering';
+      namedLabel = label;
     }
 
     function stopTransition() {
       transition?.skipTransition();
       transition = undefined;
-      nameImage(null);
+      namePortrait();
       roster?.removeAttribute('data-transitioning');
     }
 
@@ -51,12 +57,8 @@ export function ProfileInteractions() {
         } else if (interactive) tiles[previous]?.focus();
       }
 
-      const origin = previous < 0
-        ? tiles[index]?.querySelector('img')
-        : profiles[previous].querySelector('img');
-      const destination = index < 0
-        ? tiles[previous]?.querySelector('img')
-        : profiles[index].querySelector('img');
+      const origin = index >= 0 ? tiles[index] : profiles[previous];
+      const destination = index >= 0 ? profiles[index] : tiles[previous];
       if (!interactive || reduced.matches || !document.startViewTransition ||
           index === previous || !origin || !destination) {
         apply(interactive && !reduced.matches);
@@ -64,10 +66,10 @@ export function ProfileInteractions() {
       }
 
       roster?.setAttribute('data-transitioning', '');
-      nameImage(origin);
+      namePortrait(origin);
       const animation = document.startViewTransition(() => {
         if (animation !== transition) return;
-        nameImage(destination);
+        namePortrait(destination);
         apply(false);
       });
       transition = animation;
@@ -134,6 +136,9 @@ export function ProfileInteractions() {
         event.preventDefault();
         select(-1);
       }
+    }, { signal });
+    reduced.addEventListener('change', () => {
+      if (reduced.matches && transition) restore();
     }, { signal });
     addEventListener('hashchange', restore, { signal });
     addEventListener('popstate', restore, { signal });

@@ -66,8 +66,8 @@ export function Header() {
     };
     const title = (
       <>
-        {label}
-        <ArrowUpRight size={18} />
+        <span className="nav-legend"><span>{label}</span><i aria-hidden="true" data-ink={label} /></span>
+        <ArrowUpRight aria-hidden="true" size={18} />
       </>
     );
     return path === '/' && dest.startsWith('/#') ? (

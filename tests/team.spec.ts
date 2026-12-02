@@ -277,12 +277,21 @@ test('scroll carries the title out and brings the featured result in on the same
   const title = page.locator('.opening-wordmark');
   await expect(page.locator('main')).not.toContainText('Silk and copper');
   await expect(page.locator('main')).not.toContainText('International CTF team');
-  await page.evaluate(end => scrollTo({ top: end * .74, behavior: 'instant' }), await homeTravel(page));
-  await expect(page.locator('#identity')).toHaveAttribute('data-outgoing', '');
+  const travel = await homeTravel(page);
+  const seek = (progress: number) => page.evaluate(top => scrollTo({ top, behavior: 'instant' }), travel * progress);
+  const titlePosition = () => title.evaluate(el => el.getBoundingClientRect().top);
+  const resting = await titlePosition();
+  await seek(.43);
+  await expect.poll(titlePosition).toBeGreaterThan(resting + 45);
   await expect(title).toBeVisible();
-  await expect.poll(() => title.evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(.98);
+  await expect(page.locator('#identity h1')).toHaveCSS('z-index', '0');
+  const crossing = await titlePosition();
+  await seek(.90);
   await expect(page.locator('#featured')).toHaveAttribute('data-active', '');
   await expect(title).toBeHidden();
+  await seek(.43);
+  await expect.poll(() => titlePosition().then(y => Math.abs(y - crossing))).toBeLessThan(1);
+  await expect(title).toBeVisible();
   expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
 });
 
@@ -560,7 +569,7 @@ test('the extended landing page leads to real content and ends at Contact', asyn
   await expect(page.locator('#featured a')).toHaveAttribute('href', '/results/');
   await expect(page.locator('.home-portraits a').first()).toHaveAttribute('href', '/members/#' + roster[0].id);
   await expect(page.locator('.home-notes a')).toHaveAttribute('href', '/field-notes/');
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByText('Contact', { exact: true }).press('Enter');
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Contact', exact: true }).press('Enter');
   await expect(page).toHaveURL(/#contact$/);
   await expect(page.locator('#home-contact-title')).toBeFocused();
   await expect(page.locator('#contact a').filter({hasText: 'CTFtime'})).toHaveAttribute('href', records.source);
