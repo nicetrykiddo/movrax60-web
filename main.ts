@@ -128,12 +128,13 @@ export function attachInterface() {
       location.replace(query ? '/results/?q=' + encodeURIComponent(query) + '#all-results' : '/results/');
       return;
     }
+    const destination = id === 'featured' ? panels[1] : id === 'contact' ? document.getElementById(id) : null;
     if (id === 'featured') setScroll(filmTravel(film));
-    else if (id === 'contact') {
-      const contact = document.getElementById(id);
-      if (contact) setScroll(contact.getBoundingClientRect().top + scrollY);
-    } else if (id === 'identity' || id === 'top') setScroll(0);
+    else if (destination) setScroll(destination.getBoundingClientRect().top + scrollY);
+    else if (id === 'identity' || id === 'top') setScroll(0);
     follow(false);
+    // A native fragment jump can happen before the scene attaches its click handler.
+    destination?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }
 
   function navigate(anchor: HTMLElement, hash: string, focus: boolean) {

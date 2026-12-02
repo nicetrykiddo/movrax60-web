@@ -4,7 +4,9 @@ export function playOpening(film: HTMLElement, motion: MediaQueryList) {
   const shutter = film.querySelector<HTMLElement>('.opening-shutter');
   const plate = film.querySelector<HTMLImageElement>('.ravine-stage img');
   const title = film.querySelector('.opening-wordmark');
-  if (!shutter || !plate || !title || motion.matches ||
+  const light = shutter?.querySelector('.shutter-light');
+  const lockup = shutter?.querySelector('.shutter-lockup');
+  if (!shutter || !plate || !title || !light || !lockup || motion.matches ||
       !['', '#top', '#identity', '#main'].includes(location.hash)) return;
   try {
     if (sessionStorage.getItem('opening-seen')) return;
@@ -37,10 +39,10 @@ export function playOpening(film: HTMLElement, motion: MediaQueryList) {
     film.dataset.opening = 'revealing';
     clearTimeout(wait);
     reveal = gsap.timeline({ onComplete: finish })
-      .fromTo('.shutter-light', { scaleX: .29, opacity: .42 }, {
-        scaleX: 1.3, opacity: .82, duration: .30, ease: 'power3.out',
+      .fromTo(light, { scaleX: .29, opacity: .30 }, {
+        scaleX: 1.3, opacity: .59, duration: .30, ease: 'power3.out',
       })
-      .to('.shutter-lockup', { y: -10, opacity: 0, duration: .24, ease: 'power2.in' }, .03)
+      .to(lockup, { y: -6, opacity: 0, duration: .24, ease: 'power2.out' }, .08)
       .to(shutter, { opacity: 0, duration: .42, ease: 'power2.out' }, .12)
       .fromTo(title, { yPercent: 25, opacity: .25, clipPath: 'inset(0 0 44% 0)' }, {
         yPercent: 0, opacity: 1, clipPath: 'inset(0 0 0% 0)',
@@ -50,7 +52,7 @@ export function playOpening(film: HTMLElement, motion: MediaQueryList) {
   const ready = () => {
     if (!plate.complete || !flagReady || closing) return;
     clearTimeout(wait);
-    wait = window.setTimeout(open, Math.max(0, 250 - (performance.now() - started)));
+    wait = window.setTimeout(open, Math.max(0, 318 - (performance.now() - started)));
   };
   film.addEventListener('flag:ready', () => { flagReady = true; ready(); }, options);
   plate.addEventListener('load', ready, options);

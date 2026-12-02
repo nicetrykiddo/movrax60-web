@@ -84,7 +84,7 @@ export default function HomePage() {
         </div>
         <div className="opening-shutter" aria-hidden="true" hidden>
           <div className="shutter-light" />
-          <div className="shutter-lockup"><BrandMark /></div>
+          <div className="shutter-lockup"><BrandMark stitch /></div>
         </div>
       </div>
 

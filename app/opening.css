@@ -246,7 +246,26 @@ body:has(.home) .pill-nav a:is(:hover, [aria-current]) { color: var(--cream); }
   align-items: center;
   color: var(--cream);
 }
-.shutter-lockup .brand-mark { width: clamp(36px, 5.6vw, 78px); height: auto; aspect-ratio: 1; }
+.shutter-lockup .brand-mark { width: clamp(53px, 6.4vw, 94px); height: auto; aspect-ratio: 1; }
+.shutter-thread {
+  fill: none;
+  stroke: #e3b38c;
+  stroke-width: .65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.opening-shutter:not([hidden]) .shutter-thread { animation: trace-cloak 380ms linear both; }
+.opening-shutter:not([hidden]) .shutter-ink { animation: fill-cloak 220ms 205ms var(--ease) both; }
+@keyframes trace-cloak {
+  0% { stroke-dashoffset: 1; opacity: .4; }
+  74% { opacity: .88; }
+  100% { stroke-dashoffset: 0; opacity: .25; }
+}
+@keyframes fill-cloak {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 .shutter-light {
   position: absolute;
   inset: 48% -25% auto;

@@ -41,6 +41,7 @@ function shadeSilk(
   cloth: ClothSimulation,
   weave: THREE.DataTexture,
   handLight: THREE.Vector4,
+  clothRecoil: THREE.Vector4,
 ) {
   material.side = THREE.DoubleSide;
   const brocade = material.name === 'Copper brocade';
@@ -97,8 +98,9 @@ function shadeSilk(
     if (!useWeave) return;
     shader.uniforms.silkWeave = { value: weave };
     shader.uniforms.handLight = { value: handLight };
+    shader.uniforms.clothRecoil = { value: clothRecoil };
     shader.fragmentShader =
-      'uniform sampler2D silkWeave; uniform vec4 handLight; varying vec2 loomUV; varying vec2 fabricUV;\n' +
+      'uniform sampler2D silkWeave; uniform vec4 handLight; uniform vec4 clothRecoil; varying vec2 loomUV; varying vec2 fabricUV;\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -126,13 +128,22 @@ function shadeSilk(
           `#include <roughnessmap_fragment>
         vec2 offset = (fabricUV - handLight.xy) * vec2(1.06, 1.);
         float lightFalloff = exp(-dot(offset, offset) * mix(38., 83., handLight.w));
-        roughnessFactor += (0.52 - silkSample.b) * 0.24 - lightFalloff * handLight.z * .19;`,
+        float recoil = 0.;
+        if (clothRecoil.w > 0.) {
+          vec2 recoilUV = (fabricUV - clothRecoil.xy) * vec2(1.17, .85);
+          float front = length(recoilUV) - .64 * clothRecoil.z;
+          float wave = exp(-front * front * 420.) - .36 * exp(-(front + .047) * (front + .047) * 465.);
+          recoil = wave * clothRecoil.w * smoothstep(0., .10, clothRecoil.z)
+                 * (1. - smoothstep(.26, .94, clothRecoil.z));
+        }
+        roughnessFactor += (0.52 - silkSample.b) * 0.24 - lightFalloff * handLight.z * .19 - recoil * .20;`,
         )
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
         float yarnLight = lightFalloff * handLight.z * (.43 + .57 * silkSample.b);
-        totalEmissiveRadiance += vec3(.10, .14, .20) * yarnLight;`,
+        totalEmissiveRadiance += vec3(.10, .14, .20) * yarnLight
+                               + vec3(.17, .105, .069) * max(recoil, 0.);`,
         )
         .replace(
           '#include <lights_physical_fragment>',
@@ -212,6 +223,7 @@ export function mountTextile() {
     glint = new THREE.Vector3();
   const handLight = new THREE.Vector4(.56, .5, 0, 0);
   const handTarget = new THREE.Vector2(.56, .5);
+  const clothRecoil = new THREE.Vector4(.56, .5, 1, 0);
   const impact = new THREE.Vector2(.52, .40);
   const pose: number[] = [];
   const stitchMaterials = new Map<number, THREE.MeshStandardMaterial>();
@@ -266,6 +278,7 @@ export function mountTextile() {
     if (film?.dataset.crest && next > .17) crest?.close();
     if (reading !== 0 || next > .24) {
       hoveringSilk = false;
+      clothRecoil.w = 0;
       film?.removeAttribute('data-crest-hover');
       film?.removeAttribute('data-cloth-hover');
     }
@@ -299,6 +312,10 @@ export function mountTextile() {
     bounce.intensity = lerp(.93, .86, outro);
     rim.intensity = lerp(2.17, 2.50, outro);
     if (!quiet) {
+      if (clothRecoil.w > 0) {
+        clothRecoil.z += dt * 2.5;
+        if (clothRecoil.z >= 1) clothRecoil.w = 0;
+      }
       simulation.advance(dt, charge * 1.15);
       lightTime += dt;
       rim.intensity += .22 * Math.sin(lightTime * .7) + charge * .55;
@@ -417,7 +434,7 @@ export function mountTextile() {
     crest = film ? mountCrestInspection(film, renderer, requestDraw, releaseResources) : undefined;
     drag = null;
     hoveringSilk = false;
-    handLight.z = handLight.w = 0;
+    handLight.z = handLight.w = clothRecoil.w = 0;
     pointer = 0;
     simulation.reset();
     function atOpening() {
@@ -525,6 +542,10 @@ export function mountTextile() {
     }
     function release(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return;
+      if (e.type === 'pointerup' && drag.grip && drag.moved && atOpening() && !reduce.matches) {
+        const travel = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+        clothRecoil.set(handTarget.x, handTarget.y, 0, lerp(.24, .63, smooth(10, 140, travel)));
+      }
       if (e.type === 'pointerup' && !drag.moved && drag.wizard && atOpening() && isSceneTarget(e.target)) {
         setRay(e.clientX, e.clientY);
         if (isWizard(ray.intersectObject(simulation.collider, false)[0]?.uv)) {
@@ -589,7 +610,7 @@ export function mountTextile() {
           obj.material = wovenVariants.get(source)!;
         }
         if (!configured.has(obj.material)) {
-          shadeSilk(obj.material, woven, simulation, weave, handLight);
+          shadeSilk(obj.material, woven, simulation, weave, handLight, clothRecoil);
           if (woven && obj.material.name === 'Copper brocade') {
             brocade = obj.material;
             obj.material.emissive.setHex(0xffaf77);
@@ -640,6 +661,7 @@ export function mountTextile() {
       if (reduce.matches) {
         drag = null;
         film?.removeAttribute('data-cloth-pressed');
+        clothRecoil.w = 0;
         simulation.reset();
       }
       requestDraw();

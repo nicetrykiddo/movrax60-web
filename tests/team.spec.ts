@@ -166,6 +166,7 @@ test('the homepage has usable links while the stitched flag loads', async ({ pag
     await page.goto('/');
     await expect(hero(page)).toBeVisible();
     await expect(page.locator('.opening-shutter')).toBeVisible();
+    await expect(page.locator('.shutter-thread')).toHaveCSS('animation-name', 'trace-cloak');
     await expect(page.locator('nav a[href="/results/"]:visible').first()).toBeVisible();
     await expect(page.locator('nav a[href="/members/"]:visible').first()).toBeVisible();
     await page.locator('body').press('ArrowRight');
@@ -530,6 +531,24 @@ test('scrolling the desktop light table keeps the open member selected', async (
   await expect(slide).toHaveAttribute('style', /--light-x: [\d.]+%; --light-y: [\d.]+%/);
   await page.mouse.move(0, 0);
   await expect(slide).not.toHaveAttribute('style', /--light-/);
+});
+
+test('an early native jump gives the result heading focus when the scene attaches', async ({ page }) => {
+  let attach!: () => void;
+  const scripts = new Promise<void>(resolve => { attach = resolve; });
+  await page.route('**/_next/static/**/*.js', async route => {
+    await scripts;
+    await route.continue();
+  });
+  try {
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('.film')).not.toHaveAttribute('data-playing');
+    await page.getByRole('link', { name: 'Featured result' }).press('Enter');
+    await expect(page).toHaveURL(/#featured$/);
+  } finally {
+    attach();
+  }
+  await expect(page.locator('#featured h2')).toBeFocused();
 });
 
 test('the extended landing page leads to real content and ends at Contact', async ({ page }) => {
