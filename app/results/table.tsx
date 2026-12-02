@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { ArrowUpRight, Search } from 'lucide-react';
 import records from '../../records.json';
 const events = [
   {
@@ -44,19 +45,22 @@ export function ResultsTable() {
   );
   return (
     <section id="all-results" className="all-results" tabIndex={-1}>
-      <h2>All results</h2>
+      <div className="archive-heading">
+        <h2>All results</h2>
+        <p className="table-count" aria-live="polite">
+          {visible.length} {visible.length === 1 ? 'event' : 'events'}
+        </p>
+      </div>
       <noscript>
         <style>{'.result-filters {display:none}'}</style>
       </noscript>
       <div className="result-filters">
         <label>
           Find an event
-          <input
-            type="search"
-            placeholder="Search events"
-            value={query}
-            onChange={(e) => filter(e.target.value, year)}
-          />
+          <span className="event-search">
+            <Search size={16} aria-hidden="true" />
+            <input type="search" value={query} onChange={(e) => filter(e.target.value, year)} />
+          </span>
         </label>
         <label>
           Year
@@ -68,9 +72,6 @@ export function ResultsTable() {
           </select>
         </label>
       </div>
-      <p className="table-count" aria-live="polite">
-        {visible.length} {visible.length === 1 ? 'event' : 'events'}
-      </p>
       <table>
         <thead>
           <tr>
@@ -84,7 +85,7 @@ export function ResultsTable() {
           {visible.map((e) => (
             <tr key={e.source}>
               <th scope="row">
-                <a href={e.source}>{e.title} ↗</a>
+                <a href={e.source}>{e.title} <ArrowUpRight size={13} aria-hidden="true" /></a>
                 {'report' in e && <small>Player-reported</small>}
               </th>
               <td>{e.year}</td>

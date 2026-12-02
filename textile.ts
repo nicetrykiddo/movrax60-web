@@ -138,6 +138,9 @@ function shadeSilk(
 }
 
 export function mountTextile() {
+  const stageViewport = document.querySelector<HTMLElement>('.film-viewport');
+  if (!stageViewport) return () => {};
+  const viewport = stageViewport;
   const surface = document.createElement('div');
   surface.className = 'loom';
   surface.setAttribute('aria-hidden', 'true');
@@ -154,7 +157,7 @@ export function mountTextile() {
   } catch {
     return () => {};
   }
-  document.body.prepend(surface);
+  viewport.prepend(surface);
   surface.append(renderer.domElement);
   renderer.setClearColor(0x1b1b1b, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -226,6 +229,7 @@ export function mountTextile() {
     held: boolean;
     wizard: boolean;
   } | null = null;
+  let inView = viewport.getBoundingClientRect().bottom > 0;
   let modelLoaded = false;
   let openingRendered = false;
   let crestVisible = false;
@@ -237,11 +241,12 @@ export function mountTextile() {
     document.body.classList.toggle('has-silk', visible);
   }
   function requestDraw() {
-    if (!frame && !disposed && !document.hidden && ready && film)
+    if (!frame && !disposed && !document.hidden && ready && film && inView)
       frame = requestAnimationFrame(draw);
   }
   function scroll() {
-    const next = filmProgress();
+    if (!film) return;
+    const next = filmProgress(film);
     progress = next;
     reading = readingIndex(next);
     if (film?.dataset.crest && next > .17) crest?.close();
@@ -267,7 +272,7 @@ export function mountTextile() {
   let lightTime = 0;
   function draw(now: number) {
     frame = 0;
-    if (disposed || document.hidden || !ready || !film) return;
+    if (disposed || document.hidden || !ready || !film || !inView) return;
     const elapsed = last ? now - last : 16,
       dt = Math.min(elapsed / 1000, 0.05);
     last = now;
@@ -391,7 +396,7 @@ export function mountTextile() {
     }
     function isSceneTarget(target: EventTarget | null) {
       return (
-        target instanceof Element &&
+        target instanceof Element && viewport.contains(target) &&
         (target === grab ||
           !target.closest('a, button, [role="dialog"], .member-sheet'))
       );
@@ -577,7 +582,7 @@ export function mountTextile() {
   window.addEventListener(
     'pointermove',
     (e) => {
-      if (e.pointerType === 'mouse' && !drag) {
+      if (inView && e.pointerType === 'mouse' && !drag) {
         pointer = (e.clientX / width) * 2 - 1;
         if (!reduce.matches) optics.point(e.clientX / width, 1 - e.clientY / height);
       }
@@ -623,6 +628,16 @@ export function mountTextile() {
     },
     { signal },
   );
+  const visibility = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    last = 0;
+    if (inView) requestDraw();
+    else {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  });
+  visibility.observe(viewport);
   const observer = new ResizeObserver(resize);
   observer.observe(surface);
   bind();
@@ -631,6 +646,7 @@ export function mountTextile() {
     routeInputs.abort();
     owner.abort();
     observer.disconnect();
+    visibility.disconnect();
     cancelAnimationFrame(frame);
     ready = false;
     activate();

@@ -9,11 +9,27 @@ import Lenis from 'lenis';
 export function RouteMotion() {
   const path = usePathname();
   useEffect(() => {
-    const stage = document.querySelector<HTMLElement>('.result-room, .roster, .journal');
+    const stage = document.querySelector<HTMLElement>('.home, .result-room, .roster, .journal');
     if (!stage) return;
     gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
     media.add('(prefers-reduced-motion: no-preference)', () => {
+      if (stage.classList.contains('home')) {
+        stage.querySelectorAll('[data-home-reveal]').forEach(item => {
+          gsap.fromTo(item, { y: 26, opacity: .62 }, {
+            y: 0, opacity: 1, ease: 'none',
+            scrollTrigger: { trigger: item, start: 'top 97%', end: 'top 70%', scrub: .3 },
+          });
+        });
+        const note = stage.querySelector('.home-notes');
+        const image = note?.querySelector('img');
+        if (image) gsap.fromTo(image, { scale: 1.11, yPercent: -3 }, {
+          scale: 1.06, yPercent: 2, ease: 'none',
+          scrollTrigger: { trigger: note, start: 'top bottom', end: 'bottom top', scrub: .4 },
+        });
+        return;
+      }
+
       const lenis = new Lenis({
         autoRaf: true,
         syncTouch: false,
@@ -29,11 +45,13 @@ export function RouteMotion() {
           scrollTrigger: { trigger: screening, start: 'top top', end: 'bottom bottom', scrub: true },
         });
         reel.to(projector, { scale: 1.1, xPercent: -2, duration: 1, ease: 'none' }, 0);
-        for (const cut of [.41, .91]) {
+        const shots = [...stage.querySelectorAll('.screening-shot')];
+        for (let i = 1; i < shots.length; i++) {
+          const cut = (i - .5) / (shots.length - 1);
           reel.to(exposure, { opacity: .24, duration: .03, ease: 'power1.in' }, cut)
             .to(exposure, { opacity: 0, duration: .06, ease: 'power2.out' }, cut + .03);
         }
-        stage.querySelectorAll('.screening-shot').forEach((shot, i) => {
+        shots.forEach((shot, i) => {
           const copy = shot.querySelector('.projection-copy');
           const letterbox = gsap.timeline({
             scrollTrigger: { trigger: shot, start: i === 0 ? 'top top' : 'top bottom', end: 'bottom top', scrub: .18 },
@@ -69,6 +87,13 @@ export function RouteMotion() {
         gsap.from(stage.querySelector('.salt-cover h1'), {
           clipPath: 'inset(0 0 22% 0)', translateY: 17, opacity: .72,
           duration: .72, ease: 'power3.out', clearProps: 'clipPath,transform,opacity',
+        });
+        stage.querySelectorAll('[data-note-reveal]').forEach(item => {
+          gsap.from(item, {
+            y: 22, opacity: .68, duration: .48, ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: { trigger: item, start: 'top 88%', once: true },
+          });
         });
         gsap.to(stage.querySelector('.edition-caption'), {
           y: -16, opacity: .45, ease: 'none',

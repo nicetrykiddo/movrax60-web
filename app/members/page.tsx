@@ -27,14 +27,17 @@ export default function MembersPage() {
               href={'#' + encodeURIComponent(member.id)}
               style={{ '--slide-order': index + 1 } as CSSProperties}
             >
-              <img
-                className="slide-image"
-                src={member.image}
-                alt=""
-                width={768}
-                height={576}
-                loading={index < 4 ? 'eager' : 'lazy'}
-              />
+              <div className="slide-window">
+                <img
+                  className="slide-image"
+                  src={member.image}
+                  alt=""
+                  width={768}
+                  height={576}
+                  loading={index < 4 ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
+              </div>
               <span className="slide-label">
                 {member.label}
                 <ArrowRight aria-hidden="true" size={18} />

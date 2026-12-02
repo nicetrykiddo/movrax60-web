@@ -2,12 +2,16 @@
 // the editable OpenPencil study. Distances are in the Blender rig's units.
 export const stops = [
   { id: 'identity', at: 0 },
-  { id: 'contact', at: 1 },
+  { id: 'featured', at: 1 },
 ] as const;
 
-export function filmProgress() {
-  const contact = document.getElementById('contact');
-  return contact?.offsetTop ? Math.max(0, Math.min(1, scrollY / contact.offsetTop)) : 0;
+export function filmTravel(film: HTMLElement) {
+  return film.offsetHeight - (film.firstElementChild?.clientHeight ?? 0);
+}
+
+export function filmProgress(film: HTMLElement) {
+  const distance = filmTravel(film);
+  return distance > 0 ? Math.max(0, Math.min(1, -film.getBoundingClientRect().top / distance)) : 0;
 }
 
 export function readingIndex(progress: number) {

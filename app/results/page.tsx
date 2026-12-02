@@ -19,13 +19,11 @@ export default function ResultsPage() {
         {editions.map((event, i) => (
           <section className="screening-shot" key={event.name}>
             <div className="projection-copy">
-              {i === 0 ? (
-                <h1 className="eyebrow">CTF Results</h1>
-              ) : (
-                <p className="eyebrow">CTF Results</p>
-              )}
-              <div className="film-count">
-                <span>0{i + 1}</span> / 03
+              <div className="projection-caption">
+                {i === 0 && <h1 className="eyebrow">CTF Results</h1>}
+                <p className="film-count" aria-label={`Featured result ${i + 1} of ${editions.length}`}>
+                  {String(i + 1).padStart(2, '0')} / {String(editions.length).padStart(2, '0')}
+                </p>
               </div>
               <p className="projected-rank">{event.metric.split(' ')[0]}</p>
               <h2>{event.name}</h2>
@@ -38,11 +36,11 @@ export default function ResultsPage() {
               </p>
               <a className="source-link" href={event.report || event.source}>
                 {event.report ? 'Player report' : 'Scoreboard'}{' '}
-                <ArrowUpRight size={15} />
+                <ArrowUpRight size={15} aria-hidden="true" />
               </a>
             </div>
             <a className="skip-results" href="#all-results">
-              Skip to all results <ArrowDown size={15} />
+              All results <ArrowDown size={15} aria-hidden="true" />
             </a>
           </section>
         ))}

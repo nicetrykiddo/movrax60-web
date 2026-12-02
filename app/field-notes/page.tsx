@@ -11,25 +11,31 @@ export default function Notes() {
         <div className="salt-plate" aria-hidden="true" />
         <p className="eyebrow">Field Notes</p>
         <h1>The Salt Crown</h1>
-        <p className="edition-caption">{event.organizer} · {event.edition}</p>
+        <p className="edition-caption">{event.organizer} <span aria-hidden="true">·</span> {event.date}</p>
       </header>
-      <article className="recap linen" id="recap">
-        <p className="eyebrow">Event recap</p>
-        <h2>{event.title}</h2>
-        <p>
-          movrax60 solved all {event.challenges} challenges in the 2026 Cyber Apocalypse.{' '}
-          The player report records {event.points.toLocaleString('en-GB')}{' '}
-          points and a seventh-place finish overall.
-        </p>
-        <footer>
+      <article className="recap" id="recap" aria-labelledby="recap-title">
+        <header className="recap-intro" data-note-reveal>
+          <h2 id="recap-title">{event.title}</h2>
+          <p>
+            movrax60 solved all {event.challenges} challenges in the 2026 Cyber Apocalypse.{' '}
+            The player report records {event.points.toLocaleString('en-GB')}{' '}
+            points and a seventh-place finish overall.
+          </p>
+        </header>
+        <dl className="recap-results" data-note-reveal>
+          <div><dt>Overall</dt><dd>#{event.place}</dd></div>
+          <div><dt>Challenges solved</dt><dd>{event.solved}<span>/{event.challenges}</span></dd></div>
+          <div><dt>Points</dt><dd>{event.points.toLocaleString('en-GB')}</dd></div>
+        </dl>
+        <footer className="recap-links" data-note-reveal>
           <a className="source-link" href={event.report}>
-            Player report <ArrowUpRight size={15} />
+            Player report <ArrowUpRight size={16} aria-hidden="true" />
           </a>
           <a className="source-link" href={event.source}>
-            Event page <ArrowUpRight size={15} />
+            Event page <ArrowUpRight size={16} aria-hidden="true" />
           </a>
           <Link className="source-link" href="/results/">
-            CTF Results →
+            CTF Results <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </footer>
       </article>

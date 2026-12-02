@@ -6,6 +6,9 @@ import { pages, siteOrigin } from '../app/site-metadata';
 const hero = (page: Page) => page.getByRole('heading', { name: 'movrax60', exact: true });
 const ready = (page: Page) => page.locator('.loom[data-ready]');
 const roster = prepareRoster(records.members);
+const homeTravel = (page: Page) => page.locator('.film').evaluate(
+  el => (el as HTMLElement).offsetHeight - el.querySelector('.film-viewport')!.clientHeight,
+);
 async function swipe(page: Page, target: Locator, dx: number, dy = 0) {
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
@@ -167,7 +170,7 @@ test('the homepage has usable links while the stitched flag loads', async ({ pag
     await expect(page.locator('nav a[href="/members/"]:visible').first()).toBeVisible();
     await page.locator('body').press('ArrowRight');
     await expect(page.locator('.opening-shutter')).toBeHidden();
-    await expect(page.locator('#contact h2')).toBeFocused();
+    await expect(page.locator('#featured h2')).toBeFocused();
   } finally {
     releaseModel();
   }
@@ -237,7 +240,7 @@ test('a tap on the wizard works without mouse hover', async ({ browser }) => {
   }
 });
 
-test('scroll carries the title out and brings contact in on the same canvas', async ({ page }) => {
+test('scroll carries the title out and brings the featured result in on the same canvas', async ({ page }) => {
   await page.goto('/');
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
   await expect(page.locator('.opening-shutter')).toBeHidden();
@@ -245,14 +248,11 @@ test('scroll carries the title out and brings contact in on the same canvas', as
   const title = page.locator('.opening-wordmark');
   await expect(page.locator('main')).not.toContainText('Silk and copper');
   await expect(page.locator('main')).not.toContainText('International CTF team');
-  await page.evaluate(() => {
-    const contact = document.getElementById('contact')!;
-    scrollTo({ top: contact.offsetTop * .74, behavior: 'instant' });
-  });
+  await page.evaluate(end => scrollTo({ top: end * .74, behavior: 'instant' }), await homeTravel(page));
   await expect(page.locator('#identity')).toHaveAttribute('data-outgoing', '');
   await expect(title).toBeVisible();
   await expect.poll(() => title.evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(.98);
-  await expect(page.locator('#contact')).toHaveAttribute('data-active', '');
+  await expect(page.locator('#featured')).toHaveAttribute('data-active', '');
   await expect(title).toBeHidden();
   expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
 });
@@ -305,7 +305,9 @@ test('all three featured shots keep their rank, event and source together while 
     const shot = shots.nth(index);
     await shot.evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
     await expect(shot.getByRole('heading', { name: expected[index].title })).toBeInViewport();
-    await expect(shot.locator('.projected-rank')).toHaveText('#' + expected[index].rank);
+    const rank = shot.locator('.projected-rank');
+    await expect(rank).toHaveText('#' + expected[index].rank);
+    expect(await rank.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(95);
     await expect(shot.locator(`a[href="${expected[index].href}"]`)).toBeInViewport();
   }
 });
@@ -345,6 +347,8 @@ test('search and year combine and recover from an empty result', async ({ page }
 test('field notes cover the featured event and link to the other routes', async ({ page }) => {
   await page.goto('/field-notes/');
   await expect(page.getByRole('main')).toContainText(/Cyber Apocalypse/i);
+  await expect(page.locator('.recap-results')).toContainText(records.spotlight.points.toLocaleString('en-GB'));
+  await expect(page.locator('.recap-links a').first()).toHaveAttribute('href', records.spotlight.report);
   await page.locator('nav a[href="/results/"]:visible').first().click();
   await expect(page).toHaveURL(/\/results\/$/);
 });
@@ -380,10 +384,10 @@ test.describe('Touch layout', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 30);
   });
 
-  test('a downward touch swipe settles at contact using the same canvas', async ({ page }) => {
+  test('a downward touch swipe settles at the featured result using the same canvas', async ({ page }) => {
     await page.goto('/');
     const canvas = await ready(page).locator('canvas').elementHandle();
-    const end = await page.locator('#contact').evaluate(el => (el as HTMLElement).offsetTop);
+    const end = await homeTravel(page);
     await swipe(page, page.locator('.grab'), -4, -300);
     await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), end)).toBeLessThan(4);
     expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
@@ -467,15 +471,17 @@ test('the missing-page route returns HTTP 404 and a working way home', async ({ 
   await expect(hero(page)).toBeInViewport();
 });
 
-test('magnetic wheel scrolling settles at both resting shots and stops at contact', async ({ page }) => {
+test('magnetic wheel scrolling lands on the result and lets the visitor continue', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveClass(/\blenis\b/);
-  const end = await page.locator('#contact').evaluate(el => (el as HTMLElement).offsetTop);
+  const end = await homeTravel(page);
   await page.mouse.wheel(0, 280);
   await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), end)).toBeLessThan(4);
-  await expect(page.locator('.film-stop[data-active]')).toHaveId('contact');
+  await expect(page.locator('.film-stop[data-active]')).toHaveId('featured');
   await page.mouse.wheel(0, 420);
-  await expect(page.locator('.film-stop[data-active]')).toHaveId('contact');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(end + 300);
+  await page.goto('/#featured');
+  await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), end)).toBeLessThan(4);
   await page.mouse.wheel(0, -290);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(4);
   await expect(page.locator('.film-stop[data-active]')).toHaveId('identity');
@@ -487,8 +493,26 @@ test('scrolling the desktop light table keeps the open member selected', async (
   await page.goto('/members/#' + encodeURIComponent(last.id));
   const active = page.locator('.profile[data-active]');
   await expect(active).toHaveId(last.id);
-  await page.mouse.wheel(0, -500);
+  await page.mouse.wheel(0, -await page.evaluate(() => scrollY));
   await expect(page.getByRole('heading', { name: 'Members' })).toBeInViewport();
   await expect(active).toHaveId(last.id);
   await expect(page.getByRole('navigation', { name: 'Choose a member' }).getByRole('link')).toHaveCount(roster.length);
+});
+
+test('the extended landing page leads to real content and ends at Contact', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const next = page.getByRole('link', { name: 'Featured result' });
+  await next.press('Enter');
+  await expect(page.locator('#featured h2')).toBeFocused();
+  await expect(page.locator('#featured a')).toHaveAttribute('href', '/results/');
+  await expect(page.locator('.home-portraits a').first()).toHaveAttribute('href', '/members/#' + roster[0].id);
+  await expect(page.locator('.home-notes a')).toHaveAttribute('href', '/field-notes/');
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByText('Contact', { exact: true }).press('Enter');
+  await expect(page).toHaveURL(/#contact$/);
+  await expect(page.locator('#home-contact-title')).toBeFocused();
+  await expect(page.locator('#contact a').filter({hasText: 'CTFtime'})).toHaveAttribute('href', records.source);
+  await expect(page.locator('.film-viewport')).not.toBeInViewport();
+  await page.getByRole('link', { name: 'Return to the flag' }).press('Enter');
+  await expect(hero(page)).toBeFocused();
 });

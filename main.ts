@@ -2,7 +2,7 @@ import gsap from 'gsap';
 import Lenis from 'lenis';
 import { makeChapterMotion } from './chapter-motion';
 import { playOpening } from './opening-reel';
-import { filmProgress, readingIndex, stops } from './flag-track';
+import { filmProgress, filmTravel, readingIndex, stops } from './flag-track';
 
 export function attachInterface() {
   const stage = document.querySelector<HTMLElement>('.film');
@@ -12,14 +12,13 @@ export function attachInterface() {
   const { signal } = owner;
   const panels = [...film.querySelectorAll<HTMLElement>('.film-stop')];
   const chapters = makeChapterMotion(panels);
-  const returnLink = film.querySelector<HTMLAnchorElement>('.return-top');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const plates = film.querySelectorAll('.velvet-stage img');
   const dust = film.querySelector('.studio-dust');
   let track: gsap.core.Timeline | undefined;
   let lenis: Lenis | undefined;
-  let current = -1, frame = 0, progress = 0, magnet: number | undefined;
-  let gesture = 0, touchStart = 0, settling = false;
+  let current = -1, frame = 0, progress = 0, renderedProgress = -1, magnet: number | undefined;
+  let gesture = 0, gestureFrom = 0, touchStart = 0, settling = false;
 
   function select(index: number, direction: number, animated: boolean) {
     if (index === current) return;
@@ -29,9 +28,7 @@ export function attachInterface() {
       el.inert = i !== index;
       el.toggleAttribute('data-active', i === index);
     });
-    if (returnLink) returnLink.inert = index !== 1;
     film.dataset.scene = stops[index].id;
-    document.dispatchEvent(new CustomEvent('flag:reading', { detail: index }));
   }
 
   function stopMagnet(interrupt = false) {
@@ -52,10 +49,14 @@ export function attachInterface() {
     clearTimeout(magnet);
     magnet = window.setTimeout(() => {
       if (!lenis || !gesture || document.querySelector('[role="dialog"]')) return;
-      const p = filmProgress();
-      const next = gesture > 0 ? p > .115 : p > .88;
-      const destination = next ? panels[1].offsetTop : 0;
+      const end = filmTravel(film);
+      const p = filmProgress(film);
+      const direction = gesture;
       gesture = 0;
+      // Decide by where the gesture began, including a touch flick with momentum.
+      if (gestureFrom > end + 4 || (direction > 0 && gestureFrom >= end - 4)) return;
+      const next = direction > 0 ? p > .115 : p > .88;
+      const destination = next ? end : 0;
       if (Math.abs(destination - scrollY) < 3) return;
       settling = true;
       lenis.scrollTo(destination, {
@@ -94,14 +95,16 @@ export function attachInterface() {
 
   function follow(animated = true) {
     frame = 0;
-    const next = filmProgress();
+    const next = filmProgress(film);
     const direction = next < progress ? -1 : 1;
     progress = next;
+    if (renderedProgress === progress && animated) return;
+    renderedProgress = progress;
     track?.progress(progress);
     film.style.setProperty('--opening-travel', String(motion.matches ? 0 : Math.min(1, Math.max(0, (progress - .12) / .55))));
     const blend = gsap.utils.clamp(0, 1, (progress - .36) / .53);
     film.style.setProperty('--stage-cut', String(motion.matches ? Number(readingIndex(progress)) : blend * blend * (3 - 2 * blend)));
-    document.body.style.setProperty('--hem-shade', String(gsap.utils.clamp(0, 1, (progress - .43) / .3)));
+    film.style.setProperty('--hem-shade', String(gsap.utils.clamp(0, 1, (progress - .43) / .3)));
     select(readingIndex(progress), direction, animated);
     if (animated) scheduleMagnet();
   }
@@ -125,13 +128,20 @@ export function attachInterface() {
       location.replace(query ? '/results/?q=' + encodeURIComponent(query) + '#all-results' : '/results/');
       return;
     }
-    setScroll(id === 'contact' ? panels[1].offsetTop : 0);
+    if (id === 'featured') setScroll(filmTravel(film));
+    else if (id === 'contact') {
+      const contact = document.getElementById(id);
+      if (contact) setScroll(contact.getBoundingClientRect().top + scrollY);
+    } else if (id === 'identity' || id === 'top') setScroll(0);
     follow(false);
   }
 
   function navigate(anchor: HTMLElement, hash: string, focus: boolean) {
     if (location.hash !== hash) history.pushState(history.state, '', hash);
-    setScroll(anchor.offsetTop, focus || motion.matches);
+    const top = anchor === panels[0] ? 0 : anchor === panels[1]
+      ? filmTravel(film)
+      : anchor.getBoundingClientRect().top + scrollY;
+    setScroll(top, focus || motion.matches);
     if (focus) {
       follow(false);
       anchor.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true });
@@ -144,7 +154,7 @@ export function attachInterface() {
     if (!link || event.defaultPrevented || event.button || event.metaKey ||
         event.ctrlKey || event.shiftKey || event.altKey ||
         link.origin !== location.origin || link.pathname !== location.pathname) return;
-    const anchor = link.hash === '#top' ? panels[0] : panels.find(el => '#' + el.id === link.hash);
+    const anchor = link.hash === '#top' ? panels[0] : [...panels, document.getElementById('contact')].find(el => el && '#' + el.id === link.hash);
     if (!anchor) return;
     event.preventDefault();
     navigate(anchor, link.hash, event.detail === 0);
@@ -155,6 +165,7 @@ export function attachInterface() {
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         !(event.target instanceof HTMLElement) ||
         event.target.closest('a, button, input, select, textarea, [contenteditable], [role="dialog"]')) return;
+    if (scrollY > filmTravel(film) + 3) return;
     const next = panels[current + (event.key === 'ArrowLeft' ? -1 : 1)];
     if (!next) return;
     event.preventDefault();
@@ -165,11 +176,14 @@ export function attachInterface() {
     if (!lenis || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
         document.querySelector('[role="dialog"]')) return;
     if (settling) stopMagnet(true);
-    gesture = Math.sign(event.deltaY);
+    const direction = Math.sign(event.deltaY);
+    if (gesture !== direction) gestureFrom = scrollY;
+    gesture = direction;
     scheduleMagnet();
   }, { signal, passive: true, capture: true });
   addEventListener('touchstart', event => {
     stopMagnet(true);
+    gestureFrom = scrollY;
     touchStart = event.touches.length === 1 ? event.touches[0].clientY : 0;
   }, { signal, passive: true });
   addEventListener('touchend', event => {
@@ -183,7 +197,7 @@ export function attachInterface() {
   }, { signal, passive: true });
   addEventListener('touchcancel', () => { touchStart = 0; }, { signal });
   addEventListener('pointermove', event => {
-    if (motion.matches || event.pointerType !== 'mouse') return;
+    if (motion.matches || scrollY > filmTravel(film) || event.pointerType !== 'mouse') return;
     film.style.setProperty('--look-x', String(event.clientX / innerWidth - .5));
     film.style.setProperty('--look-y', String(event.clientY / innerHeight - .5));
   }, { signal, passive: true });
@@ -195,10 +209,10 @@ export function attachInterface() {
   addEventListener('popstate', restore, { signal });
   addEventListener('scroll', schedule, { signal, passive: true });
   addEventListener('resize', schedule, { signal });
-  motion.addEventListener('change', () => { configureScroll(); schedule(); }, { signal });
+  motion.addEventListener('change', () => { configureScroll(); follow(false); }, { signal });
 
-  restore();
   configureScroll();
+  restore();
   const stopOpening = playOpening(film, motion);
   document.dispatchEvent(new Event('flag:route'));
   return () => {
@@ -209,6 +223,5 @@ export function attachInterface() {
     owner.abort();
     lenis?.destroy();
     cancelAnimationFrame(frame);
-    document.body.style.removeProperty('--hem-shade');
   };
 }

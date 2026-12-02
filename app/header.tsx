@@ -4,7 +4,6 @@ import { Dialog } from '@base-ui/react/dialog';
 import { ArrowUpRight, Equal, Volume2, VolumeX, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { filmProgress, readingIndex } from '../flag-track';
 import { BrandLink, BrandMark } from './brand';
 const links = [
   ['Home', '/#top'],
@@ -15,26 +14,22 @@ const links = [
 ];
 export function Header() {
   const path = usePathname();
-  const members = path === '/members' || path === '/members/';
-  const [active, setActive] = useState(members ? 'Members' : 'Home');
+  const [atContact, setAtContact] = useState(false);
   const [on, setOn] = useState(false);
   const [open, setOpen] = useState(false);
+  const active = path === '/'
+    ? atContact ? 'Contact' : 'Home'
+    : (links.find(([, href]) => href.replace(/\/$/, '') === path.replace(/\/$/, ''))?.[0] ?? '');
+
   useEffect(() => {
-    function track() {
-      const i = readingIndex(filmProgress());
-      setActive(
-        path === '/'
-          ? i === 1
-            ? 'Contact'
-            : 'Home'
-          : (links.find(
-              ([, href]) => href.replace(/\/$/, '') === path.replace(/\/$/, ''),
-            )?.[0] ?? ''),
-      );
-    }
-    track();
-    document.addEventListener('flag:reading', track);
-    return () => document.removeEventListener('flag:reading', track);
+    if (path !== '/') return;
+    const footer = document.getElementById('contact');
+    if (!footer) return;
+    const observer = new IntersectionObserver(([entry]) => setAtContact(entry.isIntersecting), {
+      rootMargin: '-54% 0px -12% 0px',
+    });
+    observer.observe(footer);
+    return () => observer.disconnect();
   }, [path]);
   const trackName = path.includes('/members')
     ? 'window'
