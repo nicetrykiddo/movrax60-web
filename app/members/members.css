@@ -32,8 +32,8 @@ body:has(.roster) .bar {
   margin-bottom: clamp(28px, 2.9vw, 46px);
 }
 .roster-heading h1 {
-  font: 400 clamp(72px, 7.05vw, 120px)/.94 var(--serif);
-  letter-spacing: -.02em;
+  font: 650 clamp(54px, 7.05vw, 120px)/.94 'Syne', 'DM Sans', sans-serif;
+  letter-spacing: -.08em;
 }
 .roster-heading .eyebrow { white-space: nowrap; }
 
@@ -53,15 +53,16 @@ body:has(.roster) .bar {
 .member-slide {
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: clamp(9px, 1.25vw, 21px);
+  gap: clamp(7px, .85vw, 13px);
   order: var(--slide-order);
-  padding: clamp(18px, 2.8vw, 44px) clamp(13px, 1.95vw, 32px) clamp(12px, 1.4vw, 21px);
-  transition: transform 160ms var(--ease), border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+  padding: 0 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: transform 200ms var(--ease);
 }
-.member-slide:is(:hover, :focus-visible, [aria-current]) {
-  border-color: #e2a783;
-  box-shadow: 0 10px 22px #0009, 0 0 0 1px #e2a78336, inset 0 1px #ffd7ae57;
-}
+.member-slide[aria-current] .slide-label { color: var(--copper); }
 @media (hover: hover) {
   .member-slide:hover { transform: translateY(-3px); }
 }
@@ -75,7 +76,7 @@ body:has(.roster) .bar {
   border-radius: 4px;
   border: 1px solid #000b;
 }
-.slide-image { transition: scale 320ms var(--ease), filter 260ms ease; }
+.slide-image { border-radius: 0; border: 0; transition: scale 320ms var(--ease), filter 260ms ease; }
 @media (hover: hover) {
   .member-slide:hover .slide-image { scale: 1.04; filter: brightness(1.11); }
 }
@@ -111,8 +112,8 @@ body:has(.roster) .bar {
 @keyframes profile-open { from { opacity: .35; transform: translateY(6px); } }
 
 .profile h2 {
-  font: 400 clamp(42px, 6.2vw, 98px)/.94 var(--serif);
-  letter-spacing: -.02em;
+  font: 620 clamp(38px, 6.2vw, 92px)/.96 'Syne', 'DM Sans', sans-serif;
+  letter-spacing: -.065em;
   margin-block: 6px 10px;
   overflow-wrap: anywhere;
 }
@@ -150,10 +151,10 @@ body:has(.roster) .bar {
 @media (max-width: 729px) {
   body:has(.roster) .bar { height: 64px; }
   .roster { padding-block: 110px 42px; }
-  .roster-heading h1 { font-size: clamp(54px, 16vw, 82px); }
-  .roster-heading { margin-bottom: 25px; }
+  .roster-heading h1 { font-size: clamp(40px, 14.3vw, 82px); }
+  .roster-heading { margin-bottom: 25px; gap: 9px; }
   .light-table { gap: 12px; }
-  .member-slide { gap: 9px; padding: 12px 9px 11px; }
+  .member-slide { gap: 9px; padding: 0 0 11px; }
   .slide-label { font-size: clamp(12px, 3.55vw, 18px); }
   .slide-label svg { width: 14px; height: 14px; }
   .profile { grid-template-columns: 1fr; gap: 22px; }

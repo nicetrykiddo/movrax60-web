@@ -2,7 +2,7 @@ import gsap from 'gsap';
 
 export function playOpening(film: HTMLElement, motion: MediaQueryList) {
   const shutter = film.querySelector<HTMLElement>('.opening-shutter');
-  const plate = film.querySelector<HTMLImageElement>('.satin-plate img');
+  const plate = film.querySelector<HTMLImageElement>('.velvet-stage img');
   const title = film.querySelector('.opening-wordmark');
   if (!shutter || !plate || !title || motion.matches ||
       !['', '#top', '#identity', '#main'].includes(location.hash)) return;
@@ -42,9 +42,10 @@ export function playOpening(film: HTMLElement, motion: MediaQueryList) {
       })
       .to('.shutter-lockup', { y: -10, opacity: 0, duration: .24, ease: 'power2.in' }, .03)
       .to(shutter, { opacity: 0, duration: .42, ease: 'power2.out' }, .12)
-      .fromTo(title, { y: 18, opacity: .55 }, {
-        y: 0, opacity: 1, duration: .61, ease: 'power4.out', clearProps: 'transform,opacity',
-      }, .15);
+      .fromTo(title, { yPercent: 25, opacity: .25, clipPath: 'inset(0 0 44% 0)' }, {
+        yPercent: 0, opacity: 1, clipPath: 'inset(0 0 0% 0)',
+        duration: .73, ease: 'power4.out', clearProps: 'transform,opacity,clipPath',
+      }, .13);
   };
   const ready = () => {
     if (!plate.complete || !flagReady || closing) return;

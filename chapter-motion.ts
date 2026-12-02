@@ -11,7 +11,7 @@ export function makeChapterMotion(panels: HTMLElement[]) {
   function reset(shot: (typeof shots)[number]) {
     shot.edit?.kill();
     shot.panel.removeAttribute('data-outgoing');
-    gsap.set([shot.heading, ...shot.details].filter(Boolean), { clearProps: 'transform,opacity' });
+    gsap.set([shot.heading, ...shot.details].filter(Boolean), { clearProps: 'transform,opacity,clipPath' });
   }
 
   return {
@@ -27,7 +27,7 @@ export function makeChapterMotion(panels: HTMLElement[]) {
       next.edit?.kill();
       next.panel.removeAttribute('data-outgoing');
       if (!reversing) {
-        gsap.set(next.heading, { opacity: 0, y: 28 * direction });
+        gsap.set(next.heading, { opacity: 0, yPercent: 32 * direction, clipPath: 'inset(0 0 36% 0)' });
         if (next.details.length) gsap.set(next.details, { opacity: 0, y: 15 * direction });
       }
 
@@ -35,7 +35,7 @@ export function makeChapterMotion(panels: HTMLElement[]) {
         previous.edit?.kill();
         previous.panel.setAttribute('data-outgoing', '');
         previous.edit = gsap.timeline({ onComplete: () => reset(previous) })
-          .to(previous.heading, { opacity: 0, y: -32 * direction, duration: .48, ease: 'power2.inOut' }, .06);
+          .to(previous.heading, { opacity: 0, yPercent: -31 * direction, clipPath: 'inset(28% 0 0 0)', duration: .48, ease: 'power2.inOut' }, .06);
         if (previous.details.length) {
           previous.edit.to(previous.details, {
             opacity: 0, y: -14 * direction, duration: .29, stagger: .025, ease: 'power2.inOut',
@@ -43,7 +43,7 @@ export function makeChapterMotion(panels: HTMLElement[]) {
         }
       }
       next.edit = gsap.timeline({ onComplete: () => reset(next) })
-        .to(next.heading, { opacity: 1, y: 0, duration: .72, ease: 'power3.out' }, .14);
+        .to(next.heading, { opacity: 1, yPercent: 0, clipPath: 'inset(0% 0 0% 0)', duration: .72, ease: 'power3.out' }, .14);
       if (next.details.length) {
         next.edit.to(next.details, { opacity: 1, y: 0, duration: .42, stagger: .045, ease: 'power2.out' }, .30);
       }

@@ -158,7 +158,7 @@ export function mountTextile() {
   surface.append(renderer.domElement);
   renderer.setClearColor(0x1b1b1b, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.16;
+  renderer.toneMappingExposure = 1.09;
   const weave = makeSilkWeave(renderer.capabilities.getMaxAnisotropy());
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(35, 1, 0.1, 65);
@@ -273,13 +273,17 @@ export function mountTextile() {
     last = now;
     const quiet = reduce.matches;
     const charge = Math.sin(progress * Math.PI) ** 2;
+    const cameraTime = quiet ? stops[reading].at : progress;
+    const outro = smooth(.48, 1, cameraTime);
+    key.intensity = lerp(2.8, 2.18, outro);
+    bounce.intensity = lerp(1.05, .88, outro);
+    rim.intensity = lerp(2.4, 2.73, outro);
     if (!quiet) {
       simulation.advance(dt, charge * 1.15);
       lightTime += dt;
-      rim.intensity = 2.4 + 0.22 * Math.sin(lightTime * 0.7) + charge * .55;
+      rim.intensity += .22 * Math.sin(lightTime * .7) + charge * .55;
     }
     look = lerp(look, quiet ? 0 : pointer, quiet ? 1 : 1 - Math.exp(-dt * 10));
-    const cameraTime = quiet ? stops[reading].at : progress;
     cameraPose(cameraTime, pose);
     let [u, v, yaw, pitch, dist, fx, fy] = pose;
     flagSurface(u, v, target);
@@ -288,7 +292,7 @@ export function mountTextile() {
       const ending = smooth(.4, 1, cameraTime);
       dist = Math.max(dist, lerp(7.36, 8.1, ending) / camera.aspect);
       fx = lerp(.535, .507, ending);
-      fy = lerp(.51, .36, ending);
+      fy = lerp(.49, .36, ending);
     } else {
       dist = Math.max(dist, 7.4 / camera.aspect);
       if (height <= 540) {

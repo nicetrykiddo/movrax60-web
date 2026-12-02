@@ -14,7 +14,7 @@ export function attachInterface() {
   const chapters = makeChapterMotion(panels);
   const returnLink = film.querySelector<HTMLAnchorElement>('.return-top');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const image = film.querySelector('.satin-plate img');
+  const plates = film.querySelectorAll('.velvet-stage img');
   const dust = film.querySelector('.studio-dust');
   let track: gsap.core.Timeline | undefined;
   let lenis: Lenis | undefined;
@@ -78,10 +78,10 @@ export function attachInterface() {
       film.style.removeProperty('--look-y');
       return;
     }
-    if (image && dust) {
+    if (plates.length && dust) {
       track ??= gsap.timeline({ paused: true })
-        .fromTo(image, { scale: 1.015, xPercent: 0 }, { scale: 1.11, xPercent: -1.8, duration: .55, ease: 'sine.inOut' }, 0)
-        .to(image, { scale: 1.05, xPercent: 1.2, duration: .45, ease: 'sine.inOut' }, .55)
+        .fromTo(plates, { scale: 1.04, xPercent: 0 }, { scale: 1.16, xPercent: -2, duration: .55, ease: 'sine.inOut' }, 0)
+        .to(plates, { scale: 1.06, xPercent: .5, duration: .45, ease: 'sine.inOut' }, .55)
         .fromTo(dust, { xPercent: 0, yPercent: 0 }, { xPercent: 7, yPercent: -3, duration: 1, ease: 'sine.inOut' }, 0);
     }
     lenis = new Lenis({
@@ -99,6 +99,8 @@ export function attachInterface() {
     progress = next;
     track?.progress(progress);
     film.style.setProperty('--opening-travel', String(motion.matches ? 0 : Math.min(1, Math.max(0, (progress - .12) / .55))));
+    const blend = gsap.utils.clamp(0, 1, (progress - .36) / .53);
+    film.style.setProperty('--stage-cut', String(motion.matches ? Number(readingIndex(progress)) : blend * blend * (3 - 2 * blend)));
     document.body.style.setProperty('--hem-shade', String(gsap.utils.clamp(0, 1, (progress - .43) / .3)));
     select(readingIndex(progress), direction, animated);
     if (animated) scheduleMagnet();

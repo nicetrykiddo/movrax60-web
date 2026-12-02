@@ -63,7 +63,7 @@ export default function MembersPage() {
                 loading="lazy"
               />
               <div className="profile-details">
-                <p className="eyebrow">{member.handle === 'nicetrykiddo' ? 'Captain' : 'Player'}</p>
+                {member.handle === 'nicetrykiddo' && <p className="eyebrow">Captain</p>}
                 <h2 id={member.id + '-title'} tabIndex={-1}>{member.label}</h2>
                 {member.handle && member.handle !== member.label && <p className="profile-handle">{member.handle}</p>}
                 {member.bio && <p className="profile-bio">{member.bio}</p>}

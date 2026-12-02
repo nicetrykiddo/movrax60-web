@@ -260,20 +260,6 @@ body:has(.home) .bar { position: fixed; }
   letter-spacing: -.02em;
   margin: 8px 0 24px;
 }
-.lede { max-width: 36ch; color: var(--ghost); font-size: clamp(15px, 1.3vw, 19px); }
-.lede + .action { margin-top: 25px; }
-.contact-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 11px 18px;
-  list-style: none;
-  padding: 0;
-  margin: 15px 0 4px;
-  color: var(--ghost);
-  font-size: 13px;
-}
-.pending { color: var(--ghost); font-size: 11px; }
-
 .film[data-playing] {
   height: calc(var(--passage) + 100dvh);
   display: flow-root;

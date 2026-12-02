@@ -48,14 +48,17 @@ export default function HomePage() {
         id="main"
       >
         <div className="studio-backdrop" aria-hidden="true" />
-        <picture className="satin-plate" aria-hidden="true">
-          <source media="(max-width: 729px) and (orientation: portrait)" srcSet="/scenes/satin-stage-portrait.webp" />
-          <img src="/scenes/satin-stage.webp" alt="" width={1672} height={941} fetchPriority="high" />
-        </picture>
+        <div className="velvet-stage" aria-hidden="true">
+          <picture>
+            <source media="(max-width: 729px) and (orientation: portrait)" srcSet="/scenes/velvet-portrait.webp" />
+            <img src="/scenes/velvet-entry.webp" alt="" width={2160} height={1200} fetchPriority="high" />
+          </picture>
+          <img className="velvet-outro" src="/scenes/velvet-outro.webp" alt="" width={2160} height={1200} decoding="async" />
+        </div>
         <div className="stage-fallback" aria-hidden="true" />
         <div className="studio-dust" aria-hidden="true" />
         <Stop index={0}>
-          <h1 tabIndex={-1}><span className="opening-wordmark">movrax60</span></h1>
+          <h1 tabIndex={-1}><span className="opening-wordmark">movrax<span>60</span></span></h1>
         </Stop>
         <div className="opening-stage">
           <button className="crest-toggle" type="button" aria-label="Reveal the crest" aria-expanded="false" aria-controls="crest-turn">
@@ -76,21 +79,13 @@ export default function HomePage() {
           <p className="crest-status" role="status" />
         </div>
         <Stop index={1}>
-          <h2 tabIndex={-1}>Get in touch.</h2>
-          <p className="lede">CTF invites, collaborations and hellos.</p>
+          <h2 tabIndex={-1}>Contact</h2>
           <a className="action" href={records.source}>
-            Find us on CTFtime <ArrowUpRight />
+            CTFtime <ArrowUpRight aria-hidden="true" />
           </a>
-          <ul className="contact-links">
-            {records.contacts.map(({ label, url }) => (
-              <li key={label}>
-                {url ? <a href={url}>{label} ↗</a> : <span>{label}</span>}
-              </li>
-            ))}
-          </ul>
-          {records.contacts.some((c) => !c.url) && (
-            <small className="pending">More links coming soon</small>
-          )}
+          {records.contacts.filter(({ url }) => url).map(({ label, url }) => (
+            <a key={label} className="action" href={url}>{label} <ArrowUpRight aria-hidden="true" /></a>
+          ))}
         </Stop>
         <button
           className="grab"
@@ -99,13 +94,13 @@ export default function HomePage() {
           tabIndex={-1}
         />
         <div className="film-foot">
-          <a className="return-top" href="#top">
-            <ArrowUp /> Return to the flag
+          <a className="return-top" href="#top" aria-label="Return to the flag">
+            <ArrowUp aria-hidden="true" />
           </a>
         </div>
         <div className="opening-shutter" aria-hidden="true" hidden>
           <div className="shutter-light" />
-          <div className="shutter-lockup"><BrandMark /><span>movrax60</span></div>
+          <div className="shutter-lockup"><BrandMark /></div>
         </div>
       </main>
     </div>
