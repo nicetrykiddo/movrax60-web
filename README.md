@@ -55,6 +55,26 @@ magick /tmp/combined.png -quality 89 -define webp:method=5 public/silk/light.web
 magick /tmp/normal.png -resize 2560 -quality 82 public/silk/normal.webp
 ```
 
+### Rebuild the architecture
+
+Edit the shared stone, bronze, glass and lighting in `art/keep/bay.py`. The default build unwraps a single arch and bakes light with neighboring arches present. The tower has its own lower-resolution atlas for distant views. Rebuild only the model you changed, or both after a material change.
+
+```sh
+blender -b -t 6 --python-exit-code 1 -P art/keep/bay.py
+npx gltfpack -i /tmp/arcade.glb -o public/models/arcade.glb -cc -vpf -vp 16 -vtf -vt 16 -vn 12 -kn -kv
+magick /tmp/bay-COMBINED.png -quality 92 public/keep/stone.webp
+magick /tmp/bay-NORMAL.png -resize 1536 -quality 83 public/keep/relief.webp
+magick /tmp/bay-ROUGHNESS.png -resize 1024 -quality 86 public/keep/rough.webp
+
+ASSET=tower SIZE=1536 SPP=20 blender -b -t 6 --python-exit-code 1 -P art/keep/bay.py
+npx gltfpack -i /tmp/tower.glb -o public/models/tower.glb -cc -kv -kn -vpf -vtf -vt 16 -vp 16 -vn 12 -si 0.5
+magick /tmp/tower-COMBINED.png -quality 88 public/keep/tower.webp
+```
+
+Keep `-kv` so the UV coordinates survive compression. The browser loads the textures separately. Run `npx playwright test tests/chapters.spec.ts` after packing. In the preview, check the lamp reflections as the camera moves through the first arch.
+
+### Credits
+
 - The crest's metal finish uses [Scratches 005, ambientCG](https://ambientcg.com/view?id=Scratches005), released under CC0.
 - The paper grain uses [Grey Plaster 02, Poly Haven](https://polyhaven.com/a/grey_plaster_02), released under CC0.
 - Projector from the previous design by [Jeremy Yap](https://unsplash.com/photos/J39X2xX_8CQ).
