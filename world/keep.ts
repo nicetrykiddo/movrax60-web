@@ -123,6 +123,49 @@ export function keep(scene: T.Scene) {
     for (const side of [-1, 1])
       block(side * 2.84, -2.281, 7 - n * 1.51, 0.04, 0.015, 1.51, brass);
   }
+  for (const z of [-6.91, -60]) {
+    block(0, -2.43, z, 8.2, 0.29, 0.47);
+    block(0, -2.282, z, 8.2, 0.018, 0.034, brass);
+  }
+  const iron = new T.MeshStandardMaterial({
+    color: 0x354152,
+    metalness: 0.58,
+    roughness: 0.37,
+  });
+  function rail(x: number, z: number, dx: number, dz: number, length: number) {
+    for (const [y, width, h, m] of [
+      [-2.14, 0.43, 0.29, stone],
+      [-1.97, 0.45, 0.055, stone],
+      [-1.32, 0.16, 0.1, iron],
+      [-1.26, 0.17, 0.024, brass],
+    ] as const)
+      block(x, y, z, dx * length + dz * width, h, dz * length + dx * width, m);
+    const count = Math.round(length / 0.22);
+    for (let i = 1; i < count; i++) {
+      const d = (i / count - 0.5) * length;
+      block(x + dx * d, -1.65, z + dz * d, 0.032, 0.64, 0.032, iron);
+      block(x + dx * d, -1.48, z + dz * d, 0.061, 0.044, 0.061, brass);
+    }
+  }
+  function post(x: number, z: number) {
+    block(x, -1.75, z, 0.34, 1.1, 0.34);
+    for (const [y, w, h, m] of [
+      [-2.07, 0.48, 0.34, stone],
+      [-1.31, 0.39, 0.09, brass],
+      [-1.2, 0.47, 0.14, stone],
+      [-1.11, 0.37, 0.04, iron],
+    ] as const)
+      block(x, y, z, w, h, w, m);
+  }
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 2; j++) {
+      rail(side * 3.93, -61.35 - j * 2.7, 0, 1, 2.7);
+      rail(side * (0.5 + j) * 1.965, -65.4, 1, 0, 1.965);
+      post(side * 3.93, -60 - j * 2.7);
+      post(side * (j + 1) * 1.965, -65.4);
+    }
+  }
+  post(0, -65.4);
   scene.add(draft);
   for (const [target, parts] of [
     [scene, batches],
