@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
+import { random } from './material';
 
 const noiseFunctions = ` float hash(vec2 p){
  vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
@@ -25,23 +25,24 @@ export function range(scene: T.Scene) {
       depthWrite: false,
       uniforms: { time: { value: 0 } },
       vertexShader: `varying vec3 ray;
- void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ void main(){ray=position-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `
  varying vec3 ray;
  uniform float time;
 ${noiseFunctions}
  void main(){
  vec3 r=normalize(ray);
- vec3 sun=normalize(vec3(.44,.19,-1.));
+ vec3 sun=normalize(vec3(.44,.37,-1.));
  float d=length(r-sun);
  float f=exp(-abs(r.y)*6.);
  vec3 c=mix(vec3(.009,.022,.062),vec3(.45,.63,.85),f);
  vec2 uv=r.xz/(max(.025,r.y+.13))*.89;
- float n=fbm(uv+vec2(.011*time,.0));
+ float n=fbm(uv-vec2(.011*time,.0));
  c=mix(c,vec3(.022,.047,.102),.76*smoothstep(.39,.75,n));
  c+=vec3(.36,.51,.69)*exp(-d*5.)*(1.45-n);
- c+=vec3(1.,.92,.78)*(.67*exp(-d*29.)+1.-smoothstep(.023,.024,d))*(1.-smoothstep(.53,.75,n));
- c+=.3*pow(hash(floor(gl_FragCoord.xy)),550.)*smoothstep(.12,.32,r.y);
+ c+=vec3(1.,.92,.78)*(.67*exp(-d*29.)+1.-smoothstep(.014,.015,d))*(1.-smoothstep(.53,.75,n));
+ c+=.2*pow(hash(floor(uv*390.)),550.)*smoothstep(.22,.45,r.y);
+ c=mix(c,vec3(.045,.082,.128),1.-smoothstep(-.22,.02,r.y));
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -49,75 +50,135 @@ ${noiseFunctions}
   );
   sky.renderOrder = 5;
   scene.add(sky);
-  const noise = new ImprovedNoise();
-  for (let layer = 0; layer < 3; layer++) {
-    const geo = new T.PlaneGeometry(340, 65, 294, 75);
+  const uniforms = sky.material.uniforms;
+  const air = `
+    uniform float time;
+    varying vec3 point;
+    ${noiseFunctions}
+    vec3 haze(vec3 c) {
+      vec3 ray=point-cameraPosition;
+      float dist=length(ray);
+      float glow=pow(max(0.,dot(normalize(ray),normalize(vec3(.44,.37,-1.)))),12.);
+      vec3 air=vec3(.125,.205,.325)+glow*vec3(.33,.36,.38);
+      float density=.0013*max(0.,dist-18.)*exp(-max(0.,point.y)*.043);
+      vec2 flow=point.xz*.048-vec2(time*.024,0.);
+      float plume=noise(flow)*.62+noise(flow*2.9)*.28+noise(flow*6.)*.1;
+      float veil=1.-smoothstep(-10.,5.,point.y+8.-plume*12.);
+      float mist=veil*smoothstep(5.,42.,dist)*(.17+.59*plume);
+      return mix(c,air,1.-exp(-density-mist));
+    }
+  `;
+  function install(data: ArrayBuffer, strata: T.Texture) {
+    const heights = new Int16Array(data);
+    const geo = new T.PlaneGeometry(288, 144, 512, 256);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i),
-        z = pos.getY(i) + 32.5;
-      let ridge = 0;
-      for (let j = 1; j < 55; j *= 2)
-        ridge +=
-          Math.abs(noise.noise(x * 0.056 * j, z * 0.053 * j, layer + 4.73)) *
-          Math.pow(j, -0.86);
-      const h =
-        (0.23 + ridge) *
-          Math.pow(Math.sin((z / 65) * Math.PI), 1.6) *
-          (13 + layer * 5) +
-        0.09 * Math.abs(x) -
-        11;
-      pos.setXYZ(i, x, h, -71 - z - layer * 24);
+      pos.setXYZ(i, pos.getX(i), heights[i] / 512, pos.getY(i) - 133);
     }
-    geo.computeVertexNormals();
-    const normals = geo.getAttribute('normal');
-    const dye = new T.BufferAttribute(new Float32Array(pos.count * 3), 3);
-    for (let i = 0; i < pos.count; i++) {
-      const altitude = pos.getY(i);
-      const snow = T.MathUtils.smoothstep(
-        altitude +
-          normals.getY(i) * 6 +
-          noise.noise(pos.getX(i), altitude, pos.getZ(i)) * 2,
-        4,
-        9,
-      );
-      const shade = 0.135 + 0.89 * snow;
-      dye.setXYZ(i, shade * 0.9, shade, shade * 1.12);
-    }
-    geo.setAttribute('color', dye);
+    strata.anisotropy = 4;
     const rock = new T.Mesh(
       geo,
-      new T.MeshStandardMaterial({
-        vertexColors: true,
-        color: 0x73839a,
-        roughness: 1,
+      new T.ShaderMaterial({
+        side: T.BackSide,
+        uniforms: { ...uniforms, strata: { value: strata } },
+        vertexShader: `
+        varying vec2 chart;
+        varying vec3 point;
+        void main(){
+          chart=uv;
+          point=position;
+          gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
+        }`,
+        fragmentShader: `
+        uniform sampler2D strata;
+        varying vec2 chart;
+        ${air}
+        void main(){
+          vec3 s=texture2D(strata,chart,-.4).rgb;
+          float fleck=noise(vec2(point.x*6.,point.y*15.+point.z*2.));
+          float ice=smoothstep(.025,.77,s.b+.22*(fleck-.5));
+          vec3 base=mix(vec3(.023,.034,.046),vec3(.49,.63,.84),ice);
+          vec3 light=vec3(.38,.47,.61)*s.r*s.r+vec3(1.05,1.15,1.25)*s.g;
+          gl_FragColor=vec4(haze(base*light*(.76+.48*fleck)),1.);
+          #include <colorspace_fragment>
+        }`,
       }),
     );
+    rock.material.addEventListener('dispose', () => strata.dispose());
     scene.add(rock);
+    const rng = random(94);
+    const fir = new T.BufferGeometry();
+    const vertices: number[] = [],
+      weights: number[] = [];
+    for (let level = 0; level < 6; level++) {
+      const y = level * 0.126;
+      for (let j = 0; j < 9; j++) {
+        const a = (j * 2 * Math.PI) / 9;
+        const r = (1 - y) * (0.12 + rng() * 0.11);
+        vertices.push(
+          0,
+          y + 0.36,
+          0,
+          Math.sin(a) * r,
+          y,
+          Math.cos(a) * r,
+          Math.sin(a + 0.97) * r,
+          y + 0.04,
+          Math.cos(a + 0.97) * r,
+        );
+        weights.push(1, 0.26 + rng() * 0.35, 0.25);
+      }
+    }
+    fir.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+    fir.setAttribute('shade', new T.Float32BufferAttribute(weights, 1));
+    const forest = new T.InstancedMesh(
+      fir,
+      new T.ShaderMaterial({
+        side: T.DoubleSide,
+        uniforms,
+        vertexShader: `
+        attribute float shade;
+        varying float value;
+        varying vec3 point;
+        uniform float time;
+        void main(){
+          point=(instanceMatrix*vec4(position,1.)).xyz;
+          float wave=sin(.72*point.x+.27*point.z-time*1.9);
+          point.x+=position.y*position.y*(.049+.042*wave);
+          value=shade;
+          gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
+        }`,
+        fragmentShader: `
+        varying float value;
+        ${air}
+        void main(){
+          gl_FragColor=vec4(haze(vec3(.014,.036,.043)*value),1.);
+          #include <colorspace_fragment>
+        }`,
+      }),
+      2600,
+    );
+    const tree = new T.Object3D();
+    let count = 0;
+    for (let i = 0; i < 7600 && count < 2600; i++) {
+      const ix = 131 + Math.floor(rng() * 250),
+        iz = 13 + Math.floor(rng() * 94);
+      const y = heights[iz * 513 + ix] / 512;
+      if (y > 4 || y < -11) continue;
+      const size = 0.72 + rng() * 1.65;
+      tree.position.set((ix - 256) * 0.5625, y - 0.3, -61 - iz * 0.5625);
+      tree.rotation.y = rng() * 6.28;
+      tree.scale.set(size * 0.81, size, size * 0.81);
+      tree.updateMatrix();
+      forest.setMatrixAt(count++, tree.matrix);
+    }
+    forest.count = count;
+    scene.add(forest);
   }
-  const cloud = new T.Mesh(
-    new T.PlaneGeometry(350, 350),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: sky.material.uniforms,
-      vertexShader: `varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `
- uniform float time;
- varying vec2 p;
- ${noiseFunctions}
- void main(){
- vec2 q=p*.1+vec2(time*.017,0.);
- float f=fbm(q+fbm(q*1.75));
- gl_FragColor=vec4(mix(vec3(.034,.076,.157),vec3(.49,.67,.85),f),smoothstep(.15,.75,f));
- #include <colorspace_fragment>
- }`,
-    }),
-  );
-  cloud.rotation.x = -Math.PI / 2;
-  cloud.position.set(0, -4.1, -65);
-  scene.add(cloud);
-  return (time: number) => {
-    sky.material.uniforms.time.value = time;
+  return {
+    install,
+    update(time: number) {
+      uniforms.time.value = time;
+    },
   };
 }

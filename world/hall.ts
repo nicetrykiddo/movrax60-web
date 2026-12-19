@@ -101,6 +101,7 @@ export function hall(
   const pos = new T.Vector3();
   return {
     simulation: sim,
+    landscape: sky.install,
     install(
       model: T.Group,
       stone: T.Texture,
@@ -119,7 +120,7 @@ export function hall(
       compact: boolean,
       portrait: boolean,
     ) {
-      sky(time);
+      sky.update(time);
       const aspect = camera.aspect;
       const home = Math.max(compact ? 8.35 : 7.35, 5.59 / aspect);
       const departure = smooth(p, 0, 0.68);

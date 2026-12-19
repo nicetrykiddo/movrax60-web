@@ -452,6 +452,25 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
   }
   const models = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const maps = new THREE.TextureLoader();
+  async function landscape() {
+    const [data, map] = await Promise.allSettled([
+      fetch('/keep/ridge.bin').then((r) => r.arrayBuffer()),
+      maps.loadAsync('/keep/strata.webp'),
+    ]);
+    if (map.status === 'rejected') return;
+    if (
+      disposed ||
+      !world ||
+      data.status === 'rejected' ||
+      data.value.byteLength !== 513 * 257 * 2
+    ) {
+      map.value.dispose();
+      return;
+    }
+    world.landscape(data.value, map.value);
+    surface.dataset.range = '';
+    requestDraw();
+  }
   async function load() {
     const [cloth, light, relief] = await Promise.allSettled([
       models.loadAsync('/models/silk.glb'),
@@ -476,6 +495,7 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     >;
     world = hall(scene, camera, story, flag, light.value, relief.value);
     simulation = world.simulation;
+    void landscape();
     modelLoaded = true;
     ready = true;
     activate();
