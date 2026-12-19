@@ -2,6 +2,7 @@ import * as T from 'three';
 import { random, paint } from './material';
 
 export function keep(scene: T.Scene) {
+  const draft = new T.Group();
   const rng = random(989);
   const grain = paint(512, 512, (c) => {
     c.fillStyle = '#888';
@@ -29,6 +30,8 @@ export function keep(scene: T.Scene) {
   });
   const lamp = new T.MeshBasicMaterial({ color: 0xffdb9a });
   const batches = new Map<T.Material, T.Matrix4[]>();
+  const temporary = new Map<T.Material, T.Matrix4[]>();
+  let preview = false;
   const pivot = new T.Object3D();
   function block(
     x: number,
@@ -44,8 +47,9 @@ export function keep(scene: T.Scene) {
     pivot.rotation.set(0, 0, angle);
     pivot.scale.set(w, h, d);
     pivot.updateMatrix();
-    if (!batches.has(m)) batches.set(m, []);
-    batches.get(m)!.push(pivot.matrix.clone());
+    const list = preview ? temporary : batches;
+    if (!list.has(m)) list.set(m, []);
+    list.get(m)!.push(pivot.matrix.clone());
   }
   function pier(x: number, z: number, h: number, width: number) {
     block(x, h / 2 - 5, z, width, h, width);
@@ -72,6 +76,7 @@ export function keep(scene: T.Scene) {
       );
   }
   for (const side of [-1, 1]) {
+    preview = true;
     for (let i = 0; i < 15; i++) {
       const z = -7 - i * 3.45;
       const x = side * 4.36;
@@ -96,9 +101,10 @@ export function keep(scene: T.Scene) {
       if (i % 5 === 0) {
         const fire = new T.PointLight(0xffb065, 10, 6);
         fire.position.set(side * 3.46, 0.48, z + 0.34);
-        scene.add(fire);
+        draft.add(fire);
       }
     }
+    preview = false;
     for (let i = 0; i < 22; i++) {
       const x = side * (6.6 + rng() * 34),
         z = -11 - rng() * 62;
@@ -121,6 +127,8 @@ export function keep(scene: T.Scene) {
     }
   }
   for (let n = 0; n < 49; n++) {
+    const center = 7 - n * 1.51;
+    preview = center < -7 && center > -59.8;
     for (let k = 0; k < 7; k++)
       block(
         (k - 3) * 1.17,
@@ -133,14 +141,19 @@ export function keep(scene: T.Scene) {
     for (const side of [-1, 1])
       block(side * 2.84, -2.281, 7 - n * 1.51, 0.04, 0.015, 1.51, brass);
   }
-  for (const [material, matrices] of batches) {
-    const batch = new T.InstancedMesh(
-      new T.BoxGeometry(1,1,1),
-      material,
-      matrices.length,
-    );
-    matrices.forEach((m, i) => batch.setMatrixAt(i, m));
-    scene.add(batch);
-  }
-  return { brass };
+  scene.add(draft);
+  for (const [target, parts] of [
+    [scene, batches],
+    [draft, temporary],
+  ] as const)
+    for (const [material, matrices] of parts) {
+      const batch = new T.InstancedMesh(
+        new T.BoxGeometry(1, 1, 1),
+        material,
+        matrices.length,
+      );
+      matrices.forEach((m, i) => batch.setMatrixAt(i, m));
+      target.add(batch);
+    }
+  return { brass, draft };
 }

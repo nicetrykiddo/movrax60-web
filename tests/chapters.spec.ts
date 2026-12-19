@@ -37,3 +37,18 @@ test('navigation and rendered sections follow the same configuration', async ({
       .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('href'))),
   ).toEqual(stops.map((s) => '#' + s.id));
 });
+
+test('both compressed meshes retain texture coordinates and normals',async({request})=>{
+ for(const name of ['arcade','silk']){
+   const res=await request.get('/models/'+name+'.glb');
+   expect(res.ok()).toBe(true);
+   const bytes=await res.body();
+   const model=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+   for(const mesh of model.meshes)for(const part of mesh.primitives){
+     const a=part.attributes;
+     const count=model.accessors[a.POSITION].count;
+     expect(model.accessors[a.TEXCOORD_0].count).toBe(count);
+     expect(model.accessors[a.NORMAL].count).toBe(count);
+   }
+ }
+});

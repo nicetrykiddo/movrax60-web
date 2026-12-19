@@ -475,6 +475,27 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     activate();
     resize();
     progressView = progress;
+    const [model, stone, normal, rough] = await Promise.allSettled([
+      models.loadAsync('/models/arcade.glb'),
+      maps.loadAsync('/keep/stone.webp'),
+      maps.loadAsync('/keep/relief.webp'),
+      maps.loadAsync('/keep/rough.webp'),
+    ]);
+    if (
+      disposed ||
+      model.status === 'rejected' ||
+      stone.status === 'rejected' ||
+      normal.status === 'rejected' ||
+      rough.status === 'rejected'
+    ) {
+      if (model.status === 'fulfilled') releaseResources(model.value.scene);
+      for (const map of [stone, normal, rough])
+        if (map.status === 'fulfilled') map.value.dispose();
+      return;
+    }
+    world.install(model.value.scene, stone.value, normal.value, rough.value);
+    surface.dataset.arcade = '';
+    requestDraw();
   }
   load().catch(() => {
     if (!disposed && !ready) viewport.dataset.failed = '';

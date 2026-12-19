@@ -2,6 +2,7 @@ import * as T from 'three';
 import { ClothSimulation, clothGrid } from '../cloth-response';
 import { wordmark } from './wordmark';
 import { range } from './range';
+import { arcade } from './arcade';
 import { keep } from './keep';
 import { stops } from '../flag-track';
 import { silk } from './light';
@@ -62,7 +63,8 @@ export function hall(
   camera.far = 360;
   scene.fog = new T.FogExp2(0x7798b8, 0.011);
   const sky = range(scene);
-  const { brass } = keep(scene);
+  const { brass, draft } = keep(scene);
+  let release: (() => void) | undefined;
   const pole = new T.Mesh(
     new T.CylinderGeometry(0.033, 0.058, 4.52, 20),
     brass,
@@ -75,6 +77,15 @@ export function hall(
   const pos = new T.Vector3();
   return {
     simulation: sim,
+    install(
+      model: T.Group,
+      stone: T.Texture,
+      relief: T.Texture,
+      rough: T.Texture,
+    ) {
+      release = arcade(scene, model, stone, relief, rough);
+      draft.visible = false;
+    },
     update(
       p: number,
       time: number,
@@ -141,6 +152,7 @@ export function hall(
       cloth.uniforms.gust.value = 1 - hand.z * 0.85;
     },
     dispose() {
+      release?.();
       sim.dispose();
       light.dispose();
       relief.dispose();
