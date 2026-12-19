@@ -1,4 +1,5 @@
 'use client';
+import { ConditionsMenu } from './conditions';
 import { useState, useEffect } from 'react';
 import { Maximize, Minimize, Pause, Play } from 'lucide-react';
 export function Playback() {
@@ -14,6 +15,7 @@ export function Playback() {
   }, []);
   return (
     <div className="playback">
+      <ConditionsMenu />
       <button
         className="wind"
         aria-label={paused ? 'Play animation' : 'Pause animation'}
