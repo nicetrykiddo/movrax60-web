@@ -89,13 +89,49 @@ export function arcade(
      #include <colorspace_fragment>
    }`,
   });
+  const glow = new T.InstancedMesh(
+    new T.PlaneGeometry(2.9, 3.3),
+    new T.ShaderMaterial({
+      blending: T.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+      varying vec2 delta;
+      varying float strength;
+      void main(){
+        vec4 eye=viewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+        strength=smoothstep(1.,3.,-eye.z)*(1.-smoothstep(18.,42.,-eye.z));
+        eye.xyz+=normalize(-eye.xyz)*.26;
+        eye.xy+=position.xy;
+        delta=uv-.5;
+        gl_Position=projectionMatrix*eye;
+      }`,
+      fragmentShader: `
+      varying vec2 delta;
+      varying float strength;
+      void main(){
+        float d=length(vec2(delta.x,max(0.,abs(delta.y)-.07)));
+        gl_FragColor=vec4(1.,.56,.24,strength*exp(-d*9.)*.22);
+      }`,
+    }),
+    22,
+  );
   const sections = new T.Group();
   for (let i = 0; i < 11; i++) {
     const bay = new T.Mesh(source.geometry, surface);
     bay.position.z = -7 - i * 4.8;
     sections.add(bay);
+    for (let j = 0; j < 2; j++)
+      glow.setMatrixAt(
+        2 * i + j,
+        new T.Matrix4().makeTranslation(
+          j === 0 ? -3.03 : 3.03,
+          0.68,
+          bay.position.z,
+        ),
+      );
   }
-  scene.add(sections);
+  scene.add(sections, glow);
   return () => {
     stone.dispose();
     relief.dispose();
