@@ -33,14 +33,17 @@ export function range(scene: T.Scene) {
 ${noiseFunctions}
  void main(){
  vec3 r=normalize(ray);
- vec3 sun=normalize(vec3(.44,.37,-1.));
+ vec3 sun=normalize(vec3(.59,.323,-1.));
  float d=length(r-sun);
  float f=exp(-abs(r.y)*6.);
- vec3 c=mix(vec3(.009,.022,.062),vec3(.45,.63,.85),f);
+ vec3 c=mix(vec3(.006,.019,.049),vec3(.46,.57,.69),f);
  vec2 uv=r.xz/(max(.025,r.y+.13))*.89;
- float n=fbm(uv-vec2(.011*wind,.0));
+ vec2 drift=vec2(.011*wind,0.);
+ float n=fbm(uv*vec2(1.6,3.1)-drift);
+ float cirrus=fbm(uv*vec2(2.,8.)-drift*.62);
+ n=.73*n+.27*cirrus;
  c=mix(c,vec3(.022,.047,.102),.76*smoothstep(.39,.75,n));
- c+=vec3(.36,.51,.69)*exp(-d*5.)*(1.45-n);
+ c+=vec3(.84,.64,.46)*exp(-d*4.3)*(1.45-n);
  c+=vec3(1.,.92,.78)*(.67*exp(-d*29.)+1.-smoothstep(.014,.015,d))*(1.-smoothstep(.53,.75,n));
  c+=.2*pow(hash(floor(uv*390.)),550.)*smoothstep(.22,.45,r.y);
  c=mix(c,vec3(.045,.082,.128),1.-smoothstep(-.22,.02,r.y));
@@ -60,13 +63,22 @@ ${noiseFunctions}
     vec3 haze(vec3 c) {
       vec3 ray=point-cameraPosition;
       float dist=length(ray);
-      float glow=pow(max(0.,dot(normalize(ray),normalize(vec3(.44,.37,-1.)))),12.);
-      vec3 air=vec3(.125,.205,.325)+glow*vec3(.33,.36,.38);
-      float density=.0013*max(0.,dist-18.)*exp(-max(0.,point.y)*.043);
+      float glow=pow(max(0.,dot(normalize(ray),normalize(vec3(.59,.323,-1.)))),12.);
+      vec3 air=vec3(.126,.211,.318)+glow*vec3(.46,.35,.29);
+      float density=.0021*max(0.,dist-16.)*exp(-max(0.,point.y)*.078);
       vec2 flow=point.xz*.048-vec2(wind*.024,0.);
       float plume=noise(flow)*.62+noise(flow*2.9)*.28+noise(flow*6.)*.1;
       float veil=1.-smoothstep(-10.,5.,point.y+8.-plume*12.);
       float mist=veil*smoothstep(5.,42.,dist)*(.17+.59*plume);
+      float banks=0.;
+      for(int i=0;i<5;i++){
+        vec3 samplePoint=cameraPosition+ray*(.3+.145*float(i));
+        vec2 q=samplePoint.xz*vec2(.042,.091)-vec2(wind*.036,0.);
+        float cloud=noise(q)+.37*noise(q*3.2)+.18*noise(q*8.);
+        float altitude=samplePoint.y-1.8+3.*sin(samplePoint.z*.19);
+        banks+=smoothstep(.65,1.26,cloud)*exp(-.066*altitude*altitude);
+      }
+      mist+=banks*.43*smoothstep(15.,88.,dist);
       return mix(c,air,1.-exp(-density-mist));
     }
   `;
@@ -100,8 +112,8 @@ ${noiseFunctions}
           float fleck=noise(vec2(point.x*6.,point.y*15.+point.z*2.));
           float ice=smoothstep(.025,.77,s.b+.22*(fleck-.5));
           vec3 base=mix(vec3(.023,.034,.046),vec3(.49,.63,.84),ice);
-          vec3 light=vec3(.38,.47,.61)*s.r*s.r+vec3(1.05,1.15,1.25)*s.g;
-          gl_FragColor=vec4(haze(base*light*(.76+.48*fleck)),1.);
+          vec3 light=vec3(.22,.34,.5)*s.r*s.r+vec3(1.38,1.11,.91)*s.g;
+          gl_FragColor=vec4(haze(base*light*(.87+.26*fleck)),1.);
           #include <colorspace_fragment>
         }`,
       }),

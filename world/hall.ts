@@ -128,7 +128,8 @@ export function hall(
       const outside = smooth(p, stops.length - 1.88, stops.length - 1);
       path.getPoint(p / (stops.length - 1), pos);
       const turn = Math.sin(Math.PI * departure);
-      const side = 1.08 * Math.sin(Math.PI * p * 0.74) * departure;
+      const side =
+        (1.08 - outside * 0.87) * Math.sin(Math.PI * p * 0.74) * departure;
       pos.x = side - 1.95 * turn + x * 0.09;
       pos.y =
         lerp(home * (portrait ? 0.014 : 0.047), 0.14, departure) +
@@ -137,7 +138,7 @@ export function hall(
       pos.z += Math.max(0, home * 1.32 - stops[0].z) * (1 - departure);
       camera.position.copy(pos);
       camera.lookAt(
-        pos.x * 0.64 + 0.74 * departure - 0.1 + x * 0.24,
+        pos.x * 0.64 + 0.74 * departure + outside * 0.87 - 0.1 + x * 0.24,
         pos.y * 0.62 + y * 0.17 + 0.48 * outside,
         pos.z - 9,
       );

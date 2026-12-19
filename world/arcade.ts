@@ -84,6 +84,20 @@ export function arcade(
      }
      c+=bounce;
      c+=vec3(1.,.42,.13)*exp(-lamp*3.)*.22;
+     vec2 local=vec2(abs(point.x)-3.03,spacing);
+     float radius=length(local);
+     float height=abs(point.y-.68);
+     if(radius<.143 && height<.343){
+       float edge=pow(1.-clamp(dot(dir,up),0.,1.),1.4);
+       float ribs=cos(atan(local.y,local.x)*48.);
+       float core=exp(-height*height*18.)*(1.-.69*edge);
+       float glass=.54+.46*core+.046*ribs+.13*(fleck-.5);
+       c=mix(vec3(.31,.108,.024),vec3(1.11,.81,.52),glass*glass);
+       c+=.18*pow(max(ribs,0.),8.);
+     }else if(radius<.29 && height<.56){
+       c*=vec3(.48,.38,.29)*(.73+.54*slate.b);
+       c+=vec3(.34,.17,.06)*pow(abs(n.y),6.);
+     }
      c=mix(c,vec3(.143,.222,.322),1.-exp(-.00032*dot(eye,eye)));
      gl_FragColor=vec4(c,1.);
      #include <colorspace_fragment>
@@ -111,7 +125,7 @@ export function arcade(
       varying float strength;
       void main(){
         float d=length(vec2(delta.x,max(0.,abs(delta.y)-.07)));
-        gl_FragColor=vec4(1.,.56,.24,strength*exp(-d*9.)*.22);
+        gl_FragColor=vec4(1.,.56,.24,strength*exp(-d*8.)*.165);
       }`,
     }),
     22,

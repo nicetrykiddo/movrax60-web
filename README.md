@@ -82,11 +82,13 @@ python3 art/keep/range.py
 python3 art/keep/slate.py
 ```
 
-The first script builds an elevation grid and bakes the sky exposure, direct light and snow coverage into the red, green and blue channels of `strata.webp`. Keep `ridge.bin` and the surface map together. The grid has 513 columns and 257 rows of signed little-endian 16-bit elevations scaled by 512. Adjust the peaks and erosion in `range.py`, then inspect the terrain from the last arch and the terrace. The second script generates a repeating map of stone slopes and mineral variation for `world/arcade.ts`.
+The first script builds an elevation grid and bakes the sky exposure, direct light and snow coverage into the red, green and blue channels of `strata.webp`. Keep `ridge.bin` and the surface map together. The grid has 513 columns and 257 rows of signed little-endian 16-bit elevations scaled by 512. Adjust the height scale and shoreline in `range.py`, then inspect the terrain from the last arch and the terrace. The second script generates a repeating map of stone slopes and mineral variation for `world/arcade.ts`.
 
 `world/wind.ts` exposes wind speed for the cloth and integrated displacement for the trees, mist, cloud cover and flurries. Keep these functions in sync when editing the gusts.
 
 ### Credits
+
+The mountain mesh adapts elevations near Denali from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) accessed on 2026-12-20. United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736. [Data attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
 - The crest's metal finish uses [Scratches 005, ambientCG](https://ambientcg.com/view?id=Scratches005), released under CC0.
 - The paper grain uses [Grey Plaster 02, Poly Haven](https://polyhaven.com/a/grey_plaster_02), released under CC0.
