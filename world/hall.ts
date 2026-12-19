@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { ClothSimulation, clothGrid } from '../cloth-response';
 import { wordmark } from './wordmark';
+import { paint } from './material';
 import { range } from './range';
 import { arcade } from './arcade';
 import { keep } from './keep';
@@ -70,7 +71,30 @@ export function hall(
     brass,
   );
   pole.position.set(-2.32, -0.17, 0);
-  scene.add(pole);
+  const socket = new T.Mesh(
+    new T.CylinderGeometry(0.092, 0.19, 0.2, 24),
+    brass,
+  );
+  socket.position.set(pole.position.x, -2.225, 0);
+  const shade = paint(128, 128, (ctx) => {
+    const fade = ctx.createRadialGradient(64, 64, 8, 64, 64, 64);
+    fade.addColorStop(0, 'rgba(0,3,9,0.86)');
+    fade.addColorStop(0.45, 'rgba(0,3,9,0.26)');
+    fade.addColorStop(1, 'rgba(0,3,9,0)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, 128, 128);
+  });
+  const shadow = new T.Mesh(
+    new T.PlaneGeometry(1.22, 1.22),
+    new T.MeshBasicMaterial({
+      map: shade,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.set(pole.position.x, -2.28, 0);
+  scene.add(pole, socket, shadow);
   const path = new T.CatmullRomCurve3(
     stops.map((stop) => new T.Vector3(0, 0, stop.z)),
   );
@@ -143,7 +167,8 @@ export function hall(
         title.material.opacity = opacity;
       }
       flag.position.y = smooth(p, 0.31, 0.67) * 4.35;
-      pole.position.y = flag.position.y - 0.17;
+      pole.scale.y = 1 + flag.position.y / pole.geometry.parameters.height;
+      pole.position.y = flag.position.y / 2 - 0.17;
 
       pole.visible = p < 0.79;
       flag.visible = p < 0.79;

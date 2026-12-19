@@ -163,7 +163,7 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     reading = chapter(next);
     film.dataset.scene = stops[reading].id;
     if (next > 0.055) crestMix = 0;
-    if (next > 0.5 && drag) cancelGrab();
+    if (next > 0.31 && drag) cancelGrab();
     if (film?.dataset.crest && next > 0.035) crest?.close();
     if (!atFlag()) {
       hoveringSilk = false;
@@ -174,7 +174,10 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     requestDraw();
   }
   function atFlag() {
-    return !!film?.classList.contains('home') && progressView < 0.53;
+    return (
+      !!film?.classList.contains('home') &&
+      Math.max(progress, progressView) < 0.31
+    );
   }
   function resize() {
     width = Math.max(1, surface.clientWidth);
@@ -200,7 +203,9 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     last = now;
     const quiet = reduce.matches;
     const still = quiet || paused;
-    progressView = still ? progress : damp(progressView, progress, 10, dt);
+    progressView = still
+      ? progress
+      : damp(progressView, progress, 12, elapsed / 1000);
     if (Math.abs(progressView - progress) < 0.0004) progressView = progress;
     const cameraTime = quiet ? reading : progressView;
     const showing = film.dataset.crest === 'open';
