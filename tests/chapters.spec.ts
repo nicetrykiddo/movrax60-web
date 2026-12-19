@@ -57,3 +57,28 @@ test('compressed meshes retain texture coordinates and normals', async ({
       }
   }
 });
+
+test('the terrain and stone load and render without shader errors', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /shader|webgl/i.test(message.text()))
+      errors.push(message.text());
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const end = '#' + stops[stops.length - 1].id;
+  await page.goto('/' + end);
+  await expect(
+    page.locator('.loom[data-range][data-arcade][data-towers]'),
+  ).toBeVisible({ timeout: 25000 });
+  await expect(page.locator(end + ' h2')).toBeInViewport();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  expect(errors).toEqual([]);
+});

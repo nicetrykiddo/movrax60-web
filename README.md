@@ -73,6 +73,19 @@ magick /tmp/tower-COMBINED.png -quality 88 public/keep/tower.webp
 
 Keep `-kv` so the UV coordinates survive compression. The browser loads the textures separately. Run `npx playwright test tests/chapters.spec.ts` after packing. In the preview, check the lamp reflections as the camera moves through the first arch.
 
+### Rebuild the terrain and stone
+
+Run these from the repository root with Python, NumPy, SciPy and Pillow installed.
+
+```sh
+python3 art/keep/range.py
+python3 art/keep/slate.py
+```
+
+The first script builds an elevation grid and bakes the sky exposure, direct light and snow coverage into the red, green and blue channels of `strata.webp`. Keep `ridge.bin` and the surface map together. The grid has 513 columns and 257 rows of signed little-endian 16-bit elevations scaled by 512. Adjust the peaks and erosion in `range.py`, then inspect the terrain from the last arch and the terrace. The second script generates a repeating map of stone slopes and mineral variation for `world/arcade.ts`.
+
+`world/wind.ts` exposes wind speed for the cloth and integrated displacement for the trees, mist, cloud cover and flurries. Keep these functions in sync when editing the gusts.
+
 ### Credits
 
 - The crest's metal finish uses [Scratches 005, ambientCG](https://ambientcg.com/view?id=Scratches005), released under CC0.
