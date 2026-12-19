@@ -107,8 +107,9 @@ export function hall(
       stone: T.Texture,
       relief: T.Texture,
       rough: T.Texture,
+      detail: T.Texture,
     ) {
-      release = arcade(scene, model, stone, relief, rough);
+      release = arcade(scene, model, stone, relief, rough, detail);
       draft.visible = false;
     },
     update(

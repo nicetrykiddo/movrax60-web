@@ -501,25 +501,33 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     activate();
     resize();
     progressView = progress;
-    const [model, stone, normal, rough] = await Promise.allSettled([
+    const [model, stone, normal, rough, detail] = await Promise.allSettled([
       models.loadAsync('/models/arcade.glb'),
       maps.loadAsync('/keep/stone.webp'),
       maps.loadAsync('/keep/relief.webp'),
       maps.loadAsync('/keep/rough.webp'),
+      maps.loadAsync('/keep/slate.webp'),
     ]);
     if (
       disposed ||
       model.status === 'rejected' ||
       stone.status === 'rejected' ||
       normal.status === 'rejected' ||
-      rough.status === 'rejected'
+      rough.status === 'rejected' ||
+      detail.status === 'rejected'
     ) {
       if (model.status === 'fulfilled') releaseResources(model.value.scene);
-      for (const map of [stone, normal, rough])
+      for (const map of [stone, normal, rough, detail])
         if (map.status === 'fulfilled') map.value.dispose();
       return;
     }
-    world.install(model.value.scene, stone.value, normal.value, rough.value);
+    world.install(
+      model.value.scene,
+      stone.value,
+      normal.value,
+      rough.value,
+      detail.value,
+    );
     surface.dataset.arcade = '';
     requestDraw();
     const [tower, slate] = await Promise.allSettled([
