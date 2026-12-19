@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Lenis from 'lenis';
 
-import { stops } from '../flag-track';
+import { publicPage } from './site-metadata';
 function focusHeading(target: Element) {
   const heading = target.querySelector<HTMLElement>('h1,h2');
   if (!heading) return;
@@ -15,7 +15,7 @@ function focusHeading(target: Element) {
 export function RouteMotion() {
   const path = usePathname().replace(/\/$/, '');
   useEffect(() => {
-    if (path && !stops.some((stop) => stop.href === path + '/')) return;
+    if (!publicPage(path + '/')) return;
     let initial = true;
     const cancel = () => {
       initial = false;

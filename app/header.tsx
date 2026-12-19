@@ -6,6 +6,7 @@ import { ArrowUpRight, Equal, Volume2, VolumeX, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { chapter, position, stops } from '../flag-track';
+import { publicPage } from './site-metadata';
 import { BrandLink, BrandMark } from './brand';
 import { Playback } from './playback';
 import { usePress } from './press';
@@ -19,7 +20,7 @@ export function Header({
 }) {
   const path = usePathname();
   const [active, setActive] = useState(
-    stops.find((stop) => stop.href === path) ?? stops[0],
+    stops.find((stop) => stop.href === path),
   );
 
   const [on, setOn] = useState(false);
@@ -38,9 +39,9 @@ export function Header({
         window.removeEventListener('scroll', track);
       };
     }
-    setActive(stops.find((stop) => stop.href === path) ?? stops[0]);
+    setActive(stops.find((stop) => stop.href === path));
   }, [path]);
-  const trackName = media[active.sound];
+  const trackName = media[active?.sound ?? 'homeAudio'];
   useEffect(() => {
     if (!on) return;
     const audio = new Audio(trackName);
@@ -67,7 +68,7 @@ export function Header({
     const props = {
       href: dest,
       'aria-current':
-        active.id === stops[index].id ? ('location' as const) : undefined,
+        active?.id === stops[index].id ? ('location' as const) : undefined,
       onClick: () => setOpen(false),
     };
     const title = (
@@ -86,7 +87,7 @@ export function Header({
       </Link>
     );
   });
-  if (!stops.some((stop) => stop.href === path)) return null;
+  if (!publicPage(path)) return null;
   return (
     <header className="bar">
       <BrandLink name={name} />

@@ -20,6 +20,10 @@ export const pages = {
   },
 };
 
+export function publicPage(path: string) {
+  return Object.hasOwn(pages, path);
+}
+
 export function pageMetadata(path: keyof typeof pages, page = pages[path], name = 'movrax60', shareImage = '/scenes/share-card.jpg'): Metadata {
   const image = {
     url: shareImage,

@@ -48,7 +48,7 @@ export function position() {
   const main = document.querySelector('main');
   if (!main) return 0;
   const route = stops.findIndex((stop) => stop.href === location.pathname);
-  if (route > 0) return route;
+  if (location.pathname !== '/') return Math.max(1, route);
   const sections = main.querySelectorAll<HTMLElement>('.chapter');
   const offset = Math.max(0, -main.getBoundingClientRect().top);
   const max = main.offsetHeight - innerHeight;

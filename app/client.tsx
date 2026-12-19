@@ -2,14 +2,14 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { stops } from '../flag-track';
+import { publicPage } from './site-metadata';
 import type { Story } from '../world/hall';
 
 export function World({ story }: { story: Story }) {
   const route = usePathname();
   const source = JSON.stringify(story);
   const host = useRef<HTMLDivElement>(null);
-  const visible = stops.some((stop) => stop.href === route);
+  const visible = publicPage(route);
   useEffect(() => {
     const node = host.current;
     if (!visible || !node) return;
