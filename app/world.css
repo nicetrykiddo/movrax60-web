@@ -75,6 +75,9 @@ body:has(.film-viewport) .brand {
   left: 50%;
   transform: translateX(-50%);
   gap: clamp(16px, 3vw, 56px);
+  max-width: calc(100% - 2 * var(--edge) - 310px);
+  overflow-x: auto;
+  scrollbar-width: none;
   white-space: nowrap;
 }
 .bar .pill-nav a {

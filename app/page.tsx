@@ -210,8 +210,18 @@ export default async function HomePage() {
       </>
     ),
   };
-  for (const { id } of stops)
-    if (!Object.hasOwn(sections, id)) throw Error('Missing section ' + id);
+  for (const { id, label, text } of stops) {
+    if (Object.hasOwn(sections, id)) continue;
+    if (!text) throw Error('Missing section ' + id);
+    sections[id] = (
+      <div className="shot">
+        <div className="caption">
+          <h2>{label}</h2>
+          <p className="report">{text}</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <main className="home film" id="main">
       <script

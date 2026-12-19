@@ -17,7 +17,7 @@ Use `npm run build` and `npm start` for the production build. The repository use
 
 [chapters.json](chapters.json) controls the order, labels, destinations, camera positions and audio choices. Each `id` identifies a section in [app/page.tsx](app/page.tsx). The header and footer derive their links from this list. Keep `identity` first and at least one section after it. Positions along the bridge decrease from 11 at the flag to -58 at the terrace.
 
-To remove a chapter from the scroll, remove its entry. Its standalone route stays available. To add a chapter, add its content to `sections` in `app/page.tsx` and an entry at the corresponding point in `chapters.json`. For a section without a standalone page, use `/#` followed by its ID as the destination. Choose `homeAudio`, `membersAudio` or `resultsAudio`. The camera interpolates the path between neighboring entries. The tracker measures the rendered section heights, so adding members or results requires no new scroll positions.
+To remove a chapter from the scroll, remove its entry. Its standalone route stays available. To insert a text section, add an entry to `chapters.json` with a unique `id`, a `label` for the heading, a `text` string, `href`, `z` and `sound`. For custom layouts, put the JSX under its ID in `sections` in `app/page.tsx` instead of setting `text`. For a section without a standalone page, use `/#` followed by its ID as the destination. Choose `homeAudio`, `membersAudio` or `resultsAudio`. The camera interpolates the path between neighboring entries. The tracker measures the rendered section heights, so adding members or results requires no new scroll positions.
 
 ### Content
 

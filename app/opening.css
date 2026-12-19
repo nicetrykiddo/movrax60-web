@@ -205,6 +205,7 @@
   );
 }
 .caption {
+  overflow-wrap: anywhere;
   width: min(44vw, 740px);
   text-shadow: 0 1px 16px #04101a;
   cursor: auto;
@@ -311,6 +312,7 @@
 }
 .colophon nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 3vw;
 }
 .colophon a {
@@ -322,6 +324,7 @@
   color: white;
 }
 #featured .caption {
+  overflow-wrap: anywhere;
   width: min(50vw, 810px);
 }
 #featured .shot {

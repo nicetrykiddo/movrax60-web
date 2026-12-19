@@ -1,6 +1,7 @@
 import chapters from './chapters.json' with { type: 'json' };
 
-type Stop = {
+export type Stop = {
+  text?: string;
   id: string;
   label: string;
   href: string;
@@ -8,7 +9,9 @@ type Stop = {
   sound: 'homeAudio' | 'membersAudio' | 'resultsAudio';
 };
 
-export function route(entries: typeof chapters): Stop[] {
+export function route(
+  entries: ((typeof chapters)[number] & { text?: string })[],
+): Stop[] {
   if (entries[0]?.id !== 'identity' || entries.length < 2)
     throw Error('Start with identity and include another chapter.');
   const ids = new Set<string>();
@@ -17,6 +20,9 @@ export function route(entries: typeof chapters): Stop[] {
     if (
       !/^[a-z][a-z0-9-]*$/.test(id) ||
       ids.has(id) ||
+      (entry.text !== undefined &&
+        (typeof entry.text !== 'string' || !entry.text.trim())) ||
+      (href.startsWith('/#') && href !== '/#' + id) ||
       !label.trim() ||
       !/^\/(?:[a-z0-9-]+\/|#[a-z0-9-]+)?$/.test(href) ||
       !Number.isFinite(z) ||
@@ -27,7 +33,7 @@ export function route(entries: typeof chapters): Stop[] {
     )
       throw Error('Check chapter ' + id + ' and its position.');
     ids.add(id);
-    return { id, label, href, z, sound };
+    return { ...entry, sound };
   });
 }
 export const stops = route(chapters);
