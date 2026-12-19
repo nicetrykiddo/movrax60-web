@@ -5,7 +5,7 @@ export function usePress(on: boolean) {
     const quiet = matchMedia('(prefers-reduced-motion: reduce)');
     let audio: AudioContext | undefined;
     let sample: AudioBuffer | undefined;
-    function thump() {
+    function thump(x: number, soft = false) {
       if (!window.AudioContext) return;
       audio ??= new AudioContext();
       if (!sample) {
@@ -31,7 +31,12 @@ export function usePress(on: boolean) {
       if (audio.state === 'suspended') void audio.resume();
       const strike = audio.createBufferSource();
       strike.buffer = sample;
-      strike.connect(audio.destination);
+      const volume = audio.createGain();
+      volume.gain.value = soft ? 0.24 : 1;
+      strike.playbackRate.value = soft ? 1.9 : 1;
+      const pan = audio.createStereoPanner();
+      pan.pan.value = Math.max(-0.75, Math.min(0.75, (x / innerWidth) * 2 - 1));
+      strike.connect(volume).connect(pan).connect(audio.destination);
       strike.start();
     }
     function press(e: MouseEvent | KeyboardEvent) {
@@ -46,7 +51,8 @@ export function usePress(on: boolean) {
           ? e.target.closest<HTMLElement>('a,button:enabled')
           : null;
       if (!target) return;
-      if (on && !target.closest('.sound')) thump();
+      if (on && !target.closest('.sound'))
+        thump(e instanceof MouseEvent ? e.clientX : innerWidth / 2);
       if (quiet.matches || target.closest('.skip')) return;
       const scale = target.clientWidth > 200 ? 0.983 : 0.934;
       target.animate(
@@ -59,9 +65,29 @@ export function usePress(on: boolean) {
         { duration: 345, easing: 'cubic-bezier(.22,.67,.26,1)' },
       );
     }
+    let last = 0;
+    function hover(e: PointerEvent) {
+      if (
+        e.pointerType !== 'mouse' ||
+        !(e.target instanceof Element) ||
+        e.timeStamp - last < 105
+      )
+        return;
+      const target = e.target.closest('a,button:enabled');
+      if (
+        !target ||
+        target.closest('.sound') ||
+        (e.relatedTarget instanceof Node && target.contains(e.relatedTarget))
+      )
+        return;
+      last = e.timeStamp;
+      thump(e.clientX, true);
+    }
+    if (on) document.addEventListener('pointerover', hover);
     document.addEventListener('pointerdown', press);
     document.addEventListener('keydown', press);
     return () => {
+      document.removeEventListener('pointerover', hover);
       document.removeEventListener('pointerdown', press);
       document.removeEventListener('keydown', press);
       void audio?.close();
