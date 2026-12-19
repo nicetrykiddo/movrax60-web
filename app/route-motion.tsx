@@ -16,11 +16,42 @@ export function RouteMotion() {
   const path = usePathname().replace(/\/$/, '');
   useEffect(() => {
     if (path && !stops.some((stop) => stop.href === path + '/')) return;
+    let initial = true;
+    const cancel = () => {
+      initial = false;
+    };
+    const inputs = new AbortController();
+    for (const name of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
+      window.addEventListener(name, cancel, {
+        signal: inputs.signal,
+        passive: true,
+      });
     if (location.hash && (!path || path === '/results')) {
       const element = document.getElementById(location.hash.slice(1));
       if (element) {
         element.scrollIntoView({ behavior: 'instant' });
         focusHeading(element);
+        const align = () => {
+          if (
+            !initial ||
+            !element.isConnected ||
+            location.hash !== '#' + element.id
+          )
+            return;
+          if (lenis && element.classList.contains('chapter')) {
+            lenis.resize();
+            lenis.scrollTo(element, { immediate: true, force: true });
+          } else element.scrollIntoView({ behavior: 'instant' });
+        };
+        document.fonts.ready.then(() =>
+          requestAnimationFrame(() => requestAnimationFrame(align)),
+        );
+        document
+          .querySelector('.film')
+          ?.addEventListener('flag:ready', align, {
+            once: true,
+            signal: inputs.signal,
+          });
       }
     }
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -78,6 +109,8 @@ export function RouteMotion() {
     document.addEventListener('click', jump);
     motion.addEventListener('change', configure);
     return () => {
+      initial = false;
+      inputs.abort();
       document.removeEventListener('click', jump);
       motion.removeEventListener('change', configure);
       lenis?.destroy();
