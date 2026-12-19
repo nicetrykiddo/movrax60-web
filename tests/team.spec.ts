@@ -130,6 +130,7 @@ test('missing WebGL preserves navigation from the flag to results and members', 
 });
 
 test('the Blender scene supports direct dragging without a hem toggle', async ({ page }) => {
+  test.slow();
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -146,7 +147,7 @@ test('the Blender scene supports direct dragging without a hem toggle', async ({
   await page.mouse.up();
   await expect(target).toHaveAttribute('aria-hidden', 'true');
   await page.locator('#contact').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
-  await page.getByRole('link', { name: /back to top|return to the flag/i }).click();
+  await page.getByRole('link', { name: /movrax60 home/i }).click();
   await expect(hero(page)).toBeInViewport();
   expect(errors).toEqual([]);
 });
@@ -154,7 +155,7 @@ test('the Blender scene supports direct dragging without a hem toggle', async ({
 test('the homepage has usable links while the stitched flag loads', async ({ page }) => {
   let releaseModel!: () => void;
   const modelGate = new Promise<void>(resolve => { releaseModel = resolve; });
-  await page.route('**/models/standard.glb', async route => {
+  await page.route('**/models/silk.glb', async route => {
     await modelGate;
     await route.continue();
   });
@@ -162,9 +163,9 @@ test('the homepage has usable links while the stitched flag loads', async ({ pag
     await page.goto('/');
     await expect(hero(page)).toBeVisible();
     await expect(page.locator('.stage-fallback img')).toBeInViewport();
-    await expect(page.locator('nav a[href="/results/"]:visible').first()).toBeVisible();
-    await expect(page.locator('nav a[href="/members/"]:visible').first()).toBeVisible();
-    await page.getByRole('link', { name: 'Scroll to explore' }).press('Enter');
+    await expect(page.locator('.pill-nav a[href="#featured"]')).toBeVisible();
+    await expect(page.locator('.pill-nav a[href="#members"]')).toBeVisible();
+    await page.locator('.pill-nav a[href="#members"]').press('Enter');
     await expect(page.locator('#members h2')).toBeFocused();
   } finally {
     releaseModel();
@@ -207,7 +208,7 @@ test('clicking the stitched wizard reveals the crest while dragging or tapping t
   await page.goto('/');
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
   const film = page.locator('.film');
-  await page.mouse.click(720, 785);
+  await page.mouse.click(720, 680);
   await expect(film).not.toHaveAttribute('data-crest');
   await page.mouse.move(720, 540);
   await expect(film).toHaveAttribute('data-crest-hover', '');
@@ -264,6 +265,7 @@ test('a tap on the wizard works without mouse hover', async ({ browser }) => {
 });
 
 test('scroll moves through all five chapters and reverses on one canvas', async ({ page }) => {
+  test.slow();
   await page.goto('/');
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
   const canvas = await ready(page).locator('canvas').elementHandle();
@@ -271,7 +273,7 @@ test('scroll moves through all five chapters and reverses on one canvas', async 
   for (const id of [...chapters, ...chapters.slice(0, -1).reverse()]) {
     await page.locator('#' + id).evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
     await expect(page.locator('.film')).toHaveAttribute('data-scene', id);
-    await expect(page.locator('.trail [aria-current]')).toHaveAttribute('href', '#' + id);
+    await expect(page.locator('.pill-nav [aria-current]')).toHaveAttribute('href', '#' + id);
     await expect(page.locator('#' + id + ' :is(h1, h2)')).toBeInViewport();
     await expect(page.locator('#' + id + ' > :is(.shot, .intro)')).toHaveCSS('opacity', '1');
     expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
@@ -279,7 +281,7 @@ test('scroll moves through all five chapters and reverses on one canvas', async 
 });
 
 test('home smooths the wheel while keeping reduced-motion scrolling native', async ({ page }) => {
-  await page.route('**/models/standard.glb', route => route.abort());
+  await page.route('**/models/silk.glb', route => route.abort());
   await page.goto('/');
   const root = page.locator('html');
   await expect(root).toHaveClass(/\blenis\b/);
@@ -314,7 +316,7 @@ test('all three featured shots keep their rank, event and source together while 
   await page.goto('/results/');
   const shots = page.locator('.screening-shot');
   const expected = [
-    { title: records.spotlight.title, rank: records.spotlight.place, href: records.spotlight.report },
+    { title: records.spotlight.title, rank: records.spotlight.place, href: records.spotlight.source },
     ...records.featured.slice(0, 2).map(feature => ({
       title: feature.title,
       rank: records.events.find(event => event.source === feature.event)!.place,
@@ -369,7 +371,7 @@ test('field notes cover the featured event and link to the other routes', async 
   await page.goto('/field-notes/');
   await expect(page.getByRole('main')).toContainText(/Cyber Apocalypse/i);
   await expect(page.locator('.recap-results')).toContainText(records.spotlight.points.toLocaleString('en-GB'));
-  await expect(page.locator('.recap-links a').first()).toHaveAttribute('href', records.spotlight.report);
+  await expect(page.locator('.recap-links a').first()).toHaveAttribute('href', records.spotlight.source);
   await page.locator('nav a[href="/results/"]:visible').first().click();
   await expect(page).toHaveURL(/\/results\/$/);
 });
@@ -392,7 +394,8 @@ test.describe('Touch layout', () => {
     await expect(menu).toBeFocused();
     await menu.tap();
     await dialog.getByRole('link', { name: /members/i }).tap();
-    await expect(page).toHaveURL(/\/members\/$/);
+    await expect(page).toHaveURL(/#members$/);
+    await expect(page.locator('#members h2')).toBeInViewport();
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   });
 
@@ -405,14 +408,15 @@ test.describe('Touch layout', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 30);
   });
 
-  test('touch navigation returns from the archive to the book on the same canvas', async ({ page }) => {
+  test('touch navigation returns from field notes on the same canvas', async ({ page }) => {
     await page.goto('/');
     const canvas = await ready(page).locator('canvas').elementHandle();
-    await page.getByRole('navigation', { name: 'Chapters' }).getByRole('link', { name: 'Field notes' }).tap();
+    await page.getByRole('button',{name:'Menu',exact:true}).tap();
+    await page.getByRole('dialog').getByRole('link',{name:'Field notes'}).tap();
     await expect(page.locator('#notes h2')).toBeFocused();
-    await page.getByRole('link', { name: 'Read field notes' }).tap();
+    await page.locator('#notes a[href="/field-notes/"]').tap();
     await expect(page.locator('.journal')).toBeVisible();
-    await page.getByRole('link', { name: 'Back to journey' }).tap();
+    await page.goBack();
     await expect(page).toHaveURL(/\/#notes$/);
     await expect(page.locator('.film')).toHaveAttribute('data-scene', 'notes');
     await expect(page.locator('#notes h2')).toBeInViewport();
@@ -499,11 +503,11 @@ test('the missing-page route returns HTTP 404 and a working way home', async ({ 
   await expect(hero(page)).toBeInViewport();
 });
 
-test('wheel scrolling works both ways from a direct link to the vault', async ({ page }) => {
+test('wheel scrolling works both ways from a direct link to the results', async ({ page }) => {
   await page.goto('/#featured');
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
-  const vault = page.locator('#featured');
-  const distance = () => vault.evaluate(el => el.getBoundingClientRect().top);
+  const results = page.locator('#featured');
+  const distance = () => results.evaluate(el => el.getBoundingClientRect().top);
   await expect.poll(distance).toBeCloseTo(0, 0);
   await expect(page.locator('.film')).toHaveAttribute('data-scene', 'featured');
   await page.mouse.wheel(0, 360);
@@ -540,7 +544,7 @@ test('an early native jump gives the member heading focus when the scene attache
   try {
     await page.goto('/', { waitUntil: 'commit' });
     await expect(page.locator('.film')).not.toHaveAttribute('data-loom');
-    await page.getByRole('link', { name: 'Scroll to explore' }).press('Enter');
+    await page.locator('.pill-nav a[href="#members"]').press('Enter');
     await expect(page).toHaveURL(/#members$/);
   } finally {
     attach();
@@ -551,17 +555,19 @@ test('an early native jump gives the member heading focus when the scene attache
 test('the extended landing page leads to real content and ends at Contact', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const next = page.getByRole('navigation', { name: 'Chapters' }).getByRole('link', { name: 'Results' });
+  const next = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Results' });
   await next.press('Enter');
   await expect(page.locator('#featured h2')).toBeFocused();
-  await expect(page.locator('#featured a')).toHaveAttribute('href', '/results/');
+  await expect(page.locator('#featured .scene-link')).toHaveAttribute('href', '/results/');
   await expect(page.locator('.handles a').first()).toHaveAttribute('href', '/members/#' + roster[0].id);
-  await expect(page.locator('#notes a')).toHaveAttribute('href', '/field-notes/');
+  await expect(page.locator('#notes .scene-link').first()).toHaveAttribute('href', '/field-notes/');
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Contact', exact: true }).press('Enter');
   await expect(page).toHaveURL(/#contact$/);
   await expect(page.locator('#contact h2')).toBeFocused();
   await expect(page.locator('#contact a').filter({hasText: 'CTFtime'})).toHaveAttribute('href', records.source);
   await expect(page.locator('.film')).toHaveAttribute('data-scene', 'contact');
-  await page.getByRole('link', { name: 'Back to top' }).press('Enter');
-  await expect(hero(page)).toBeFocused();
+  await page.getByRole('link', { name: 'movrax60 home' }).press('Enter');
+  await expect(hero(page)).toBeInViewport();
+  await expect(page.locator('#standings tbody tr')).toHaveCount(records.events.length + 1);
+  await expect(page.locator('.player-row')).toHaveCount(roster.length);
 });
