@@ -16,6 +16,8 @@ export function silk(
 
       hand: { value: new T.Vector3(0.5, 0.5, 0) },
       time: { value: 0 },
+      viewer: { value: new T.Vector3() },
+      lighting: { value: new T.Vector3(1, 1, 1) },
       gust: { value: 1 },
     },
     vertexShader: `
@@ -61,7 +63,7 @@ export function silk(
       varying vec3 orig, facing, world;
 
       uniform sampler2D light, relief;
-      uniform vec3 hand;
+      uniform vec3 hand,lighting,viewer;
 
       vec3 yarn(vec3 n,vec3 weave){
         vec3 east=normalize(cross(vec3(0.,1.,0.),n));
@@ -72,7 +74,7 @@ export function silk(
         vec3 weave=texture2D(relief,st,-.1).xyz*2.-1.;
         vec3 N=yarn(normalize(facing),weave);
         vec3 N0=yarn(normalize(orig),weave);
-        vec3 eye=normalize(cameraPosition-world);
+        vec3 eye=normalize(viewer-world);
         vec3 key=normalize(vec3(-2.6,3.69,1.98)-world);
         vec3 strip=normalize(vec3(4.5,.57,1.)-world);
         float keyShift=max(dot(N,key),0.)-max(dot(N0,key),0.);
@@ -88,7 +90,7 @@ export function silk(
         color+=edge*(.019+color*.17)*(.86+grain);
 
         if(!gl_FrontFacing) color*=vec3(.49,.39,.45);
-        gl_FragColor=vec4(color,1.);
+        gl_FragColor=vec4(color*lighting,1.);
         #include <colorspace_fragment>
       }
     `,

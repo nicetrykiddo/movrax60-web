@@ -44,12 +44,16 @@ export default async function HomePage() {
     identity: (
       <>
         <div className="intro">
-          <h1>
-            {records.general.name === 'movrax60' ? (
-              <Masthead />
-            ) : (
-              records.general.name
-            )}
+          <h1
+            aria-label={records.general.name}
+            style={{
+              fontSize:
+                records.general.name.length > 8
+                  ? `min(${128 / records.general.name.length}vw, 23svh)`
+                  : undefined,
+            }}
+          >
+            <Masthead name={records.general.name} />
           </h1>
           <p className="team-label">International CTF team</p>
           <picture className="stage-fallback" aria-hidden="true">
@@ -226,6 +230,11 @@ export default async function HomePage() {
           __html: JSON.stringify(team).replace(/</g, '\\u003c'),
         }}
       />
+      <div className="trail" aria-hidden="true">
+        {stops.map(({ id }) => (
+          <span key={id} />
+        ))}
+      </div>
       {stops.map(({ id }) => (
         <section key={id} id={id} className="chapter">
           {sections[id]}

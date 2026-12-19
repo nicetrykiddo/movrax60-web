@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { drift, flurries } from './wind';
+import type { Weather } from './weather';
 import { random } from './material';
 
 const noiseFunctions = ` float hash(vec2 p){
@@ -18,18 +19,18 @@ const noiseFunctions = ` float hash(vec2 p){
  }
 `;
 
-export function range(scene: T.Scene) {
+export function range(scene: T.Scene, weather: Weather) {
   const sky = new T.Mesh(
     new T.SphereGeometry(260, 48, 32),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { time: { value: 0 }, wind: { value: 0 } },
+      uniforms: { ...weather, time: { value: 0 }, wind: { value: 0 } },
       vertexShader: `varying vec3 ray;
  void main(){ray=position-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `
  varying vec3 ray;
- uniform float time,wind;
+ uniform float time,wind,dawn,dusk,rain,snow;
 ${noiseFunctions}
  void main(){
  vec3 r=normalize(ray);
@@ -47,6 +48,13 @@ ${noiseFunctions}
  c+=vec3(1.,.92,.78)*(.67*exp(-d*29.)+1.-smoothstep(.014,.015,d))*(1.-smoothstep(.53,.75,n));
  c+=.2*pow(hash(floor(uv*390.)),550.)*smoothstep(.22,.45,r.y);
  c=mix(c,vec3(.045,.082,.128),1.-smoothstep(-.22,.02,r.y));
+ vec3 night=c*vec3(.102,.21,.45);
+ night+=vec3(.49,.66,.95)*exp(-d*14.);
+ night+=vec3(.95,.95,.85)*(1.-smoothstep(.013,.014,d));
+ vec3 dawnSky=c*vec3(1.,.79,.735)+vec3(.32,.12,.035)*f;
+ vec3 duskSky=c*vec3(.63,.36,.48)+vec3(.64,.153,.082)*exp(-d*3.);
+ c=mix(mix(night,dawnSky,dawn),duskSky,dusk);
+ c*=1.-rain*.47;
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -57,7 +65,7 @@ ${noiseFunctions}
   const uniforms = sky.material.uniforms;
   flurries(scene, uniforms);
   const air = `
-    uniform float time,wind;
+    uniform float time,wind,dawn,dusk,rain,snow;
     varying vec3 point;
     ${noiseFunctions}
     vec3 haze(vec3 c) {
@@ -79,7 +87,10 @@ ${noiseFunctions}
         banks+=smoothstep(.65,1.26,cloud)*exp(-.066*altitude*altitude);
       }
       mist+=banks*.43*smoothstep(15.,88.,dist);
-      return mix(c,air,1.-exp(-density-mist));
+      vec3 grade=mix(mix(vec3(.2,.35,.58),vec3(1.1,.83,.72),dawn),vec3(.85,.45,.55),dusk);
+      air*=grade;
+      c*=grade;
+      return mix(c,air,1.-exp(-density-mist-rain*.31));
     }
   `;
   function install(data: ArrayBuffer, strata: T.Texture) {
@@ -154,7 +165,7 @@ ${noiseFunctions}
         attribute float shade;
         varying float value;
         varying vec3 point;
-        uniform float time,wind;
+        uniform float time,wind,dawn,dusk,rain,snow;
         void main(){
           point=(instanceMatrix*vec4(position,1.)).xyz;
           float wave=sin(.72*point.x+.27*point.z-wind*1.9);

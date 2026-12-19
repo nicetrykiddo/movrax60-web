@@ -33,7 +33,7 @@ export default async function RootLayout({
           Skip to content
         </a>
         <BrandSymbol />
-        <World story={{ name: content.general.name }} />
+        <World />
         <Header name={content.general.name} media={content.media} />
         {children}
         <RouteMotion />

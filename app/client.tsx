@@ -3,11 +3,10 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { publicPage } from './site-metadata';
-import type { Story } from '../world/hall';
 
-export function World({ story }: { story: Story }) {
+export function World() {
   const route = usePathname();
-  const source = JSON.stringify(story);
+
   const host = useRef<HTMLDivElement>(null);
   const visible = publicPage(route);
   useEffect(() => {
@@ -18,14 +17,14 @@ export function World({ story }: { story: Story }) {
     let close: (() => void) | undefined;
     import('../textile')
       .then(({ mountTextile }) => {
-        if (active) close = mountTextile(node, JSON.parse(source));
+        if (active) close = mountTextile(node);
       })
       .catch(() => (node.dataset.failed = ''));
     return () => {
       active = false;
       close?.();
     };
-  }, [visible, source]);
+  }, [visible]);
   useEffect(() => {
     document.dispatchEvent(new Event('flag:route'));
   }, [route]);

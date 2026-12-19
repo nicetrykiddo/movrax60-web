@@ -1,16 +1,15 @@
 import * as T from 'three';
 import { ClothSimulation, clothGrid } from '../cloth-response';
-import { wordmark } from './wordmark';
-import { paint } from './material';
+import { veil } from './veil';
+import { skiff } from './skiff';
+import { banks } from './banks';
+import { weather } from './weather';
+import { water } from './water';
 import { range } from './range';
 import { arcade } from './arcade';
 import { keep } from './keep';
 import { stops } from '../flag-track';
 import { silk } from './light';
-
-export type Story = {
-  name: string;
-};
 
 const { lerp, smoothstep: smooth } = T.MathUtils;
 function lattice(geometry: T.BufferGeometry) {
@@ -42,7 +41,6 @@ function lattice(geometry: T.BufferGeometry) {
 export function hall(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
-  story: Story,
   flag: T.Mesh<T.BufferGeometry, T.Material>,
   light: T.Texture,
   relief: T.Texture,
@@ -56,51 +54,51 @@ export function hall(
   flag.material = cloth;
   flag.frustumCulled = false;
 
-  const title = wordmark(story.name);
+  const climate = weather();
   const key = new T.DirectionalLight(0xd5e8ff, 2.67);
   key.position.set(12, 11, -6);
   const fill = new T.HemisphereLight(0xc6dfff, 0x252033, 1.13);
-  scene.add(flag, title, key, fill);
+  scene.add(key, fill);
   camera.far = 360;
   scene.fog = new T.FogExp2(0x7798b8, 0.011);
-  const sky = range(scene);
+  const sky = range(scene, climate.uniforms);
+  const layer = veil(scene, climate.uniforms);
+  const shore = banks(scene, climate.uniforms);
   const { brass, draft } = keep(scene);
   let release: (() => void) | undefined;
+  const boat = skiff();
+  const rig = new T.Group();
   const pole = new T.Mesh(
-    new T.CylinderGeometry(0.033, 0.058, 4.52, 20),
+    new T.CylinderGeometry(0.026, 0.044, 3.05, 20),
     brass,
   );
-  pole.position.set(-2.32, -0.17, 0);
-  const socket = new T.Mesh(
-    new T.CylinderGeometry(0.092, 0.19, 0.2, 24),
-    brass,
-  );
-  socket.position.set(pole.position.x, -2.225, 0);
-  const shade = paint(128, 128, (ctx) => {
-    const fade = ctx.createRadialGradient(64, 64, 8, 64, 64, 64);
-    fade.addColorStop(0, 'rgba(0,3,9,0.86)');
-    fade.addColorStop(0.45, 'rgba(0,3,9,0.26)');
-    fade.addColorStop(1, 'rgba(0,3,9,0)');
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, 0, 128, 128);
-  });
-  const shadow = new T.Mesh(
-    new T.PlaneGeometry(1.22, 1.22),
-    new T.MeshBasicMaterial({
-      map: shade,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.set(pole.position.x, -2.28, 0);
-  scene.add(pole, socket, shadow);
+  pole.position.y = 1.52;
+  const finial = new T.Mesh(new T.SphereGeometry(0.062, 16, 12), brass);
+  finial.position.y = 3.08;
+  flag.scale.setScalar(0.655);
+  flag.position.set(2.32 * 0.655, 1.66, 0);
+  rig.position.set(-1.4, 0.319, 0);
+  rig.add(pole, finial, flag);
+  boat.add(rig);
+  scene.add(boat);
+  const river = water(scene, climate.uniforms);
+  const local = new T.Matrix4();
+  const lamp = new T.Vector3();
   const path = new T.CatmullRomCurve3(
     stops.map((stop) => new T.Vector3(0, 0, stop.z)),
   );
   const pos = new T.Vector3();
   return {
     simulation: sim,
+    climate,
+    ripple: river.ripple,
+    pulse: layer.pulse,
+    localDirection(v: T.Vector3) {
+      return v.transformDirection(local);
+    },
+    localRay(ray: T.Ray) {
+      ray.applyMatrix4(local);
+    },
     landscape: sky.install,
     install(
       model: T.Group,
@@ -109,7 +107,15 @@ export function hall(
       rough: T.Texture,
       detail: T.Texture,
     ) {
-      release = arcade(scene, model, stone, relief, rough, detail);
+      release = arcade(
+        scene,
+        model,
+        stone,
+        relief,
+        rough,
+        detail,
+        climate.uniforms,
+      );
       draft.visible = false;
     },
     update(
@@ -120,66 +126,96 @@ export function hall(
       hand: T.Vector3,
       compact: boolean,
       portrait: boolean,
+      intro: number,
     ) {
       sky.update(time);
+      shore(time);
+      layer.update(time, p, x, y);
+      const { dawn, dusk, rain } = climate.uniforms;
+      key.intensity =
+        1.46 + dawn.value * 1.8 + dusk.value * 0.82 - rain.value * 0.24;
+      key.color.setRGB(
+        0.57 + dawn.value * 0.43 + dusk.value * 0.43,
+        0.75 + dawn.value * 0.12 - dusk.value * 0.23,
+        1 - dawn.value * 0.35 - dusk.value * 0.53,
+      );
+      fill.intensity = 0.82 + dawn.value * 0.46;
+      scene.fog!.color.setRGB(
+        0.066 + 0.29 * dawn.value + 0.22 * dusk.value,
+        0.13 + 0.16 * dawn.value,
+        0.22 + 0.05 * dawn.value,
+      );
+      cloth.uniforms.lighting.value.set(
+        0.85 + 0.23 * dawn.value + 0.16 * dusk.value,
+        0.9 + 0.08 * dawn.value - 0.14 * dusk.value,
+        1 - 0.1 * dawn.value - 0.18 * dusk.value,
+      );
       const aspect = camera.aspect;
-      const home = Math.max(compact ? 8.35 : 7.35, 5.59 / aspect);
+      const home = Math.max(compact ? 8.35 : 7.85, 7.35 / aspect);
       const departure = smooth(p, 0, 0.68);
       const outside = smooth(p, stops.length - 1.88, stops.length - 1);
       path.getPoint(p / (stops.length - 1), pos);
-      const turn = Math.sin(Math.PI * departure);
-      const side =
-        (1.08 - outside * 0.87) * Math.sin(Math.PI * p * 0.74) * departure;
-      pos.x = side - 1.95 * turn + x * 0.09;
+      const reveal = (1 - intro) * (1 - departure);
+      const side = 0.78 * Math.sin(Math.PI * p * 0.74) * departure;
+      pos.x =
+        side - (portrait ? 0.2 : 1.33) * departure + x * 0.29 + reveal * 0.82;
       pos.y =
-        lerp(home * (portrait ? 0.014 : 0.047), 0.14, departure) +
+        lerp(1.39, 0.14, departure) +
+        reveal * 1.03 +
         y * 0.07 +
         0.12 * Math.sin(p * 4);
       pos.z += Math.max(0, home * 1.32 - stops[0].z) * (1 - departure);
+      pos.z += reveal * 3;
       camera.position.copy(pos);
       camera.lookAt(
-        pos.x * 0.64 + 0.74 * departure + outside * 0.87 - 0.1 + x * 0.24,
-        pos.y * 0.62 + y * 0.17 + 0.48 * outside,
+        pos.x * 0.68 + (portrait ? 0.5 : -0.1) * departure + x * 0.48,
+        lerp(
+          0.87 + (portrait ? 0.15 : 0),
+          (portrait ? -1.05 : 0.14) + outside * 0.28,
+          departure,
+        ) +
+          y * 0.24,
         pos.z - 9,
       );
       camera.rotateZ(0.019 * Math.sin(p * 3) - 0.012);
       camera.fov = lerp(
-        T.MathUtils.radToDeg(2 * Math.atan(home / (2 * Math.max(0.3, pos.z)))),
+        T.MathUtils.radToDeg(
+          2 * Math.atan(home / (2 * Math.max(3, pos.z - reveal * 3))),
+        ),
         portrait ? 65 : 53,
         departure,
       );
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
-      const opacity = 1 - smooth(p, 0.005, 0.11);
-      title.visible = opacity > 0.001;
-      if (title.visible) {
-        const distance = pos.z + 1.67;
-        const h = 2 * distance * Math.tan(T.MathUtils.degToRad(camera.fov / 2));
-        const size =
-          Math.min((portrait ? 0.89 : 0.764) * aspect, compact ? 0.93 : 1.277) *
-          h;
-        title.position
-          .set(
-            x * 0.024,
-            h * ((portrait ? 0.239 : 0.258) + p * 1.15),
-            -distance,
-          )
-          .applyMatrix4(camera.matrixWorld);
-        title.scale.set(size, (size * 840) / 5015, 1);
-        title.quaternion.copy(camera.quaternion);
-        title.material.opacity = opacity;
-      }
-      flag.position.y = smooth(p, 0.31, 0.67) * 4.35;
-      pole.scale.y = 1 + flag.position.y / pole.geometry.parameters.height;
-      pole.position.y = flag.position.y / 2 - 0.17;
-
-      pole.visible = p < 0.79;
-      flag.visible = p < 0.79;
+      const channel = smooth(p, 0, 0.98);
+      const progress = Math.min(1, p / (stops.length - 1));
+      boat.position.set(
+        channel * (portrait ? -0.32 : 0.58) +
+          0.13 * Math.sin(11 * progress) +
+          0.025 * Math.sin(0.8 * time),
+        -1.55 + 0.021 * Math.sin(time * 1.4) + 0.008 * Math.sin(2.6 * time),
+        lerp(0, pos.z - (portrait ? 13.2 : 11.6) - outside * 1.7, channel),
+      );
+      boat.rotation.set(
+        0.015 * Math.sin(1.6 * time),
+        -0.14 +
+          channel * (1.32 + 0.36 * Math.sin(10 * progress)) -
+          0.76 * outside,
+        0.01 * Math.sin(0.93 * time),
+      );
+      rig.rotation.y =
+        -boat.rotation.y * 0.92 - 0.37 * channel + 0.04 * Math.sin(time * 0.46);
+      boat.updateMatrixWorld();
+      local.copy(flag.matrixWorld).invert();
+      cloth.uniforms.viewer.value.copy(camera.position).applyMatrix4(local);
+      lamp.set(2.45, 0.775, 0).applyMatrix4(boat.matrixWorld);
+      river.update(time, boat, lamp, hand);
       cloth.uniforms.hand.value.copy(hand);
       cloth.uniforms.time.value = time;
       cloth.uniforms.gust.value = 1 - hand.z * 0.85;
     },
     dispose() {
+      river.dispose();
       release?.();
       sim.dispose();
       light.dispose();

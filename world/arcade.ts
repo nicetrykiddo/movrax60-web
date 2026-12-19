@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { Weather } from './weather';
 
 export function arcade(
   scene: T.Scene,
@@ -7,6 +8,7 @@ export function arcade(
   relief: T.Texture,
   rough: T.Texture,
   detail: T.Texture,
+  weather: Weather,
 ) {
   const source = model.getObjectByName('Arcade') as T.Mesh<
     T.BufferGeometry,
@@ -24,6 +26,7 @@ export function arcade(
   source.material.dispose();
   const surface = new T.ShaderMaterial({
     uniforms: {
+      ...weather,
       stone: { value: stone },
       relief: { value: relief },
       rough: { value: rough },
@@ -42,6 +45,7 @@ export function arcade(
    varying vec2 chart;
    varying vec3 point,up;
    uniform sampler2D stone,relief,rough,detail;
+   uniform float dawn,dusk,rain;
    void main(){
      vec3 a=dFdx(point), b=dFdy(point);
      vec2 du=dFdx(chart),dv=dFdy(chart);
@@ -74,15 +78,16 @@ export function arcade(
      vec3 warm=vec3(1.,.44,.15)*exp(-lamp*1.8)*(.21+wet*.24);
      vec3 c=base*1.32+moon+warm;
      vec3 bounce=vec3(0.);
-     float current=-7.-4.8*clamp(floor((-point.z-7.)/4.8+.5),0.,10.);
+     float current=-7.-4.8*clamp(floor((-point.z-7.)/4.8+.5),4.,10.);
      for(int i=0;i<3;i++){
        float z=current+float(i-1)*4.8;
-       if(z< -55.1||z> -6.9) continue;
+       if(z< -55.1||z> -26.) continue;
        vec3 delta=vec3(point.x<0.?-3.03:3.03,.68,z)-point;
        float spec=pow(max(0.,dot(r,normalize(delta))),mix(16.,86.,1.-grain));
        bounce+=vec3(1.,.48,.19)*spec*(.16+wet*4.)/(1.+dot(delta,delta)*.48);
      }
-     c+=bounce;
+     c+=bounce*(1.+rain);
+     c*=mix(mix(vec3(.74,.84,1.),vec3(1.16,1.,.84),dawn),vec3(1.04,.72,.81),dusk);
      c+=vec3(1.,.42,.13)*exp(-lamp*3.)*.22;
      vec2 local=vec2(abs(point.x)-3.03,spacing);
      float radius=length(local);
@@ -128,12 +133,12 @@ export function arcade(
         gl_FragColor=vec4(1.,.56,.24,strength*exp(-d*8.)*.165);
       }`,
     }),
-    22,
+    14,
   );
   const sections = new T.Group();
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 7; i++) {
     const bay = new T.Mesh(source.geometry, surface);
-    bay.position.z = -7 - i * 4.8;
+    bay.position.z = -26.2 - i * 4.8;
     sections.add(bay);
     for (let j = 0; j < 2; j++)
       glow.setMatrixAt(

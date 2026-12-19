@@ -5,7 +5,8 @@ import { mountCrestInspection } from './crest-inspection';
 import { makeCrestDissolve } from './crest-dissolve';
 import { FlagGrip } from './flag-grip';
 import { chapter, position, stops } from './flag-track';
-import { hall, type Story } from './world/hall';
+import type { Conditions } from './world/weather';
+import { hall } from './world/hall';
 import { gust } from './world/wind';
 import { towers } from './world/keep';
 const { clamp, damp } = THREE.MathUtils;
@@ -51,7 +52,7 @@ function isWizard(uv?: THREE.Vector2) {
   return inside;
 }
 
-export function mountTextile(viewport: HTMLElement, story: Story) {
+export function mountTextile(viewport: HTMLElement) {
   const surface = document.createElement('div');
   surface.className = 'loom';
   surface.setAttribute('aria-hidden', 'true');
@@ -163,6 +164,7 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     progress = next;
     reading = chapter(next);
     film.dataset.scene = stops[reading].id;
+    film.style.setProperty('--journey', String(next / (stops.length - 1)));
     if (next > 0.055) crestMix = 0;
     if (next > 0.31 && drag) cancelGrab();
     if (film?.dataset.crest && next > 0.035) crest?.close();
@@ -194,6 +196,7 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     camera.aspect = width / height;
     scroll();
   }
+  let intro = 0;
   let lightTime = 0;
   let idle = 0;
   function draw(now: number) {
@@ -211,11 +214,13 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     const cameraTime = quiet ? reading : progressView;
     const showing = film.dataset.crest === 'open';
     if (!still) {
-      if (cameraTime < 0.8) simulation.advance(dt, gust(lightTime));
-      lightTime += dt;
+      simulation.advance(dt, gust(lightTime));
+      lightTime += Math.min(0.14, elapsed / 1000);
     }
     look = damp(look, still ? 0 : pointer, 7, dt);
     tilt = damp(tilt, still ? 0 : vertical, 7, dt);
+    if (Math.abs(look - pointer) < 0.0005) look = pointer;
+    if (Math.abs(tilt - vertical) < 0.0005) tilt = vertical;
     const strength =
       still || showing || !atFlag() ? 0 : drag ? 1 : hoveringSilk ? 0.48 : 0;
     handLight.set(
@@ -223,6 +228,9 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
       handTarget.y,
       still ? 0 : damp(handLight.z, strength, 15, dt),
     );
+    if (still || progress > 0.005 || drag) intro = 1;
+    else intro = Math.min(1, intro + elapsed / 3000);
+    const changing = world.climate.advance(elapsed / 1000, still);
     world.update(
       cameraTime,
       lightTime,
@@ -231,6 +239,7 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
       handLight,
       height <= 530,
       width / height <= 1.05,
+      1 - (1 - intro) ** 3,
     );
     renderer.autoClear = false;
     renderer.clear();
@@ -266,9 +275,18 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     }
     if (
       !still &&
-      (film.classList.contains('home') || film.classList.contains('journal'))
+      (changing ||
+        film.classList.contains('home') ||
+        film.classList.contains('journal'))
     ) {
-      if (quality <= 0.54 && !drag && !showing && progressView === progress) {
+      if (
+        quality <= 0.54 &&
+        !changing &&
+        !drag &&
+        !showing &&
+        progressView === progress &&
+        intro === 1
+      ) {
         idle = window.setTimeout(requestDraw, 120);
       } else requestDraw();
     } else last = 0;
@@ -276,6 +294,7 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
   function setRay(x: number, y: number) {
     ndc.set((x / width) * 2 - 1, 1 - (y / height) * 2);
     ray.setFromCamera(ndc, camera);
+    world.localRay(ray.ray);
   }
   function bind() {
     routeInputs.abort();
@@ -336,7 +355,9 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
         let grip = null;
         if (hit?.uv && !reduce.matches && !paused) {
           const origin = simulation.grab(hit.uv.x, hit.uv.y);
-          const view = camera.getWorldDirection(new THREE.Vector3());
+          const view = world.localDirection(
+            camera.getWorldDirection(new THREE.Vector3()),
+          );
           const up = new THREE.Vector3().setFromMatrixColumn(
             camera.matrixWorld,
             1,
@@ -346,7 +367,13 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
             hit.uv.y,
             new THREE.Vector3(),
           );
-          grip = new FlagGrip(origin, hit.point, anchor, view, up);
+          grip = new FlagGrip(
+            origin,
+            hit.point,
+            anchor,
+            view,
+            world.localDirection(up),
+          );
           const pull = grip.target(ray.ray, targetPoint);
           if (pull) simulation.pull(pull);
         }
@@ -493,7 +520,9 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
       THREE.BufferGeometry,
       THREE.Material
     >;
-    world = hall(scene, camera, story, flag, light.value, relief.value);
+    world = hall(scene, camera, flag, light.value, relief.value);
+    const settings = document.querySelector<HTMLElement>('.conditions');
+    if (settings) world.climate.set(settings.dataset as unknown as Conditions);
     simulation = world.simulation;
     void landscape();
     modelLoaded = true;
@@ -571,6 +600,38 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     },
     { signal },
   );
+  document.addEventListener(
+    'river:weather',
+    (e) => {
+      world?.climate.set((e as CustomEvent<Conditions>).detail);
+      requestDraw();
+    },
+    { signal },
+  );
+  const splash = new THREE.Raycaster();
+  const splashPoint = new THREE.Vector2();
+  let lastRipple = 0;
+  function trail(e: PointerEvent) {
+    if (
+      !ready ||
+      !inView ||
+      paused ||
+      reduce.matches ||
+      drag ||
+      film?.dataset.crest ||
+      !film?.contains(e.target as Node)
+    )
+      return;
+    if (e.type === 'pointermove' && e.timeStamp - lastRipple < 135) return;
+    lastRipple = e.timeStamp;
+    splashPoint.set((e.clientX / width) * 2 - 1, 1 - (e.clientY / height) * 2);
+    if (e.type === 'pointerdown') world.pulse(splashPoint.x, splashPoint.y);
+    splash.setFromCamera(splashPoint, camera);
+    world.ripple(splash.ray);
+    requestDraw();
+  }
+  window.addEventListener('pointerdown', trail, { signal, passive: true });
+  window.addEventListener('pointermove', trail, { signal, passive: true });
   window.addEventListener('scroll', scroll, { passive: true, signal });
   document.addEventListener('flag:route', bind, { signal });
   document.addEventListener(
