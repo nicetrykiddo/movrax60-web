@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { SceneClient } from './client';
+import { World } from './client';
+import { prepareRoster } from './members/roster';
 import { Header } from './header';
 import { RouteMotion } from './route-motion';
 import { BrandSymbol } from './brand';
 import { siteOrigin } from './site-metadata';
 import '../style.css';
-import './lettering.css';
+import './world.css';
 
 export const metadata: Metadata = {
   title: 'movrax60 — International CTF team',
@@ -18,7 +19,14 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export const dynamic = 'force-dynamic';
+import { getSnapshot } from './admin/storage';
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const { content } = await getSnapshot();
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body id="top">
@@ -26,9 +34,22 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <BrandSymbol />
-        <Header />
+        <World
+          story={{
+            name: content.general.name,
+            players: prepareRoster(content.members).map(({ label, id }) => ({
+              label,
+              id,
+            })),
+            event: content.spotlight.title,
+            title: content.note.title,
+            rank: content.spotlight.place,
+            solved: content.spotlight.solved,
+            points: content.spotlight.points,
+          }}
+        />
+        <Header name={content.general.name} media={content.media} />
         {children}
-        <SceneClient />
         <RouteMotion />
       </body>
     </html>

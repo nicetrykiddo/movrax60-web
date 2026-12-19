@@ -8,33 +8,52 @@ import { makeHoist } from './flag-hoist';
 import { flagSurface, hoistPivot } from './flag-surface';
 import { FlagGrip } from './flag-grip';
 import { makeSilkWeave } from './woven-silk';
-import { cameraPose, filmProgress, hemMarks, readingIndex, stops } from './flag-track';
+import { chapter, position, stops } from './flag-track';
+import { hall, type Story } from './world/hall';
 const clamp = THREE.MathUtils.clamp,
   lerp = THREE.MathUtils.lerp;
 const smooth = (a: number, b: number, x: number) =>
   THREE.MathUtils.smoothstep(x, a, b);
 
-// The mascot's silhouette from art/pin/outline.json in the flag's UV space.
 const wizardOutline = [
-  [.37, .771], [.305, .731], [.354, .726], [.353, .682], [.235, .526],
-  [.276, .448], [.2, .369], [.233, .322], [.203, .266], [.275, .245],
-  [.344, .202], [.408, .243], [.544, .253], [.576, .206], [.578, .249],
-  [.691, .281], [.63, .398], [.791, .531], [.792, .728], [.707, .722],
-  [.637, .615],
+  [0.37, 0.771],
+  [0.305, 0.731],
+  [0.354, 0.726],
+  [0.353, 0.682],
+  [0.235, 0.526],
+  [0.276, 0.448],
+  [0.2, 0.369],
+  [0.233, 0.322],
+  [0.203, 0.266],
+  [0.275, 0.245],
+  [0.344, 0.202],
+  [0.408, 0.243],
+  [0.544, 0.253],
+  [0.576, 0.206],
+  [0.578, 0.249],
+  [0.691, 0.281],
+  [0.63, 0.398],
+  [0.791, 0.531],
+  [0.792, 0.728],
+  [0.707, 0.722],
+  [0.637, 0.615],
 ];
 function isWizard(uv?: THREE.Vector2) {
   if (!uv) return false;
   let inside = false;
-  for (let i = 0, j = wizardOutline.length - 1; i < wizardOutline.length; j = i++) {
+  for (
+    let i = 0, j = wizardOutline.length - 1;
+    i < wizardOutline.length;
+    j = i++
+  ) {
     const [a, b] = wizardOutline[i];
     const [c, d] = wizardOutline[j];
-    if ((b > uv.y) !== (d > uv.y) && uv.x < a + (c - a) * (uv.y - b) / (d - b))
+    if (b > uv.y !== d > uv.y && uv.x < a + ((c - a) * (uv.y - b)) / (d - b))
       inside = !inside;
   }
   return inside;
 }
 
-// Use the top yarn's direction for the elongated highlights at close range.
 function shadeSilk(
   material: THREE.MeshStandardMaterial,
   woven: boolean,
@@ -42,6 +61,7 @@ function shadeSilk(
   weave: THREE.DataTexture,
   handLight: THREE.Vector4,
   clothRecoil: THREE.Vector4,
+  opening: THREE.IUniform<number>,
 ) {
   material.side = THREE.DoubleSide;
   const brocade = material.name === 'Copper brocade';
@@ -65,7 +85,6 @@ function shadeSilk(
     } else {
       material.anisotropy = 0;
       if (material.name === 'Honey silk binding') {
-        // Satin's low crowns catch a narrow highlight as a fold turns.
         material.roughness = 0.44;
         material.sheen = 0.83;
         material.sheenRoughness = 0.46;
@@ -95,12 +114,25 @@ function shadeSilk(
         fabricUV = _cloth.xy;
         transformed = clothRest + sampleCloth(clothDelta, false).xyz + rotateWithCloth(clothOffset, rotation);`,
         );
+    shader.uniforms.opening = opening;
+    shader.fragmentShader =
+      'uniform float opening; varying vec2 fabricUV;\n' +
+      shader.fragmentShader.replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+        if(opening>0.){
+          vec2 d=(fabricUV-.5)*vec2(1.27,1.);
+          float thread=sin(d.x*2820.)*.005+sin(d.y*2410.)*.006;
+          float radius=length(d)+sin(atan(d.x,d.y)*18.)*.011+thread;
+          if(radius<opening) discard;
+        }`,
+      );
     if (!useWeave) return;
     shader.uniforms.silkWeave = { value: weave };
     shader.uniforms.handLight = { value: handLight };
     shader.uniforms.clothRecoil = { value: clothRecoil };
     shader.fragmentShader =
-      'uniform sampler2D silkWeave; uniform vec4 handLight; uniform vec4 clothRecoil; varying vec2 loomUV; varying vec2 fabricUV;\n' +
+      'uniform sampler2D silkWeave; uniform vec4 handLight; uniform vec4 clothRecoil; varying vec2 loomUV;\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -159,10 +191,7 @@ function shadeSilk(
   material.defines = { ...material.defines, USE_UV: '' };
 }
 
-export function mountTextile() {
-  const stageViewport = document.querySelector<HTMLElement>('.film-viewport');
-  if (!stageViewport) return () => {};
-  const viewport = stageViewport;
+export function mountTextile(viewport: HTMLElement, story: Story) {
   const surface = document.createElement('div');
   surface.className = 'loom';
   surface.setAttribute('aria-hidden', 'true');
@@ -177,6 +206,7 @@ export function mountTextile() {
       powerPreference: 'high-performance',
     });
   } catch {
+    viewport.dataset.failed = '';
     return () => {};
   }
   viewport.prepend(surface);
@@ -187,15 +217,17 @@ export function mountTextile() {
   const weave = makeSilkWeave(renderer.capabilities.getMaxAnisotropy());
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(35, 1, 0.1, 65);
+  const world = hall(scene, camera, story);
   const optics = makeCinemaOptics();
   const dissolve = makeCrestDissolve(renderer);
-  const key = new THREE.DirectionalLight(0xfff7f1, 2.43);
+  const key = new THREE.DirectionalLight(0xfff1de, 2.43);
   key.position.set(-4.4, 5.1, 3.35);
   key.target.position.set(1.8, 1.6, 0);
   const rim = new THREE.DirectionalLight(0xabc9ec, 2.17);
   rim.position.set(4, 3, -4);
-  const bounce = new THREE.HemisphereLight(0xd3deed, 0x252634, .93);
-  scene.add(key, key.target, rim, bounce, makeHoist());
+  const bounce = new THREE.HemisphereLight(0xd3deed, 0x252634, 0.93);
+  const pole = makeHoist();
+  scene.add(key, key.target, rim, bounce, pole);
 
   const simulation = new ClothSimulation();
   const cloth = new THREE.Group();
@@ -218,18 +250,14 @@ export function mountTextile() {
     });
     materials.forEach((mat) => mat.dispose());
   }
-  const target = new THREE.Vector3(),
-    angles = new THREE.Vector3(),
-    glint = new THREE.Vector3();
-  const handLight = new THREE.Vector4(.56, .5, 0, 0);
-  const handTarget = new THREE.Vector2(.56, .5);
-  const clothRecoil = new THREE.Vector4(.56, .5, 1, 0);
-  const impact = new THREE.Vector2(.52, .40);
-  const pose: number[] = [];
-  const stitchMaterials = new Map<number, THREE.MeshStandardMaterial>();
+  const handLight = new THREE.Vector4(0.56, 0.5, 0, 0);
+  const handTarget = new THREE.Vector2(0.56, 0.5);
+  const clothRecoil = new THREE.Vector4(0.56, 0.5, 1, 0);
+  const opening = { value: 0 };
+  const impact = new THREE.Vector2(0.52, 0.4);
   let brocade: THREE.MeshStandardMaterial | undefined;
   let film: HTMLElement | null = null,
-    grab: HTMLButtonElement | null = null;
+    grab: HTMLElement | null = null;
   let crest: ReturnType<typeof mountCrestInspection>;
   let routeInputs = new AbortController();
   let ready = false,
@@ -238,12 +266,17 @@ export function mountTextile() {
     last = 0,
     progress = 0,
     reading = 0;
+  let tilt = 0,
+    vertical = 0;
   let look = 0,
     pointer = 0,
     width = 1,
     height = 1,
     quality = 1,
     slow = 0;
+  let shots: HTMLElement[] = [];
+  let ranks: HTMLElement[] = [];
+  let metric = '#' + story.rank;
   let drag: {
     x: number;
     y: number;
@@ -280,11 +313,40 @@ export function mountTextile() {
   }
   function scroll() {
     if (!film) return;
-    const next = filmProgress(film);
+    const next = position();
     progress = next;
-    reading = readingIndex(next);
-    if (film?.dataset.crest && next > .17) crest?.close();
-    if (reading !== 0 || next > .24) {
+    reading = chapter(next);
+    if (ranks.length) {
+      const panel = Math.min(
+        ranks.length - 1,
+        Math.round(scrollY / Math.max(1, innerHeight)),
+      );
+      metric = ranks[panel].innerText;
+    }
+    shots.forEach((shot, i) => {
+      const t = next - stops[i].at;
+      const enter = i ? smooth(-0.058, 0, t) : 1;
+      const leave = i === 0 ? smooth(0, 0.036, t) : smooth(0.091, 0.142, t);
+      shot.style.setProperty('--exposure', String(enter * (1 - leave)));
+      shot.style.setProperty('--lift', 36 * (1 - enter) - 32 * leave + 'px');
+      shot.style.setProperty(
+        '--size',
+        String(0.94 + enter * 0.06 + leave * 0.055),
+      );
+    });
+    const name = stops[reading].id;
+    if (film.dataset.scene !== name) {
+      film.dataset.scene = name;
+      film.querySelectorAll('.trail a').forEach((el, i) => {
+        if (i === reading) el.setAttribute('aria-current', 'location');
+        else el.removeAttribute('aria-current');
+      });
+    }
+    if (reading !== 1) world.hover(-1);
+    if (next > 0.055) crestMix = 0;
+    if (next > 0.055 && drag) cancelGrab();
+    if (film?.dataset.crest && next > 0.035) crest?.close();
+    if (reading !== 0 || next > 0.055) {
       hoveringSilk = false;
       clothRecoil.w = 0;
       film?.removeAttribute('data-crest-hover');
@@ -297,8 +359,9 @@ export function mountTextile() {
     height = Math.max(1, surface.clientHeight);
     renderer.setPixelRatio(
       Math.max(
-        1,
-        Math.min(devicePixelRatio, width < 730 ? 1.75 : 1.6) * quality,
+        0.7,
+        Math.min(devicePixelRatio, width < 730 ? 1.65 : 1.4, 1650 / width) *
+          quality,
       ),
     );
     renderer.setSize(width, height, false);
@@ -315,99 +378,94 @@ export function mountTextile() {
     const quiet = reduce.matches;
     const charge = Math.sin(progress * Math.PI) ** 2;
     const cameraTime = quiet ? stops[reading].at : progress;
-    const outro = smooth(.48, 1, cameraTime);
+    const ending = cameraTime > 0.81;
+    opening.value = ending ? 0 : smooth(0.093, 0.125, cameraTime) * 0.46;
+    cloth.visible = pole.visible = cameraTime < 0.152 || ending;
+    cloth.position.z = hoistPivot.z + (ending ? -72 : 0);
+    pole.position.z = ending ? -72 : 0;
+    const outro = smooth(0.48, 1, cameraTime);
     key.intensity = lerp(2.43, 2.12, outro);
-    bounce.intensity = lerp(.93, .86, outro);
-    rim.intensity = lerp(2.17, 2.50, outro);
+    bounce.intensity = lerp(0.93, 0.86, outro);
+    rim.intensity = lerp(2.17, 2.5, outro);
     if (!quiet) {
       if (clothRecoil.w > 0) {
         clothRecoil.z += dt * 2.5;
         if (clothRecoil.z >= 1) clothRecoil.w = 0;
       }
-      simulation.advance(dt, charge * 1.15);
+      if (cloth.visible)
+        simulation.advance(dt, charge * 1.15 + (hoveringSilk ? 0.4 : 0));
       lightTime += dt;
-      rim.intensity += .22 * Math.sin(lightTime * .7) + charge * .55;
+      rim.intensity += 0.22 * Math.sin(lightTime * 0.7) + charge * 0.55;
     }
     look = lerp(look, quiet ? 0 : pointer, quiet ? 1 : 1 - Math.exp(-dt * 10));
-    cameraPose(cameraTime, pose);
-    let [u, v, yaw, pitch, dist, fx, fy] = pose;
-    flagSurface(u, v, target);
-    const portrait = width < 730 && height > width * 0.86;
-    if (portrait) {
-      const ending = smooth(.4, 1, cameraTime);
-      dist = Math.max(dist, lerp(8.02, 8.1, ending) / camera.aspect);
-      fx = lerp(.535, .507, ending);
-      fy = lerp(.465, .36, ending);
-    } else {
-      dist = Math.max(dist, 7.4 / camera.aspect);
-      if (height <= 540) {
-        dist = Math.max(dist, lerp(9.9, 8.65, cameraTime));
-        fy = lerp(.655, fy, cameraTime);
-      } else if (camera.aspect < 1.45) {
-        if (camera.aspect < 1) {
-          dist = Math.max(dist, 7.94 / camera.aspect);
-          fy = lerp(.56, fy, cameraTime);
-        }
-        fx = lerp(fx, .62, smooth(.6, 1, cameraTime));
-      }
-    }
-    const a = ((yaw + look * 1.7) * Math.PI) / 180,
-      b = (pitch * Math.PI) / 180;
-    angles.set(
-      Math.sin(a) * Math.cos(b),
-      Math.sin(b),
-      Math.cos(a) * Math.cos(b),
+    tilt = THREE.MathUtils.damp(tilt, quiet ? 0 : vertical, 7, dt);
+    world.update(
+      cameraTime,
+      lightTime,
+      quiet ? 1 : dt,
+      look,
+      tilt,
+      ndc,
+      metric,
     );
-    camera.position.copy(target).addScaledVector(angles, dist);
-    camera.lookAt(target);
-    camera.updateMatrixWorld();
-    camera.fov = 36;
-    camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[8] = 1 - 2 * fx;
-    camera.projectionMatrix.elements[9] = 2 * fy - 1;
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-
-    for (const [index, material] of stitchMaterials) {
-      const closeness = 1 - smooth(0, 0.085, Math.abs(progress - hemMarks[index]));
-      material.emissiveIntensity = quiet ? 0 : closeness * 0.36;
-    }
     if (brocade) {
-      const glow = film.hasAttribute('data-crest-hover') ? .16 : 0;
-      brocade.emissiveIntensity = quiet ? glow : THREE.MathUtils.damp(brocade.emissiveIntensity, glow, 14, dt);
-    }
-    if (reading === 0 && film.dataset.crest !== 'open') {
-      simulation.surfacePoint(.78, .743, glint).add(hoistPivot).project(camera);
-      film.style.setProperty('--crest-x', Math.round((glint.x + 1) * width / 2) + 'px');
-      film.style.setProperty('--crest-y', Math.round((1 - glint.y) * height / 2) + 'px');
+      const glow = film.hasAttribute('data-crest-hover') ? 0.16 : 0;
+      brocade.emissiveIntensity = quiet
+        ? glow
+        : THREE.MathUtils.damp(brocade.emissiveIntensity, glow, 14, dt);
     }
     renderer.autoClear = false;
     renderer.clear();
     const showingCrest = film.dataset.crest === 'open';
     const holding = !!drag?.grip;
-    const lightStrength = reading !== 0 || showingCrest ? 0 : holding ? .88 : hoveringSilk ? .40 : 0;
+    const lightStrength =
+      reading !== 0 || showingCrest
+        ? 0
+        : holding
+          ? 0.88
+          : hoveringSilk
+            ? 0.4
+            : 0;
     const { damp } = THREE.MathUtils;
-    const follow = handLight.z < .025 || holding ? 1 : 1 - Math.exp(-dt * 34);
+    const follow = handLight.z < 0.025 || holding ? 1 : 1 - Math.exp(-dt * 34);
     handLight.x = lerp(handLight.x, handTarget.x, follow);
     handLight.y = lerp(handLight.y, handTarget.y, follow);
-    handLight.z = quiet ? 0 : damp(handLight.z, lightStrength, lightStrength > handLight.z ? 27 : 14, dt);
+    handLight.z = quiet
+      ? 0
+      : damp(
+          handLight.z,
+          lightStrength,
+          lightStrength > handLight.z ? 27 : 14,
+          dt,
+        );
     handLight.w = quiet ? 0 : damp(handLight.w, Number(holding), 22, dt);
-    if (showingCrest !== crestVisible && !quiet) optics.strike(impact.x, impact.y);
+    if (showingCrest !== crestVisible && !quiet)
+      optics.strike(impact.x, impact.y);
     crestVisible = showingCrest;
-    crestMix = quiet ? Number(showingCrest) : clamp(crestMix + (showingCrest ? 1.15 : -1.8) * dt, 0, 1);
+    crestMix = quiet
+      ? Number(showingCrest)
+      : clamp(
+          crestMix +
+            (showingCrest ? 1.45 : -2.2) * Math.min(elapsed / 1000, 0.2),
+          0,
+          1,
+        );
     const sweep = quiet ? 0 : progress;
     const aspect = width / height;
-    const exposure = 1 + charge * .65;
+    const exposure = 1 + charge * 0.65;
     if (dissolve && crest && crestMix > 0 && crestMix < 1) {
       optics.draw(renderer, lightTime, aspect, exposure, false, sweep);
       dissolve.draw(
         crestMix,
         impact,
         () => renderer.render(scene, camera),
-        () => { crest?.draw(width, height, now, dt, quiet, true); },
+        () => {
+          crest?.draw(width, height, now, dt, quiet, true);
+        },
       );
     } else {
-      if (!crest?.draw(width, height, now, dt, quiet)) renderer.render(scene, camera);
-      // Opaque silk and metal already wrote depth, so only shade the exposed backdrop.
+      if (!crest?.draw(width, height, now, dt, quiet))
+        renderer.render(scene, camera);
       optics.draw(renderer, lightTime, aspect, exposure, false, sweep, true);
     }
     optics.draw(renderer, lightTime, aspect, 1, true, sweep);
@@ -416,10 +474,10 @@ export function mountTextile() {
       openingRendered = true;
       film.dispatchEvent(new Event('flag:ready'));
     }
-    if (elapsed > 30 && elapsed < 160) slow++;
+    if (elapsed > 36 && elapsed < 1800) slow++;
     else slow = Math.max(0, slow - 1);
-    if (slow > 26 && quality > 0.78 && devicePixelRatio > 1) {
-      quality = Math.max(0.78, quality - 0.11);
+    if (slow > 22 && quality > 0.73) {
+      quality = Math.max(0.73, quality - 0.12);
       slow = 0;
       resize();
     }
@@ -435,27 +493,91 @@ export function mountTextile() {
     crest?.dispose();
     routeInputs = new AbortController();
     const options = { signal: routeInputs.signal };
-    film = document.querySelector('.film');
+    film = document.querySelector('main');
+    visibility.disconnect();
+    visibility.observe(
+      film?.querySelector('.roster-heading, .screening, .salt-cover') ??
+        viewport,
+    );
     grab = document.querySelector('.grab');
+    shots = Array.from(document.querySelectorAll('.chapter'));
+    ranks = Array.from(document.querySelectorAll('.projected-rank'));
+    metric = '#' + story.rank;
+    world.hover(-1);
     crestMix = 0;
     crestVisible = false;
-    crest = film ? mountCrestInspection(film, renderer, requestDraw, releaseResources) : undefined;
+    crest = film
+      ? mountCrestInspection(film, renderer, requestDraw, releaseResources)
+      : undefined;
     drag = null;
     hoveringSilk = false;
     handLight.z = handLight.w = clothRecoil.w = 0;
     pointer = 0;
     simulation.reset();
+    function linkUnderPointer(e: MouseEvent) {
+      if (!isSceneTarget(e.target) || !film?.classList.contains('home'))
+        return null;
+      setRay(e.clientX, e.clientY);
+      if (progress > 0.46 && progress < 0.61 && world.intersects(ray, 'vault'))
+        return '#featured .scene-link';
+      if (progress > 0.72 && progress < 0.842 && world.intersects(ray, 'book'))
+        return '#notes .scene-link';
+      return null;
+    }
     function atOpening() {
-      return reading === 0 && progress <= .24;
+      return reading === 0 && progress <= 0.055;
     }
     function isSceneTarget(target: EventTarget | null) {
       return (
-        target instanceof Element && viewport.contains(target) &&
+        target instanceof Element &&
+        film?.contains(target) &&
         (target === grab ||
           !target.closest('a, button, [role="dialog"], .member-sheet'))
       );
     }
     const targetPoint = new THREE.Vector3();
+    const onSeal = (e: MouseEvent) => {
+      if (
+        !ready ||
+        !inView ||
+        progress < 0.18 ||
+        progress > 0.38 ||
+        !(e.target instanceof Element)
+      )
+        return -1;
+      const label = e.target.closest<HTMLElement>('[data-seal]');
+      if (label) return Number(label.dataset.seal);
+      if (!isSceneTarget(e.target)) return -1;
+      setRay(e.clientX, e.clientY);
+      return world.hit(ray);
+    };
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (!isSceneTarget(e.target)) return;
+        const link = linkUnderPointer(e);
+        if (link) film?.querySelector<HTMLElement>(link)?.click();
+        const index = onSeal(e);
+        if (index >= 0)
+          film
+            ?.querySelector<HTMLElement>('[data-seal="' + index + '"]')
+            ?.click();
+      },
+      options,
+    );
+    document.addEventListener(
+      'pointermove',
+      (e) => {
+        const index = onSeal(e);
+        world.hover(index);
+        film?.toggleAttribute(
+          'data-over-seal',
+          index >= 0 || !!linkUnderPointer(e),
+        );
+        if (reduce.matches && reading === 1) requestDraw();
+      },
+      options,
+    );
     document.addEventListener(
       'pointerdown',
       (e) => {
@@ -466,6 +588,7 @@ export function mountTextile() {
           drag ||
           !e.isPrimary ||
           e.button !== 0 ||
+          !atOpening() ||
           !isSceneTarget(e.target)
         )
           return;
@@ -504,9 +627,18 @@ export function mountTextile() {
     document.addEventListener(
       'pointermove',
       (e) => {
-        if (ready && film && !drag && e.pointerType === 'mouse' && atOpening() && film.dataset.crest !== 'open') {
+        if (
+          ready &&
+          film &&
+          !drag &&
+          e.pointerType === 'mouse' &&
+          atOpening() &&
+          film.dataset.crest !== 'open'
+        ) {
           setRay(e.clientX, e.clientY);
-          const hit = isSceneTarget(e.target) && ray.intersectObject(simulation.collider, false)[0];
+          const hit =
+            isSceneTarget(e.target) &&
+            ray.intersectObject(simulation.collider, false)[0];
           hoveringSilk = !!(hit && hit.uv);
           if (hit && hit.uv) handTarget.copy(hit.uv);
           film.toggleAttribute('data-cloth-hover', !!hit);
@@ -531,8 +663,6 @@ export function mountTextile() {
       },
       options,
     );
-    // Quick vertical swipes stay native. Holding the cloth before dragging
-    // gives touch users a way to pull up or down without scrolling the page.
     document.addEventListener(
       'touchmove',
       (e) => {
@@ -544,11 +674,28 @@ export function mountTextile() {
     );
     function release(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return;
-      if (e.type === 'pointerup' && drag.grip && drag.moved && atOpening() && !reduce.matches) {
+      if (
+        e.type === 'pointerup' &&
+        drag.grip &&
+        drag.moved &&
+        atOpening() &&
+        !reduce.matches
+      ) {
         const travel = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
-        clothRecoil.set(handTarget.x, handTarget.y, 0, lerp(.24, .63, smooth(10, 140, travel)));
+        clothRecoil.set(
+          handTarget.x,
+          handTarget.y,
+          0,
+          lerp(0.24, 0.63, smooth(10, 140, travel)),
+        );
       }
-      if (e.type === 'pointerup' && !drag.moved && drag.wizard && atOpening() && isSceneTarget(e.target)) {
+      if (
+        e.type === 'pointerup' &&
+        !drag.moved &&
+        drag.wizard &&
+        atOpening() &&
+        isSceneTarget(e.target)
+      ) {
         setRay(e.clientX, e.clientY);
         if (isWizard(ray.intersectObject(simulation.collider, false)[0]?.uv)) {
           impact.set(e.clientX / width, 1 - e.clientY / height);
@@ -561,12 +708,16 @@ export function mountTextile() {
     window.addEventListener('pointerup', release, options);
     window.addEventListener('pointercancel', release, options);
     window.addEventListener('blur', cancelGrab, options);
-    document.documentElement.addEventListener('pointerleave', () => {
-      hoveringSilk = false;
-      film?.removeAttribute('data-crest-hover');
-      film?.removeAttribute('data-cloth-hover');
-      requestDraw();
-    }, options);
+    document.documentElement.addEventListener(
+      'pointerleave',
+      () => {
+        hoveringSilk = false;
+        film?.removeAttribute('data-crest-hover');
+        film?.removeAttribute('data-cloth-hover');
+        requestDraw();
+      },
+      options,
+    );
     activate();
     scroll();
   }
@@ -598,21 +749,22 @@ export function mountTextile() {
         simulation.bindMesh(obj.geometry);
         obj.frustumCulled = false;
         const woven = obj.geometry.hasAttribute('uv');
-        const mark = obj.name.match(/^Mark_([1-5])$/);
-        if (mark && obj.material instanceof THREE.MeshStandardMaterial) {
-          obj.material.emissive.setHex(0xf5deb9);
-          stitchMaterials.set(Number(mark[1]) - 1, obj.material);
-        }
         if (woven && yarnMaterials.has(obj.material)) {
-          // A shared GLB material needs separate shaders on the woven crest
-          // and on the raised trim, since only one has cloth UVs.
           const source = obj.material as THREE.MeshStandardMaterial;
           if (!wovenVariants.has(source))
             wovenVariants.set(source, source.clone());
           obj.material = wovenVariants.get(source)!;
         }
         if (!configured.has(obj.material)) {
-          shadeSilk(obj.material, woven, simulation, weave, handLight, clothRecoil);
+          shadeSilk(
+            obj.material,
+            woven,
+            simulation,
+            weave,
+            handLight,
+            clothRecoil,
+            opening,
+          );
           if (woven && obj.material.name === 'Copper brocade') {
             brocade = obj.material;
             obj.material.emissive.setHex(0xffaf77);
@@ -622,6 +774,7 @@ export function mountTextile() {
         }
       });
       if (!hasBinding) {
+        viewport.dataset.failed = '';
         releaseResources(gltf.scene);
         return;
       }
@@ -634,6 +787,7 @@ export function mountTextile() {
     undefined,
     () => {
       ready = false;
+      viewport.dataset.failed = '';
       activate();
     },
   );
@@ -642,7 +796,10 @@ export function mountTextile() {
     (e) => {
       if (inView && e.pointerType === 'mouse' && !drag) {
         pointer = (e.clientX / width) * 2 - 1;
-        if (!reduce.matches) optics.point(e.clientX / width, 1 - e.clientY / height);
+        vertical = (e.clientY / height) * 2 - 1;
+        ndc.set(pointer, -vertical);
+        if (!reduce.matches)
+          optics.point(e.clientX / width, 1 - e.clientY / height);
       }
     },
     { signal },
@@ -687,16 +844,18 @@ export function mountTextile() {
     },
     { signal },
   );
-  const visibility = new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting;
-    last = 0;
-    if (inView) requestDraw();
-    else {
-      cancelAnimationFrame(frame);
-      frame = 0;
-    }
-  });
-  visibility.observe(viewport);
+  const visibility = new IntersectionObserver(
+    ([entry]) => {
+      inView = entry.isIntersecting;
+      last = 0;
+      if (inView) requestDraw();
+      else {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    },
+    { rootMargin: '100px 0px' },
+  );
   const observer = new ResizeObserver(resize);
   observer.observe(surface);
   bind();
@@ -712,6 +871,7 @@ export function mountTextile() {
     cloth.remove(simulation.collider);
     simulation.dispose();
     weave.dispose();
+    world.dispose();
     optics.dispose();
     dissolve?.dispose();
     crest?.dispose();

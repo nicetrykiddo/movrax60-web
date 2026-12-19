@@ -1,16 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Search } from 'lucide-react';
-import records from '../../records.json';
-const events = [
-  {
-    ...records.spotlight,
-    year: Number(records.spotlight.date.split(' ').at(-1)),
-  },
-  ...records.events,
-];
-const years = [...new Set(events.map((e) => e.year))].sort((a, b) => b - a);
-export function ResultsTable() {
+import type { Content } from '../admin/model';
+export function ResultsTable({events}: {events: Content['events']}) {
+  const years = [...new Set(events.map(e => e.year))].sort((a,b)=>b-a);
   const [query, setQuery] = useState('');
   const [year, setYear] = useState('');
   useEffect(() => {
@@ -45,22 +37,19 @@ export function ResultsTable() {
   );
   return (
     <section id="all-results" className="all-results" tabIndex={-1}>
-      <div className="archive-heading">
-        <h2>All results</h2>
-        <p className="table-count" aria-live="polite">
-          {visible.length} {visible.length === 1 ? 'event' : 'events'}
-        </p>
-      </div>
+      <h2>All results</h2>
       <noscript>
         <style>{'.result-filters {display:none}'}</style>
       </noscript>
       <div className="result-filters">
         <label>
           Find an event
-          <span className="event-search">
-            <Search size={16} aria-hidden="true" />
-            <input type="search" value={query} onChange={(e) => filter(e.target.value, year)} />
-          </span>
+          <input
+            type="search"
+            placeholder="Search events"
+            value={query}
+            onChange={(e) => filter(e.target.value, year)}
+          />
         </label>
         <label>
           Year
@@ -72,6 +61,9 @@ export function ResultsTable() {
           </select>
         </label>
       </div>
+      <p className="table-count" aria-live="polite">
+        {visible.length} {visible.length === 1 ? 'event' : 'events'}
+      </p>
       <table>
         <thead>
           <tr>
@@ -85,7 +77,7 @@ export function ResultsTable() {
           {visible.map((e) => (
             <tr key={e.source}>
               <th scope="row">
-                <a href={e.source}>{e.title} <ArrowUpRight size={13} aria-hidden="true" /></a>
+                <a href={e.source}>{e.title} ↗</a>
                 {'report' in e && <small>Player-reported</small>}
               </th>
               <td>{e.year}</td>

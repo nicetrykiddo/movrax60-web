@@ -29,8 +29,7 @@ export function mountCrestInspection(
   const edge = new THREE.DirectionalLight(0xff795d, 2.1);
   key.position.set(-3, 4, 5);
   edge.position.set(3, .4, -3);
-  const bounce = new THREE.HemisphereLight(0xd1e2f5, 0x352b26, .65);
-  scene.add(key, edge, bounce, pivot);
+  scene.add(key, edge, pivot);
 
   let model: THREE.Object3D | undefined;
   let reflections: THREE.WebGLRenderTarget | undefined;
@@ -50,7 +49,7 @@ export function mountCrestInspection(
   const open = () => {
     film.dataset.crest = 'open';
     toggle.setAttribute('aria-expanded', 'true');
-    toggle.setAttribute('aria-label', 'Return to the flag');
+    toggle.setAttribute('aria-label', 'Close crest');
     status.textContent = 'Team crest revealed.';
     handle.hidden = false;
     if (document.activeElement === toggle) handle.focus({ preventScroll: true });
@@ -72,11 +71,15 @@ export function mountCrestInspection(
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-label', 'Reveal the crest');
     status.textContent = '';
-    if (returnFocus) toggle.focus({ preventScroll: true });
+    if (returnFocus) {
+      const dialog = film.closest('dialog');
+      if (dialog) dialog.close();
+      else toggle.focus({ preventScroll: true });
+    }
     invalidate();
   };
 
-  const toggleCrest = async () => {
+  const toggleCrest = () => {
     if (requested) {
       close();
       return;
@@ -90,18 +93,12 @@ export function mountCrestInspection(
     status.textContent = 'Loading the crest…';
     if (loading) return;
     loading = true;
-    try {
-      const response = await fetch('/models/crest.glb', {
-        signal: AbortSignal.any([owner.signal, AbortSignal.timeout(12_000)]),
-      });
-      if (!response.ok) throw new Error('Crest model unavailable');
-      const bytes = await response.arrayBuffer();
-      const { scene: object } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '/models/');
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('/models/crest.glb', ({ scene: object }) => {
+      loading = false;
       if (owner.signal.aborted) {
         disposeModel(object);
         return;
       }
-      // The Blender pin lies flat in XY, with its enamel facing +Z.
       object.rotation.x = Math.PI / 2;
       const bounds = new THREE.Box3().setFromObject(object);
       const size = bounds.getSize(new THREE.Vector3());
@@ -111,7 +108,6 @@ export function mountCrestInspection(
       model = object;
       pivot.add(model);
       if (requested) open();
-      // Paint the model with the direct lights before compiling the reflection capture.
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (owner.signal.aborted) return;
         const generator = new THREE.PMREMGenerator(renderer);
@@ -144,15 +140,14 @@ export function mountCrestInspection(
         }
         invalidate();
       });
-    } catch {
+    }, undefined, () => {
+      loading = false;
       if (!owner.signal.aborted && requested) {
         requested = false;
         delete film.dataset.crest;
         status.textContent = 'The crest couldn’t load.';
       }
-    } finally {
-      loading = false;
-    }
+    });
   };
   toggle.addEventListener('click', toggleCrest, options);
 

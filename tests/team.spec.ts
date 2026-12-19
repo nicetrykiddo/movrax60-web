@@ -6,9 +6,6 @@ import { pages, siteOrigin } from '../app/site-metadata';
 const hero = (page: Page) => page.getByRole('heading', { name: 'movrax60', exact: true });
 const ready = (page: Page) => page.locator('.loom[data-ready]');
 const roster = prepareRoster(records.members);
-const homeTravel = (page: Page) => page.locator('.film').evaluate(
-  el => (el as HTMLElement).offsetHeight - el.querySelector('.film-viewport')!.clientHeight,
-);
 async function swipe(page: Page, target: Locator, dx: number, dy = 0) {
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
@@ -20,7 +17,6 @@ async function swipe(page: Page, target: Locator, dx: number, dy = 0) {
   const y = Math.max(20, Math.min(box.y + box.height / 2, viewport.height - 40));
   const cdp = await page.context().newCDPSession(page);
   try {
-    // Send the gesture with a fixed duration even if a frame delays a CDP reply.
     const startTime = Date.now() / 1000 - 0.25;
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
@@ -165,13 +161,11 @@ test('the homepage has usable links while the stitched flag loads', async ({ pag
   try {
     await page.goto('/');
     await expect(hero(page)).toBeVisible();
-    await expect(page.locator('.opening-shutter')).toBeVisible();
-    await expect(page.locator('.shutter-thread')).toHaveCSS('animation-name', 'trace-cloak');
+    await expect(page.locator('.stage-fallback img')).toBeInViewport();
     await expect(page.locator('nav a[href="/results/"]:visible').first()).toBeVisible();
     await expect(page.locator('nav a[href="/members/"]:visible').first()).toBeVisible();
-    await page.locator('body').press('ArrowRight');
-    await expect(page.locator('.opening-shutter')).toBeHidden();
-    await expect(page.locator('#featured h2')).toBeFocused();
+    await page.getByRole('link', { name: 'Scroll to explore' }).press('Enter');
+    await expect(page.locator('#members h2')).toBeFocused();
   } finally {
     releaseModel();
   }
@@ -196,7 +190,7 @@ test('the mascot loads on demand, retries, and returns focus to the flag control
   await expect(turner).toBeVisible();
   await expect(turner).toBeFocused();
   await turner.press('ArrowRight');
-  await expect(page.locator('#identity')).toHaveAttribute('data-active', '');
+  await expect(page.locator('.film')).toHaveAttribute('data-scene', 'identity');
   await expect(page.locator('canvas')).toHaveCount(1);
   await turner.press('Escape');
   await expect(turner).toBeHidden();
@@ -269,30 +263,19 @@ test('a tap on the wizard works without mouse hover', async ({ browser }) => {
   }
 });
 
-test('scroll carries the title out and brings the featured result in on the same canvas', async ({ page }) => {
+test('scroll moves through all five chapters and reverses on one canvas', async ({ page }) => {
   await page.goto('/');
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
-  await expect(page.locator('.opening-shutter')).toBeHidden();
   const canvas = await ready(page).locator('canvas').elementHandle();
-  const title = page.locator('.opening-wordmark');
-  await expect(page.locator('main')).not.toContainText('Silk and copper');
-  await expect(page.locator('main')).not.toContainText('International CTF team');
-  const travel = await homeTravel(page);
-  const seek = (progress: number) => page.evaluate(top => scrollTo({ top, behavior: 'instant' }), travel * progress);
-  const titlePosition = () => title.evaluate(el => el.getBoundingClientRect().top);
-  const resting = await titlePosition();
-  await seek(.43);
-  await expect.poll(titlePosition).toBeGreaterThan(resting + 45);
-  await expect(title).toBeVisible();
-  await expect(page.locator('#identity h1')).toHaveCSS('z-index', '0');
-  const crossing = await titlePosition();
-  await seek(.90);
-  await expect(page.locator('#featured')).toHaveAttribute('data-active', '');
-  await expect(title).toBeHidden();
-  await seek(.43);
-  await expect.poll(() => titlePosition().then(y => Math.abs(y - crossing))).toBeLessThan(1);
-  await expect(title).toBeVisible();
-  expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
+  const chapters = ['identity', 'members', 'featured', 'notes', 'contact'];
+  for (const id of [...chapters, ...chapters.slice(0, -1).reverse()]) {
+    await page.locator('#' + id).evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+    await expect(page.locator('.film')).toHaveAttribute('data-scene', id);
+    await expect(page.locator('.trail [aria-current]')).toHaveAttribute('href', '#' + id);
+    await expect(page.locator('#' + id + ' :is(h1, h2)')).toBeInViewport();
+    await expect(page.locator('#' + id + ' > :is(.shot, .intro)')).toHaveCSS('opacity', '1');
+    expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
+  }
 });
 
 test('home smooths the wheel while keeping reduced-motion scrolling native', async ({ page }) => {
@@ -422,12 +405,17 @@ test.describe('Touch layout', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 30);
   });
 
-  test('a downward touch swipe settles at the featured result using the same canvas', async ({ page }) => {
+  test('touch navigation returns from the archive to the book on the same canvas', async ({ page }) => {
     await page.goto('/');
     const canvas = await ready(page).locator('canvas').elementHandle();
-    const end = await homeTravel(page);
-    await swipe(page, page.locator('.grab'), -4, -300);
-    await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), end)).toBeLessThan(4);
+    await page.getByRole('navigation', { name: 'Chapters' }).getByRole('link', { name: 'Field notes' }).tap();
+    await expect(page.locator('#notes h2')).toBeFocused();
+    await page.getByRole('link', { name: 'Read field notes' }).tap();
+    await expect(page.locator('.journal')).toBeVisible();
+    await page.getByRole('link', { name: 'Back to journey' }).tap();
+    await expect(page).toHaveURL(/\/#notes$/);
+    await expect(page.locator('.film')).toHaveAttribute('data-scene', 'notes');
+    await expect(page.locator('#notes h2')).toBeInViewport();
     expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
   });
 
@@ -462,9 +450,11 @@ test.describe('Touch layout', () => {
 test('member jump links survive Back and the roster can be browsed with the keyboard', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const directoryLink = page.locator('nav a[href="/members/"]:visible').first();
+  const directoryLink = page.getByRole('link', { name: 'Full roster' });
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
-  await directoryLink.click();
+  await page.locator('.pill-nav a[href="#members"]').press('Enter');
+  await expect(page.locator('#members h2')).toBeFocused();
+  await directoryLink.press('Enter');
   await expect(page).toHaveURL(/\/members\/$/);
   await expect(page.locator('.roster')).toHaveAttribute('data-light-table', '');
   await expect(page.locator('.profile[data-active]')).toHaveCount(0);
@@ -474,7 +464,7 @@ test('member jump links survive Back and the roster can be browsed with the keyb
   await clay.click();
   await expect(page).toHaveURL(/\/members\/#player-clay_cs$/);
   await expect(clay).toHaveAttribute('aria-current', 'location');
-  await expect(page.locator('.loom canvas:visible')).toHaveCount(0);
+  await expect(ready(page).locator('canvas')).toHaveCount(1);
   await clay.press('ArrowRight');
   const next = menu.getByRole('link', { name: /NITROGOD/ });
   await expect(next).toBeFocused();
@@ -488,7 +478,7 @@ test('member jump links survive Back and the roster can be browsed with the keyb
   await page.goBack();
   await expect(page).toHaveURL(/\/members\/$/);
   await page.goBack();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/#members$/);
   await expect(directoryLink).toBeInViewport();
 });
 
@@ -509,20 +499,18 @@ test('the missing-page route returns HTTP 404 and a working way home', async ({ 
   await expect(hero(page)).toBeInViewport();
 });
 
-test('magnetic wheel scrolling lands on the result and lets the visitor continue', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('html')).toHaveClass(/\blenis\b/);
-  const end = await homeTravel(page);
-  await page.mouse.wheel(0, 280);
-  await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), end)).toBeLessThan(4);
-  await expect(page.locator('.film-stop[data-active]')).toHaveId('featured');
-  await page.mouse.wheel(0, 420);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(end + 300);
+test('wheel scrolling works both ways from a direct link to the vault', async ({ page }) => {
   await page.goto('/#featured');
-  await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), end)).toBeLessThan(4);
-  await page.mouse.wheel(0, -290);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(4);
-  await expect(page.locator('.film-stop[data-active]')).toHaveId('identity');
+  await expect(ready(page)).toBeVisible({ timeout: 20000 });
+  const vault = page.locator('#featured');
+  const distance = () => vault.evaluate(el => el.getBoundingClientRect().top);
+  await expect.poll(distance).toBeCloseTo(0, 0);
+  await expect(page.locator('.film')).toHaveAttribute('data-scene', 'featured');
+  await page.mouse.wheel(0, 360);
+  await expect.poll(distance).toBeLessThan(-300);
+  await page.mouse.wheel(0, -630);
+  await expect.poll(distance).toBeGreaterThan(180);
+  await expect(page.locator('#members')).not.toBeInViewport({ ratio: 0.5 });
 });
 
 test('scrolling the desktop light table keeps the open member selected', async ({ page }) => {
@@ -542,7 +530,7 @@ test('scrolling the desktop light table keeps the open member selected', async (
   await expect(slide).not.toHaveAttribute('style', /--light-/);
 });
 
-test('an early native jump gives the result heading focus when the scene attaches', async ({ page }) => {
+test('an early native jump gives the member heading focus when the scene attaches', async ({ page }) => {
   let attach!: () => void;
   const scripts = new Promise<void>(resolve => { attach = resolve; });
   await page.route('**/_next/static/**/*.js', async route => {
@@ -551,29 +539,29 @@ test('an early native jump gives the result heading focus when the scene attache
   });
   try {
     await page.goto('/', { waitUntil: 'commit' });
-    await expect(page.locator('.film')).not.toHaveAttribute('data-playing');
-    await page.getByRole('link', { name: 'Featured result' }).press('Enter');
-    await expect(page).toHaveURL(/#featured$/);
+    await expect(page.locator('.film')).not.toHaveAttribute('data-loom');
+    await page.getByRole('link', { name: 'Scroll to explore' }).press('Enter');
+    await expect(page).toHaveURL(/#members$/);
   } finally {
     attach();
   }
-  await expect(page.locator('#featured h2')).toBeFocused();
+  await expect(page.locator('#members h2')).toBeFocused({ timeout: 15000 });
 });
 
 test('the extended landing page leads to real content and ends at Contact', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const next = page.getByRole('link', { name: 'Featured result' });
+  const next = page.getByRole('navigation', { name: 'Chapters' }).getByRole('link', { name: 'Results' });
   await next.press('Enter');
   await expect(page.locator('#featured h2')).toBeFocused();
   await expect(page.locator('#featured a')).toHaveAttribute('href', '/results/');
-  await expect(page.locator('.home-portraits a').first()).toHaveAttribute('href', '/members/#' + roster[0].id);
-  await expect(page.locator('.home-notes a')).toHaveAttribute('href', '/field-notes/');
+  await expect(page.locator('.handles a').first()).toHaveAttribute('href', '/members/#' + roster[0].id);
+  await expect(page.locator('#notes a')).toHaveAttribute('href', '/field-notes/');
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Contact', exact: true }).press('Enter');
   await expect(page).toHaveURL(/#contact$/);
-  await expect(page.locator('#home-contact-title')).toBeFocused();
+  await expect(page.locator('#contact h2')).toBeFocused();
   await expect(page.locator('#contact a').filter({hasText: 'CTFtime'})).toHaveAttribute('href', records.source);
-  await expect(page.locator('.film-viewport')).not.toBeInViewport();
-  await page.getByRole('link', { name: 'Return to the flag' }).press('Enter');
+  await expect(page.locator('.film')).toHaveAttribute('data-scene', 'contact');
+  await page.getByRole('link', { name: 'Back to top' }).press('Enter');
   await expect(hero(page)).toBeFocused();
 });

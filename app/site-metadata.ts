@@ -20,18 +20,17 @@ export const pages = {
   },
 };
 
-export function pageMetadata(path: keyof typeof pages): Metadata {
-  const page = pages[path];
+export function pageMetadata(path: keyof typeof pages, page = pages[path], name = 'movrax60', shareImage = '/scenes/share-card.jpg'): Metadata {
   const image = {
-    url: '/scenes/share-card.jpg',
+    url: shareImage,
     width: 1200,
     height: 630,
     alt: 'The red movrax60 flag with its cloaked mascot',
   };
   return {
-    ...page,
+    title: page.title, description: page.description,
     alternates: { canonical: path },
-    openGraph: { ...page, type: 'website', url: path, siteName: 'movrax60', images: [image] },
+    openGraph: { ...page, type: 'website', url: path, siteName: name, images: [image] },
     twitter: { ...page, card: 'summary_large_image', images: [image] },
   };
 }

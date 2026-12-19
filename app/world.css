@@ -1,0 +1,304 @@
+body:has(.film-viewport) {
+  --cream: #fbf3e9;
+  --ivory: #f5e9dc;
+  --copper: #eaa380;
+  --ghost: #d8cdc3;
+  --rule: #fff2;
+  --deep: #0d0c10;
+  background: radial-gradient(ellipse at 60% 42%, #46312d, #100f12 66%) fixed;
+}
+.film-viewport,
+.loom,
+.loom::after {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.loom {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.loom[data-ready] {
+  opacity: 1;
+}
+.loom canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.loom::after {
+  content: '';
+  z-index: 1;
+  background:
+    radial-gradient(ellipse at center, transparent 47%, #0303058c 105%),
+    linear-gradient(#07060975, transparent 18%, transparent 75%, #07060895);
+}
+body:has(.film-viewport) .bar {
+  position: fixed;
+  margin: 0;
+  padding-inline: var(--edge);
+  height: clamp(70px, 10svh, 102px);
+  border: 0;
+  background: linear-gradient(#090609b0, transparent);
+  justify-content: space-between;
+}
+.bar .brand-mark {
+  width: 40px;
+  height: 40px;
+}
+.bar .brand {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+}
+.bar .pill-nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: clamp(16px, 3vw, 56px);
+  white-space: nowrap;
+}
+.bar .pill-nav a {
+  font-size: 14px;
+}
+.bar .pill-nav a:last-child svg {
+  display: none;
+}
+.bar .sound {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.bar .sound svg {
+  width: 19px;
+  height: 19px;
+}
+.bar .sound[aria-pressed='true'] {
+  color: var(--copper);
+}
+.result-room,
+.screening,
+.journal .salt-cover {
+  background: transparent;
+}
+.journal .salt-cover::after {
+  display: none;
+}
+.roster .roster-heading {
+  min-height: 87svh;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  gap: 20px;
+}
+.roster .roster-heading h1,
+.journal .salt-cover h1 {
+  font: 400 clamp(68px, 9vw, 170px) / 0.94 var(--serif);
+  letter-spacing: -0.04em;
+  max-width: 6em;
+}
+.roster .light-table {
+  position: relative;
+  isolation: isolate;
+}
+.roster .light-table::before {
+  content: '';
+  position: absolute;
+  inset: -16svh calc(-1 * var(--edge)) -55px;
+  z-index: -1;
+  background: linear-gradient(transparent, #0d0c10 20svh);
+}
+.roster .slide-window {
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+.roster .slide-window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at var(--light-x) var(--light-y),
+    #ffce9438,
+    transparent 55%
+  );
+  pointer-events: none;
+}
+.roster .profile-links a {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.journal .salt-cover {
+  min-height: 88svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 92px;
+}
+.journal .recap,
+.result-room .all-results {
+  background: #100e12;
+  color: var(--cream);
+}
+.journal .recap :is(p, a) {
+  color: #eadaca;
+}
+.journal .recap a:hover {
+  color: var(--copper);
+}
+.result-room .projection-copy {
+  width: min(45vw, 700px);
+}
+.result-room .all-results {
+  max-width: none;
+  padding-inline: max(var(--edge), calc(50% - 600px));
+}
+.resume {
+  position: fixed;
+  z-index: 6;
+  right: var(--edge);
+  bottom: 25px;
+  padding: 12px 16px;
+  color: #f3e7d7;
+  background: #0d0a0bd9;
+  border: 1px solid #fffcde33;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 11px/1.5 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border-radius: 40px;
+}
+.resume:hover {
+  border-color: var(--copper);
+}
+@media (max-width: 900px) {
+  .bar .sound span {
+    display: none;
+  }
+  .bar .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+  .bar .brand {
+    font-size: 19px;
+  }
+}
+@media (max-aspect-ratio: 1.05) {
+  .roster .roster-heading,
+  .journal .salt-cover {
+    min-height: 78svh;
+    justify-content: end;
+    padding-bottom: 4svh;
+  }
+  .roster .roster-heading h1,
+  .journal .salt-cover h1 {
+    font-size: clamp(58px, 15vw, 96px);
+  }
+  .result-room .projection-copy {
+    width: 100%;
+  }
+  .result-room .screening-shot {
+    align-items: end;
+    padding-bottom: 100px;
+    background: linear-gradient(transparent 29%, #0c090cb8 60%, #090809);
+  }
+  .result-room .projected-rank {
+    font-size: clamp(88px, 12svh, 130px);
+  }
+  .resume {
+    bottom: 17px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.roster, .journal, .result-room, .film) {
+    animation: enter-room 0.55s var(--ease);
+  }
+}
+@keyframes enter-room {
+  from {
+    opacity: 0.35;
+  }
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.has-silk .film-viewport {
+  background: radial-gradient(ellipse at 50% 50%, #49342d, #0c0b0e 68%);
+}
+html:has(.film-viewport) {
+  scrollbar-color: #745348 #151014;
+  scrollbar-width: thin;
+}
+.has-silk .intro .stage-fallback {
+  visibility: hidden;
+}
+.result-room .screening-shot {
+  text-shadow: 0 2px 22px #000;
+}
+.roster .member-slide:is(:hover, :focus-visible) .slide-label {
+  color: var(--copper);
+}
+.menu nav a {
+  font-size: clamp(30px, 7vw, 42px);
+}
+@media (max-height: 520px) {
+  .bar .sound span {
+    display: none;
+  }
+  .menu h2 {
+    font-size: 42px;
+    margin-block: 14px;
+  }
+  .menu nav a {
+    min-height: 51px;
+  }
+}
+
+.crest-turn:focus:not(:focus-visible) {
+  outline: none;
+}
+body:has(.roster, .journal, .result-room) .bar {
+  backdrop-filter: blur(8px);
+  background: #100e12ab;
+}
+@media (max-width: 729px) {
+  .roster .profile {
+    padding: 17px;
+  }
+  .resume {
+    z-index: 13;
+    top: clamp(35px, 5svh, 51px);
+    translate: 0 -50%;
+    right: calc(var(--edge) + 86px);
+    bottom: auto;
+    gap: 5px;
+    padding: 10px 11px;
+  }
+  .resume span span {
+    display: none;
+  }
+  .roster .light-table {
+    padding-bottom: 46px;
+  }
+}
+@media (max-width: 355px) {
+  .resume span {
+    display: none;
+  }
+}
+
+main :is(h1, h2)[tabindex='-1']:focus {
+  outline: none;
+}

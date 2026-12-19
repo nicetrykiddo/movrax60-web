@@ -1,34 +1,39 @@
+import { getSnapshot } from '../admin/storage';
+import { publicMetadata } from '../public-content';
 import type { CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
-import records from '../../records.json';
 import { prepareRoster } from './roster';
-import { ProofTitle } from '../title-type';
 import { ProfileInteractions } from './interactions';
-import { pageMetadata } from '../site-metadata';
 import './members.css';
 
-export const metadata = pageMetadata('/members/');
+export const generateMetadata = () => publicMetadata('/members/');
 
-export default function MembersPage() {
+export default async function MembersPage() {
+  const { content: records } = await getSnapshot();
   const members = prepareRoster(records.members);
   return (
     <main id="main" className="roster">
       <header className="roster-heading">
-        <h1><ProofTitle>Members</ProofTitle></h1>
+        <h1>Members</h1>
         <p className="eyebrow">
           {members.length} {members.length === 1 ? 'player' : 'players'}
         </p>
       </header>
       <div className="light-table">
-        <nav className="roster-nav" role="navigation" aria-label="Choose a member">
+        <nav
+          className="roster-nav"
+          role="navigation"
+          aria-label="Choose a member"
+        >
           {members.map((member, index) => (
             <a
               className="member-slide"
+              data-seal={index}
               key={member.id}
               href={'#' + encodeURIComponent(member.id)}
               style={{ '--slide-order': index + 1 } as CSSProperties}
             >
-              <div className="slide-window">
+              <span className="slide-window">
                 <img
                   className="slide-image"
                   src={member.image}
@@ -36,9 +41,8 @@ export default function MembersPage() {
                   width={768}
                   height={576}
                   loading={index < 4 ? 'eager' : 'lazy'}
-                  decoding="async"
                 />
-              </div>
+              </span>
               <span className="slide-label">
                 <span className="member-name">{member.label}</span>
                 <ArrowRight aria-hidden="true" size={18} />
@@ -53,10 +57,12 @@ export default function MembersPage() {
               id={member.id}
               aria-labelledby={member.id + '-title'}
               key={member.id}
-              style={{
-                '--after-row': Math.ceil((index + 1) / 4) * 4,
-                '--after-row-narrow': Math.ceil((index + 1) / 2) * 2,
-              } as CSSProperties}
+              style={
+                {
+                  '--after-row': Math.ceil((index + 1) / 4) * 4,
+                  '--after-row-narrow': Math.ceil((index + 1) / 2) * 2,
+                } as CSSProperties
+              }
             >
               <img
                 className="profile-image"
@@ -67,9 +73,20 @@ export default function MembersPage() {
                 loading="lazy"
               />
               <div className="profile-details">
-                {member.handle === 'nicetrykiddo' && <p className="eyebrow">Captain</p>}
-                <h2 id={member.id + '-title'} tabIndex={-1}><span className="member-name">{member.label}</span></h2>
-                {member.handle && member.handle !== member.label && <p className="profile-handle">{member.handle}</p>}
+                {member.handle && member.handle === records.general.captain && (
+                  <p className="eyebrow">Captain</p>
+                )}
+                <h2 id={member.id + '-title'} tabIndex={-1}>
+                  {member.label}
+                </h2>
+                {member.handle && member.handle !== member.label && (
+                  <p className="profile-handle">{member.handle}</p>
+                )}
+                {member.specialities.length > 0 && (
+                  <p className="profile-bio">
+                    {member.specialities.join(' · ')}
+                  </p>
+                )}
                 {member.bio && <p className="profile-bio">{member.bio}</p>}
                 {(member.since || member.otherTeams?.length) && (
                   <dl>
@@ -88,9 +105,16 @@ export default function MembersPage() {
                   </dl>
                 )}
                 <div className="profile-links">
+                  {member.links.map(([label, url]) => (
+                    <a className="source-link" key={label} href={url}>
+                      {label}
+                      <ArrowUpRight aria-hidden="true" size={16} />
+                    </a>
+                  ))}
                   {member.profile && (
                     <a className="source-link" href={member.profile}>
-                      View CTFtime profile <ArrowUpRight aria-hidden="true" size={16} />
+                      View CTFtime profile{' '}
+                      <ArrowUpRight aria-hidden="true" size={16} />
                     </a>
                   )}
                   <a className="source-link members-back" href="/members/">

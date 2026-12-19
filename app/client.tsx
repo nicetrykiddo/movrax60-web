@@ -1,31 +1,36 @@
 'use client';
 
-import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { attachInterface } from '../main';
+import { useEffect, useRef } from 'react';
+import type { Story } from '../world/hall';
 
-export function SceneClient() {
-  const pathname = usePathname();
-
-  useEffect(() => attachInterface(), [pathname]);
-
+export function World({ story }: { story: Story }) {
+  const route = usePathname();
+  const source = JSON.stringify(story);
+  const host = useRef<HTMLDivElement>(null);
+  const visible = ['', '/members', '/results', '/field-notes'].includes(
+    route.replace(/\/$/, ''),
+  );
   useEffect(() => {
-    if (pathname !== '/') return;
-
-    let disposed = false;
+    const node = host.current;
+    if (!visible || !node) return;
+    delete node.dataset.failed;
+    let active = true;
     let close: (() => void) | undefined;
-
     import('../textile')
       .then(({ mountTextile }) => {
-        if (!disposed) close = mountTextile();
+        if (active) close = mountTextile(node, JSON.parse(source));
       })
-      .catch(() => {});
-
+      .catch(() => (node.dataset.failed = ''));
     return () => {
-      disposed = true;
+      active = false;
       close?.();
     };
-  }, [pathname]);
-
-  return null;
+  }, [visible, source]);
+  useEffect(() => {
+    document.dispatchEvent(new Event('flag:route'));
+  }, [route]);
+  return visible ? (
+    <div className="film-viewport" ref={host} aria-hidden="true" />
+  ) : null;
 }
