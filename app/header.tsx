@@ -18,8 +18,9 @@ export function Header({
   media: Content['media'];
 }) {
   const path = usePathname();
-  const members = path === '/members' || path === '/members/';
-  const [active, setActive] = useState(members ? 'Members' : 'Home');
+  const [active, setActive] = useState(
+    stops.find((stop) => stop.href === path) ?? stops[0],
+  );
 
   const [on, setOn] = useState(false);
   const [open, setOpen] = useState(false);
@@ -27,7 +28,7 @@ export function Header({
   useEffect(() => {
     if (path === '/') {
       const track = () => {
-        setActive(stops[chapter(position())].label);
+        setActive(stops[chapter(position())]);
       };
       window.addEventListener('resize', track);
       track();
@@ -37,18 +38,9 @@ export function Header({
         window.removeEventListener('scroll', track);
       };
     }
-    setActive(
-      links.find(
-        ([, href]) => href.replace(/\/$/, '') === path.replace(/\/$/, ''),
-      )?.[0] ?? '',
-    );
+    setActive(stops.find((stop) => stop.href === path) ?? stops[0]);
   }, [path]);
-  const trackName =
-    active === 'Members'
-      ? media.membersAudio
-      : active === 'Results'
-        ? media.resultsAudio
-        : media.homeAudio;
+  const trackName = media[active.sound];
   useEffect(() => {
     if (!on) return;
     const audio = new Audio(trackName);
@@ -74,7 +66,8 @@ export function Header({
     const dest = path === '/' ? '/#' + stops[index].id : href;
     const props = {
       href: dest,
-      'aria-current': active === label ? ('location' as const) : undefined,
+      'aria-current':
+        active.id === stops[index].id ? ('location' as const) : undefined,
       onClick: () => setOpen(false),
     };
     const title = (

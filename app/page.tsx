@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { getSnapshot } from './admin/storage';
 import { publicMetadata } from './public-content';
 import { ArrowUpRight, ArrowDown, Box, X } from 'lucide-react';
@@ -8,7 +9,7 @@ import { Masthead } from './masthead';
 import { prepareRoster } from './members/roster';
 import { archive, recap, sessions } from './results';
 import './opening.css';
-import { stops } from '../flag-track';
+import { stops, destination } from '../flag-track';
 import { siteOrigin } from './site-metadata';
 
 export const generateMetadata = () => publicMetadata('/');
@@ -39,7 +40,7 @@ export default async function HomePage() {
     ],
   };
 
-  const sections = {
+  const sections: Record<string, ReactNode> = {
     identity: (
       <>
         <div className="intro">
@@ -82,9 +83,7 @@ export default async function HomePage() {
           <div className="grab" aria-hidden="true" />
           <a
             className="highlight"
-            href={
-              stops.some((s) => s.id === 'featured') ? '#featured' : '/results/'
-            }
+            href={destination('featured') ?? '/results/'}
             aria-label="Featured result"
           >
             <span className="match">
@@ -211,6 +210,8 @@ export default async function HomePage() {
       </>
     ),
   };
+  for (const { id } of stops)
+    if (!Object.hasOwn(sections, id)) throw Error('Missing section ' + id);
   return (
     <main className="home film" id="main">
       <script

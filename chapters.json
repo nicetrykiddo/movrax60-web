@@ -1,0 +1,7 @@
+[
+  { "id": "identity", "label": "Home", "href": "/", "z": 11, "sound": "homeAudio" },
+  { "id": "members", "label": "Members", "href": "/members/", "z": -5, "sound": "membersAudio" },
+  { "id": "featured", "label": "Results", "href": "/results/", "z": -22, "sound": "resultsAudio" },
+  { "id": "notes", "label": "Field notes", "href": "/field-notes/", "z": -38, "sound": "homeAudio" },
+  { "id": "contact", "label": "Contact", "href": "/#contact", "z": -58, "sound": "homeAudio" }
+]

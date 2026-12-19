@@ -1,11 +1,40 @@
-export const stops = [
-  { id: 'identity', label: 'Home', href: '/', z: 11 },
-  { id: 'members', label: 'Members', href: '/members/', z: -5 },
-  { id: 'featured', label: 'Results', href: '/results/', z: -22 },
-  { id: 'notes', label: 'Field notes', href: '/field-notes/', z: -38 },
-  { id: 'contact', label: 'Contact', href: '/#contact', z: -58 },
-] as const;
+import chapters from './chapters.json' with { type: 'json' };
 
+type Stop = {
+  id: string;
+  label: string;
+  href: string;
+  z: number;
+  sound: 'homeAudio' | 'membersAudio' | 'resultsAudio';
+};
+
+export function route(entries: typeof chapters): Stop[] {
+  if (entries[0]?.id !== 'identity' || entries.length < 2)
+    throw Error('Start with identity and include another chapter.');
+  const ids = new Set<string>();
+  return entries.map((entry, index) => {
+    const { id, label, href, z, sound } = entry;
+    if (
+      !/^[a-z][a-z0-9-]*$/.test(id) ||
+      ids.has(id) ||
+      !label.trim() ||
+      !/^\/(?:[a-z0-9-]+\/|#[a-z0-9-]+)?$/.test(href) ||
+      !Number.isFinite(z) ||
+      (index > 0 && entries[index - 1].z <= z) ||
+      (sound !== 'homeAudio' &&
+        sound !== 'membersAudio' &&
+        sound !== 'resultsAudio')
+    )
+      throw Error('Check chapter ' + id + ' and its position.');
+    ids.add(id);
+    return { id, label, href, z, sound };
+  });
+}
+export const stops = route(chapters);
+export function destination(id: string) {
+  const stop = stops.find((s) => s.id === id);
+  return stop ? '#' + stop.id : undefined;
+}
 export function chapter(progress: number) {
   return Math.max(0, Math.min(stops.length - 1, Math.round(progress)));
 }
