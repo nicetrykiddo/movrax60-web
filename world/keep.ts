@@ -105,26 +105,8 @@ export function keep(scene: T.Scene) {
       }
     }
     preview = false;
-    for (let i = 0; i < 22; i++) {
-      const x = side * (6.6 + rng() * 34),
-        z = -11 - rng() * 62;
-      const h = 6 + rng() * 13,
-        w = 1.5 + 2 * rng();
-      pier(x, z, h, w);
-      const spire = new T.Mesh(new T.ConeGeometry(w * 0.81, 5.4, 8), stone);
-      spire.position.set(x, h - 2.31, z);
-      scene.add(spire);
-      for (let j = 0; j < 6; j++)
-        block(
-          x,
-          h - 6.5 - j * 1.67,
-          z + w * 0.503,
-          0.14,
-          0.76,
-          0.06,
-          rng() < 0.62 ? lamp : brass,
-        );
-    }
+    for (let i = 0; i < 11; i++)
+      block(side * 4.18, -7, -7 - 4.8 * i, 1.7, 9.6, 1.5);
   }
   for (let n = 0; n < 49; n++) {
     const center = 7 - n * 1.51;
@@ -156,4 +138,33 @@ export function keep(scene: T.Scene) {
       target.add(batch);
     }
   return { brass, draft };
+}
+
+export function towers(scene: T.Scene, model: T.Group, stone: T.Texture) {
+  const source = model.getObjectByName('Tower') as T.Mesh<
+    T.BufferGeometry,
+    T.Material
+  >;
+  if (!source?.isMesh || !source.geometry.hasAttribute('uv'))
+    throw Error('Tower mesh missing');
+  stone.colorSpace = T.SRGBColorSpace;
+  stone.flipY = false;
+  stone.anisotropy = 4;
+  source.material.dispose();
+  const surface = new T.MeshBasicMaterial({ map: stone, toneMapped: false });
+  const rng = random(243);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      const tower = new T.Mesh(source.geometry, surface);
+      const far = i % 2 === 1;
+      const scale = (far ? 1.08 : 0.73) + rng() * 0.45;
+      tower.position.set(
+        side * ((far ? 23 : 10) + rng() * 7),
+        -5.4 - rng() * 5,
+        -13 - i * 5 - rng() * 3,
+      );
+      tower.scale.setScalar(scale);
+      scene.add(tower);
+    }
+  }
 }

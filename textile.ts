@@ -6,6 +6,7 @@ import { makeCrestDissolve } from './crest-dissolve';
 import { FlagGrip } from './flag-grip';
 import { chapter, position, stops } from './flag-track';
 import { hall, type Story } from './world/hall';
+import { towers } from './world/keep';
 const { clamp, damp } = THREE.MathUtils;
 const smooth = (a: number, b: number, x: number) =>
   THREE.MathUtils.smoothstep(x, a, b);
@@ -495,6 +496,22 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     }
     world.install(model.value.scene, stone.value, normal.value, rough.value);
     surface.dataset.arcade = '';
+    requestDraw();
+    const [tower, slate] = await Promise.allSettled([
+      models.loadAsync('/models/tower.glb'),
+      maps.loadAsync('/keep/tower.webp'),
+    ]);
+    if (
+      disposed ||
+      tower.status === 'rejected' ||
+      slate.status === 'rejected'
+    ) {
+      if (tower.status === 'fulfilled') releaseResources(tower.value.scene);
+      if (slate.status === 'fulfilled') slate.value.dispose();
+      return;
+    }
+    towers(scene, tower.value.scene, slate.value);
+    surface.dataset.towers = '';
     requestDraw();
   }
   load().catch(() => {
