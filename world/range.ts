@@ -1,13 +1,16 @@
 import * as T from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 
-export function range(scene:T.Scene){
- const sky=new T.Mesh(new T.SphereGeometry(260,48,32),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,
- uniforms:{time:{value:0}},
- vertexShader:`varying vec3 ray;
+export function range(scene: T.Scene) {
+  const sky = new T.Mesh(
+    new T.SphereGeometry(260, 48, 32),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      uniforms: { time: { value: 0 } },
+      vertexShader: `varying vec3 ray;
  void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`
+      fragmentShader: `
  varying vec3 ray;
  uniform float time;
  float hash(vec2 p){
@@ -38,35 +41,65 @@ export function range(scene:T.Scene){
  c+=.3*pow(hash(floor(gl_FragCoord.xy)),550.)*smoothstep(.12,.32,r.y);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
- }`
- }));
- scene.add(sky);
- const noise=new ImprovedNoise();
- for(let layer=0;layer<3;layer++){
- const geo=new T.PlaneGeometry(340,65,234,49);
- const pos=geo.attributes.position;
- for(let i=0;i<pos.count;i++){
- const x=pos.getX(i),z=pos.getY(i)+32.5;
- let ridge=0;
- for(let j=1;j<55;j*=2)ridge+=Math.abs(noise.noise(x*.056*j,z*.053*j,layer+4.73))*Math.pow(j,-.86);
- const h=(.23+ridge)*Math.pow(Math.sin(z/65*Math.PI),1.6)*(13+layer*5)+.09*Math.abs(x)-11;
- pos.setXYZ(i,x,h,-71-z-layer*24);
- }
- geo.computeVertexNormals();
- const rock=new T.Mesh(geo,new T.MeshStandardMaterial({flatShading:true,color:0x73839a,roughness:1}));
- scene.add(rock);
- }
- const cloud=new T.Mesh(new T.PlaneGeometry(350,350),new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:sky.material.uniforms,
- vertexShader:`varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:sky.material.fragmentShader.split('void main()')[0].replace('varying vec3 ray','varying vec2 p')+`
+ }`,
+    }),
+  );
+  scene.add(sky);
+  const noise = new ImprovedNoise();
+  for (let layer = 0; layer < 3; layer++) {
+    const geo = new T.PlaneGeometry(340, 65, 234, 49);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i),
+        z = pos.getY(i) + 32.5;
+      let ridge = 0;
+      for (let j = 1; j < 55; j *= 2)
+        ridge +=
+          Math.abs(noise.noise(x * 0.056 * j, z * 0.053 * j, layer + 4.73)) *
+          Math.pow(j, -0.86);
+      const h =
+        (0.23 + ridge) *
+          Math.pow(Math.sin((z / 65) * Math.PI), 1.6) *
+          (13 + layer * 5) +
+        0.09 * Math.abs(x) -
+        11;
+      pos.setXYZ(i, x, h, -71 - z - layer * 24);
+    }
+    geo.computeVertexNormals();
+    const rock = new T.Mesh(
+      geo,
+      new T.MeshStandardMaterial({
+        flatShading: true,
+        color: 0x73839a,
+        roughness: 1,
+      }),
+    );
+    scene.add(rock);
+  }
+  const cloud = new T.Mesh(
+    new T.PlaneGeometry(350, 350),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: sky.material.uniforms,
+      vertexShader: `varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:
+        sky.material.fragmentShader
+          .split('void main()')[0]
+          .replace('varying vec3 ray', 'varying vec2 p') +
+        `
  void main(){
  vec2 q=p*.1+vec2(time*.017,0.);
  float f=fbm(q+fbm(q*1.75));
  gl_FragColor=vec4(mix(vec3(.034,.076,.157),vec3(.49,.67,.85),f),smoothstep(.15,.75,f));
  #include <colorspace_fragment>
- }`
- }));
- cloud.rotation.x=-Math.PI/2;cloud.position.set(0,-4.1,-65);scene.add(cloud);
- return (time:number)=>{sky.material.uniforms.time.value=time};
+ }`,
+    }),
+  );
+  cloud.rotation.x = -Math.PI / 2;
+  cloud.position.set(0, -4.1, -65);
+  scene.add(cloud);
+  return (time: number) => {
+    sky.material.uniforms.time.value = time;
+  };
 }

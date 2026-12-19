@@ -1,46 +1,39 @@
 import * as T from 'three';
-import { lettering } from '../app/masthead';
-import { paint, patina } from './material';
-import { atmosphere } from './air';
-import { crew } from './crew';
-import { archive } from './book';
-import { vault } from './vault';
-import { strands } from './thread';
+import { ClothSimulation, clothGrid } from '../cloth-response';
+import { wordmark } from './wordmark';
+import { range } from './range';
+import { keep } from './keep';
+import { stops } from '../flag-track';
+import { silk } from './light';
 
 export type Story = {
   name: string;
-  players: { id: string; label: string }[];
-  event: string;
-  title: string;
-  rank: number;
-  solved: number;
-  points: number;
 };
 
-function wordmark(name: string) {
-  const type = paint(3072, 516, (c) => {
-    c.scale(3072 / 5015, 516 / 840);
-    const fill = c.createLinearGradient(0, 0, 0, 840);
-    fill.addColorStop(0, '#fff8eb');
-    fill.addColorStop(1, '#bbaa9b');
-    c.fillStyle = fill;
-    if (name === 'movrax60') {
-      for (const path of lettering) c.fill(new Path2D(path));
-    } else {
-      c.font = 'bold 865px sans-serif';
-      c.textAlign = 'center';
-      c.fillText(name, 2507, 747, 4920);
-    }
-  });
-  return new T.Mesh(
-    new T.PlaneGeometry(),
-    new T.MeshBasicMaterial({
-      map: type,
-      transparent: true,
-      depthWrite: false,
-      toneMapped: false,
-      fog: false,
-    }),
+const { lerp, smoothstep: smooth } = T.MathUtils;
+function lattice(geometry: T.BufferGeometry) {
+  const uv = geometry.getAttribute('uv');
+  const pos = geometry.getAttribute('position');
+  const { columns, rows, count } = clothGrid;
+  const grid = new Float32Array(count * 3);
+  const found = new Set<number>();
+  for (let i = 0; i < uv.count; i++) {
+    const x = (columns - 1) * uv.getX(i);
+    const y = (rows - 1) * (1 - uv.getY(i));
+    const col = Math.round(x),
+      row = Math.round(y);
+    if (Math.abs(x - col) > 0.01 || Math.abs(y - row) > 0.01) continue;
+    const cell = row * columns + col;
+    found.add(cell);
+    grid.set([pos.getX(i), pos.getY(i), pos.getZ(i)], cell * 3);
+  }
+  if (found.size !== count) throw Error('Incomplete cloth grid');
+  return new ClothSimulation((u, v, out) =>
+    out.fromArray(
+      grid,
+      (Math.round((rows - 1) * v) * columns + Math.round(u * (columns - 1))) *
+        3,
+    ),
   );
 }
 
@@ -48,171 +41,106 @@ export function hall(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
   story: Story,
+  flag: T.Mesh<T.BufferGeometry, T.Material>,
+  light: T.Texture,
+  relief: T.Texture,
 ) {
-  const space = new T.Group();
-  space.position.set(1.8, 1.8, 0);
-  scene.add(space);
-  const surface = patina();
-  const air = atmosphere(space, surface);
-  const type = wordmark(story.name);
-  type.renderOrder = 1;
-  scene.add(type);
-  const threads = strands(space);
-  const members = crew(space, surface, story.players);
-  const rings = vault(space, surface, story.rank);
-  const book = archive(space, surface, story);
-  const glow = new T.PointLight(0xffb36e, 26, 13);
-  scene.add(glow);
-  scene.fog = new T.FogExp2(0x19151a, 0.039);
-  let selected = -1;
-  let target = -1;
-  function highlight(index: number) {
-    if (target === index) return;
-    target = index;
-    document
-      .querySelectorAll('[data-seal]')
-      .forEach((link, i) => link.toggleAttribute('data-lit', i === index));
-  }
-  function hit(ray: T.Raycaster) {
-    const found = ray.intersectObjects(members.faces, false)[0];
-    if (!found) return -1;
-    return members.faces.findIndex((face) => face === found.object);
-  }
+  const sim = lattice(flag.geometry);
+  light.colorSpace = T.SRGBColorSpace;
+  light.anisotropy = 4;
+  relief.anisotropy = 2;
+  const cloth = silk(sim, light, relief);
+  flag.material.dispose();
+  flag.material = cloth;
+  flag.frustumCulled = false;
+
+  const title = wordmark(story.name);
+  const key = new T.DirectionalLight(0xd5e8ff, 2.67);
+  key.position.set(12, 11, -6);
+  const fill = new T.HemisphereLight(0xc6dfff, 0x252033, 1.13);
+  scene.add(flag, title, key, fill);
+  camera.far = 360;
+  scene.fog = new T.FogExp2(0x7798b8, 0.011);
+  const sky = range(scene);
+  const { brass } = keep(scene);
+  const pole = new T.Mesh(
+    new T.CylinderGeometry(0.033, 0.058, 4.52, 20),
+    brass,
+  );
+  pole.position.set(-2.32, -0.17, 0);
+  scene.add(pole);
+  const path = new T.CatmullRomCurve3(
+    stops.map((stop) => new T.Vector3(0, 0, stop.z)),
+  );
+  const pos = new T.Vector3();
   return {
-    hover(index: number) {
-      selected = index;
-    },
-    hit,
-    intersects(ray: T.Raycaster, name: string) {
-      const item = space.getObjectByName(name);
-      return item?.visible && ray.intersectObject(item, true).length > 0;
-    },
+    simulation: sim,
     update(
       p: number,
       time: number,
-      dt: number,
       x: number,
       y: number,
-      pointer: T.Vector2,
-      metric: string,
+      hand: T.Vector3,
+      compact: boolean,
+      portrait: boolean,
     ) {
-      const smooth = T.MathUtils.smoothstep;
+      sky(time);
       const aspect = camera.aspect;
-      const narrow = aspect < 1.05;
-      const opening = Math.max(10.95, 8.22 / aspect);
-      const distance = narrow ? 10.8 : Math.max(10.8, 11.8 / aspect);
-      const offset = narrow ? 0.5 : 0.713;
-      const level = narrow ? 0.335 : 0.5;
-      const poses = [
-        [0, opening, 0.516, narrow ? 0.531 : 0.611, -0.138, 0.035],
-        [0.037, opening * 0.81, 0.507, 0.545, -0.11, 0.04],
-        [0.092, 2.1, 0.5, 0.5, 0.09, -0.038],
-        [0.127, 0.15, 0.5, 0.5, 0, 0],
-        [0.175, -3.55, 0.5, 0.5, 0, 0],
-        [0.25, -18 + distance, offset, level, 0, 0],
-        [0.328, -18 + distance * 0.94, offset, level, 0, 0],
-        [0.39, -16, 0.5, 0.5, 0, 0],
-        [0.42, -20, 0.5, 0.5, 0, 0],
-        [0.5, -36 + distance, offset, level, 0, 0],
-        [0.58, -36 + distance * 0.97, offset, level, 0, 0],
-        [0.645, -33.3, 0.5, 0.5, 0, 0],
-        [0.685, -38, 0.5, 0.5, 0, 0],
-        [0.75, -54 + distance * 0.92, offset, level, 0, 0],
-        [0.832, -54 + distance * 0.86, offset, level, 0, 0],
-        [0.9, -55, 0.5, 0.5, 0, 0],
-        [0.927, -59, 0.5, 0.5, 0, 0],
-        [0.961, -68, 0.5, 0.5, 0, 0],
-        [1, -72 + distance, offset, level, 0.14, -0.02],
-      ];
-      let i = 1;
-      while (i < poses.length - 1 && p > poses[i][0]) i++;
-      const a = poses[i - 1],
-        b = poses[i];
-      const t = (p - a[0]) / (b[0] - a[0]);
-      function tangent(index: number, k: number) {
-        if (!index || index === poses.length - 1) return 0;
-        const left = poses[index - 1],
-          mid = poses[index],
-          right = poses[index + 1];
-        const before = (mid[k] - left[k]) / (mid[0] - left[0]);
-        const after = (right[k] - mid[k]) / (right[0] - mid[0]);
-        return before * after > 0 ? (2 * before * after) / (before + after) : 0;
-      }
-      const [, z, fx, fy, yaw, pitch] = a.map((value, k) => {
-        const curve = T.MathUtils.lerp(value, b[k], t * t * (3 - 2 * t));
-        return (
-          curve +
-          (b[0] - a[0]) *
-            t *
-            (1 - t) *
-            ((1 - t) * tangent(i - 1, k) - t * tangent(i, k))
-        );
-      });
-      const roll = 0.069 * Math.sin(p * 32) * Math.sin(p * Math.PI);
-      const approach = 1 - smooth(p, 0.06, 0.123);
-      const angle = yaw + x * 0.037 * approach;
-      const depth = z + (p > 0.92 ? 72 : 0);
-      const travel = smooth(p, 0.09, 0.19) * (1 - smooth(p, 0.88, 0.98));
-      const walk = Math.sin(8 * Math.PI * p);
-      camera.position.set(
-        1.8 + Math.sin(angle) * depth + x * 0.15 + walk * 0.19 * travel,
-        1.8 + pitch * depth - y * 0.11 + 0.115 * travel * Math.cos(24 * p),
-        z,
+      const home = Math.max(compact ? 8.35 : 7.35, 5.59 / aspect);
+      const departure = smooth(p, 0, 0.68);
+      const outside = smooth(p, stops.length - 1.88, stops.length - 1);
+      path.getPoint(p / (stops.length - 1), pos);
+      const turn = Math.sin(Math.PI * departure);
+      const side = 1.08 * Math.sin(Math.PI * p * 0.74) * departure;
+      pos.x = side - 1.95 * turn + x * 0.09;
+      pos.y =
+        lerp(home * (portrait ? 0.014 : 0.047), 0.14, departure) +
+        y * 0.07 +
+        0.12 * Math.sin(p * 4);
+      pos.z += Math.max(0, home * 1.32 - stops[0].z) * (1 - departure);
+      camera.position.copy(pos);
+      camera.lookAt(
+        pos.x * 0.64 + 0.74 * departure - 0.1 + x * 0.24,
+        pos.y * 0.62 + y * 0.17 + 0.48 * outside,
+        pos.z - 9,
       );
-      camera.rotation.set(-pitch, angle, roll, 'YXZ');
-      const field =
-        2 * Math.atan(Math.tan(Math.PI / 10) * Math.max(1, 0.815 / aspect));
-      camera.fov = T.MathUtils.lerp(
-        36,
-        T.MathUtils.radToDeg(field),
-        smooth(p, 0.069, 0.171),
+      camera.rotateZ(0.019 * Math.sin(p * 3) - 0.012);
+      camera.fov = lerp(
+        T.MathUtils.radToDeg(2 * Math.atan(home / (2 * Math.max(0.3, pos.z)))),
+        portrait ? 65 : 53,
+        departure,
       );
-      camera.updateMatrixWorld();
       camera.updateProjectionMatrix();
-      camera.projectionMatrix.elements[8] = 1 - 2 * fx;
-      camera.projectionMatrix.elements[9] = 2 * fy - 1;
-      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-      type.visible = p < 0.067;
-      if (type.visible) {
-        const d = z + 1.33;
-        const h = d * 2 * Math.tan(Math.PI / 10);
-        const size = Math.min(0.803 * aspect, 1.35) * h;
-        const center = narrow ? 0.267 : 0.278;
-        type.position
-          .set((0.5 - fx) * aspect * h, (fy - center) * h + h * p * 2, -d)
+      camera.updateMatrixWorld();
+      const opacity = 1 - smooth(p, 0.005, 0.11);
+      title.visible = opacity > 0.001;
+      if (title.visible) {
+        const distance = pos.z + 1.67;
+        const h = 2 * distance * Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+        const size =
+          Math.min((portrait ? 0.89 : 0.764) * aspect, compact ? 0.93 : 1.277) *
+          h;
+        title.position
+          .set(
+            x * 0.024,
+            h * ((portrait ? 0.239 : 0.258) + p * 1.15),
+            -distance,
+          )
           .applyMatrix4(camera.matrixWorld);
-        type.quaternion.copy(camera.quaternion);
-        type.scale.set(size, (size * 840) / 5015, 1);
-        type.material.opacity = 1 - smooth(p, 0.015, 0.064);
+        title.scale.set(size, (size * 840) / 5015, 1);
+        title.quaternion.copy(camera.quaternion);
+        title.material.opacity = opacity;
       }
-      glow.position.set(4 + x * 2 + Math.sin(p * 39), 4 - y * 1.6, z - 5);
-      glow.intensity = 8 + 28 * travel;
-
-      (scene.fog as T.FogExp2).density = 0.042 + 0.018 * travel;
-      air.update(time, p, x, aspect);
-      threads(p, time);
-      const focus = Math.min(
-        story.players.length - 1,
-        Math.floor(smooth(p, 0.235, 0.352) * story.players.length),
-      );
-      const current =
-        p > 0.18 && p < 0.38 ? (selected >= 0 ? selected : focus) : -1;
-      highlight(current);
-      members.update(p, time, current, dt);
-      const hover =
-        Math.hypot((pointer.x - fx * 2 + 1) * aspect, pointer.y + fy * 2 - 1) <
-        0.66;
-      rings(p, time, x, y, hover, metric);
-      book(p, time, x, y, hover);
+      flag.position.y = smooth(p, 0.31, 0.67) * 4.35;
+      flag.visible = p < 0.79;
+      cloth.uniforms.hand.value.copy(hand);
+      cloth.uniforms.time.value = time;
+      cloth.uniforms.gust.value = 1 - hand.z * 0.85;
     },
     dispose() {
-      air.dispose();
-      surface.dispose();
-      space.traverse((mesh) => {
-        if (mesh instanceof T.InstancedMesh) mesh.dispose();
-        if (mesh instanceof T.Mesh) mesh.material.map?.dispose();
-      });
-      type.material.map?.dispose();
+      sim.dispose();
+      light.dispose();
+      relief.dispose();
     },
   };
 }

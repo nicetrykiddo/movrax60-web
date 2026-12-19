@@ -183,10 +183,10 @@ export function mountCrestInspection(
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       drag.travel += Math.hypot(dx, dy);
       if (drag.travel > 7) {
-        const shift = dx * .009;
+        const shift = dx * .004;
         yaw += shift;
-        pitch = clamp(pitch + dy * .006, -.64, .64);
-        drift = clamp(shift / Math.max(.013, (event.timeStamp - drag.at) / 1000), -3.4, 3.4);
+        pitch = clamp(pitch + dy * .003, -.64, .64);
+        drift = clamp(shift / Math.max(.013, (event.timeStamp - drag.at) / 1000), -1.04, 1.04);
       }
       drag.x = event.clientX;
       drag.y = event.clientY;
@@ -222,7 +222,7 @@ export function mountCrestInspection(
       if (bounds.width > 0) lastRect = bounds;
       const rect = lastRect;
       if (!rect) return false;
-      const nextFit = Math.min(rect.width * .91, rect.height * .97);
+      const nextFit = Math.min(rect.width * .76, rect.height * .58);
       if (fit !== nextFit) {
         fit = nextFit;
         handle.style.setProperty('--crest-size', Math.ceil(fit) + 'px');
@@ -246,8 +246,8 @@ export function mountCrestInspection(
       const easedYaw = yaw + (idle ? hoverYaw + .07 * Math.sin(time * 1.25) : 0);
       const easedPitch = pitch + (idle ? hoverPitch + .035 * Math.sin(time * 1.55) : 0);
       const turn = euclideanModulo(easedYaw - pivot.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
-      pivot.rotation.y += quiet ? turn : damp(0, turn, drag ? 24 : 10, dt);
-      pivot.rotation.x = quiet ? easedPitch : damp(pivot.rotation.x, easedPitch, drag ? 24 : 10, dt);
+      pivot.rotation.y += quiet ? turn : damp(0, turn, drag ? 14 : 7, dt);
+      pivot.rotation.x = quiet ? easedPitch : damp(pivot.rotation.x, easedPitch, drag ? 14 : 7, dt);
       pivot.scale.setScalar(quiet ? 1 : .76 + .24 * (1 - Math.exp(-time * 8)));
       renderer.render(scene, camera);
       return true;

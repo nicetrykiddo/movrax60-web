@@ -15,18 +15,16 @@ export function silk(
       relief: { value: relief },
 
       hand: { value: new T.Vector3(0.5, 0.5, 0) },
-      zoom: { value: 0 },
-      depth: { value: 7 },
-      binding: { value: 0 },
-      dim: { value: 0 },
+      time: { value: 0 },
+      gust: { value: 1 },
     },
     vertexShader: `
       varying vec2 st;
       varying vec3 orig, facing, world;
-      varying float distanceToEye;
+
       uniform sampler2D displacement, rotationField;
       uniform sampler2D light;
-      uniform float binding;
+      uniform float time,gust;
       vec4 sampleField(sampler2D field,vec2 f){
         vec2 size=vec2(textureSize(field,0));
         vec2 cell=f*(size-1.);
@@ -47,30 +45,31 @@ export function silk(
         vec3 texel=textureLod(light,st,3.).rgb;
         float raised=smoothstep(.025,.15,texel.g)*smoothstep(.0,.09,min(st.y,1.-st.y));
         world=position+sampleField(displacement,st).xyz+facing*raised*.016;
-        vec3 cover=vec3((st-.5)*vec2(4.66,3.53),-.012-.04*exp(-abs(st.x-.5)*76.));
-        world=mix(world,cover,binding);
-        facing=mix(facing,vec3(0.,0.,1.),binding);
+        float travel=st.x*8.-time*2.4+1.2*st.y;
+        float flutter=sin(travel)+.29*sin(2.18*travel+st.y*4.5)+.14*sin(3.6*travel-3.*st.y);
+        float wave=st.x*gust;
+        world.z+=wave*.19*flutter;
+        world.y+=wave*.069*cos(travel*.92);
+        world.x-=wave*.052*flutter*flutter;
+        facing.x-=wave*(.33*cos(travel)+.18*cos(2.18*travel+st.y*4.5));
         vec4 view=modelViewMatrix*vec4(world,1.);
-        distanceToEye=-view.z;
         gl_Position=projectionMatrix*view;
       }
     `,
     fragmentShader: `
       varying vec2 st;
       varying vec3 orig, facing, world;
-      varying float distanceToEye;
+
       uniform sampler2D light, relief;
       uniform vec3 hand;
-      uniform float zoom,depth,dim;
+
       vec3 yarn(vec3 n,vec3 weave){
         vec3 east=normalize(cross(vec3(0.,1.,0.),n));
         return normalize(n + .37*(east*weave.x+cross(n,east)*weave.y));
       }
       void main(){
-        float coc=abs(distanceToEye-depth);
-        float shift=smoothstep(.08,.72,coc)*smoothstep(.1,.65,zoom);
-        vec3 color=texture2D(light,st,-.36+shift*1.94).rgb;
-        vec3 weave=texture2D(relief,st,-.12+shift*1.4).xyz*2.-1.;
+        vec3 color=texture2D(light,st,-.32).rgb;
+        vec3 weave=texture2D(relief,st,-.1).xyz*2.-1.;
         vec3 N=yarn(normalize(facing),weave);
         vec3 N0=yarn(normalize(orig),weave);
         vec3 eye=normalize(cameraPosition-world);
@@ -87,7 +86,7 @@ export function silk(
         color*=diffuse*(1.+grain*.16);
         color+=vec3(.36,.59,.94)*(grazing*.14+sheen*.044);
         color+=edge*(.019+color*.17)*(.86+grain);
-        color*=mix(vec3(1.),vec3(.245,.266,.32),dim);
+
         if(!gl_FrontFacing) color*=vec3(.49,.39,.45);
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
