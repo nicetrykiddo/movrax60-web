@@ -132,6 +132,9 @@ export function hall(
         title.material.opacity = opacity;
       }
       flag.position.y = smooth(p, 0.31, 0.67) * 4.35;
+      pole.position.y = flag.position.y - 0.17;
+
+      pole.visible = p < 0.79;
       flag.visible = p < 0.79;
       cloth.uniforms.hand.value.copy(hand);
       cloth.uniforms.time.value = time;

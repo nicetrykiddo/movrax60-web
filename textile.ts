@@ -151,6 +151,7 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     document.body.classList.toggle('has-silk', visible);
   }
   function requestDraw() {
+    clearTimeout(idle);
     if (!frame && !disposed && !document.hidden && ready && film && inView)
       frame = requestAnimationFrame(draw);
   }
@@ -189,6 +190,7 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     scroll();
   }
   let lightTime = 0;
+  let idle = 0;
   function draw(now: number) {
     frame = 0;
     if (disposed || document.hidden || !ready || !film || !inView) return;
@@ -249,7 +251,7 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
       openingRendered = true;
       film.dispatchEvent(new Event('flag:ready'));
     }
-    if (elapsed > 36 && elapsed < 2500) slow += elapsed > 100 ? 5 : 1;
+    if (elapsed > 36 && elapsed < 4000) slow += elapsed > 120 ? 10 : 1;
     else slow = Math.max(0, slow - 1);
     if (slow >= 20 && quality > 0.53) {
       quality = Math.max(0.53, quality - (elapsed > 100 ? 0.27 : 0.125));
@@ -259,9 +261,11 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     if (
       !still &&
       (film.classList.contains('home') || film.classList.contains('journal'))
-    )
-      requestDraw();
-    else last = 0;
+    ) {
+      if (quality <= 0.54 && !drag && !showing && progressView === progress) {
+        idle = window.setTimeout(requestDraw, 120);
+      } else requestDraw();
+    } else last = 0;
   }
   function setRay(x: number, y: number) {
     ndc.set((x / width) * 2 - 1, 1 - (y / height) * 2);
@@ -553,6 +557,7 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
   bind();
   return () => {
     disposed = true;
+    clearTimeout(idle);
     routeInputs.abort();
     owner.abort();
     observer.disconnect();

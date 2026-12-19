@@ -1,19 +1,7 @@
 import * as T from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 
-export function range(scene: T.Scene) {
-  const sky = new T.Mesh(
-    new T.SphereGeometry(260, 48, 32),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      uniforms: { time: { value: 0 } },
-      vertexShader: `varying vec3 ray;
- void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `
- varying vec3 ray;
- uniform float time;
- float hash(vec2 p){
+const noiseFunctions = ` float hash(vec2 p){
  vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
  }
  float noise(vec2 p){
@@ -27,6 +15,21 @@ export function range(scene: T.Scene) {
  }
  return v;
  }
+`;
+
+export function range(scene: T.Scene) {
+  const sky = new T.Mesh(
+    new T.SphereGeometry(260, 48, 32),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      uniforms: { time: { value: 0 } },
+      vertexShader: `varying vec3 ray;
+ void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `
+ varying vec3 ray;
+ uniform float time;
+${noiseFunctions}
  void main(){
  vec3 r=normalize(ray);
  vec3 sun=normalize(vec3(.44,.19,-1.));
@@ -44,10 +47,11 @@ export function range(scene: T.Scene) {
  }`,
     }),
   );
+  sky.renderOrder = 5;
   scene.add(sky);
   const noise = new ImprovedNoise();
   for (let layer = 0; layer < 3; layer++) {
-    const geo = new T.PlaneGeometry(340, 65, 234, 49);
+    const geo = new T.PlaneGeometry(340, 65, 294, 75);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i),
@@ -66,10 +70,25 @@ export function range(scene: T.Scene) {
       pos.setXYZ(i, x, h, -71 - z - layer * 24);
     }
     geo.computeVertexNormals();
+    const normals = geo.getAttribute('normal');
+    const dye = new T.BufferAttribute(new Float32Array(pos.count * 3), 3);
+    for (let i = 0; i < pos.count; i++) {
+      const altitude = pos.getY(i);
+      const snow = T.MathUtils.smoothstep(
+        altitude +
+          normals.getY(i) * 6 +
+          noise.noise(pos.getX(i), altitude, pos.getZ(i)) * 2,
+        4,
+        9,
+      );
+      const shade = 0.135 + 0.89 * snow;
+      dye.setXYZ(i, shade * 0.9, shade, shade * 1.12);
+    }
+    geo.setAttribute('color', dye);
     const rock = new T.Mesh(
       geo,
       new T.MeshStandardMaterial({
-        flatShading: true,
+        vertexColors: true,
         color: 0x73839a,
         roughness: 1,
       }),
@@ -83,11 +102,10 @@ export function range(scene: T.Scene) {
       depthWrite: false,
       uniforms: sky.material.uniforms,
       vertexShader: `varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:
-        sky.material.fragmentShader
-          .split('void main()')[0]
-          .replace('varying vec3 ray', 'varying vec2 p') +
-        `
+      fragmentShader: `
+ uniform float time;
+ varying vec2 p;
+ ${noiseFunctions}
  void main(){
  vec2 q=p*.1+vec2(time*.017,0.);
  float f=fbm(q+fbm(q*1.75));
