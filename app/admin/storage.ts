@@ -31,11 +31,28 @@ async function redis(command: (string | number)[]) {
   if (reply.error) throw Error('Content storage rejected the operation.');
   return reply.result;
 }
+function current(content: Content) {
+  const seo = content.seo.filter((entry) => entry.path !== '/field-notes/');
+  if (seo.length === content.seo.length) return content;
+  return {
+    ...content,
+    seo: seo.map((entry) =>
+      entry.path === '/' &&
+      entry.description.includes('competition field notes')
+        ? { ...entry, description: initial.seo[0].description }
+        : entry,
+    ),
+  };
+}
+
 export const getSnapshot = cache(
   async (): Promise<{ revision: number; content: Content }> => {
     if (endpoint) {
       const stored = await redis(['GET', key]);
-      if (stored) return JSON.parse(stored);
+      if (stored) {
+        const snapshot = JSON.parse(stored);
+        return { ...snapshot, content: current(snapshot.content) };
+      }
     } else if (!process.env.VERCEL) {
       try {
         const files = await readdir(/*turbopackIgnore: true*/ directory);
@@ -46,8 +63,13 @@ export const getSnapshot = cache(
         if (revision)
           return {
             revision,
-            content: JSON.parse(
-              await readFile(path.join(directory, revision + '.json'), 'utf8'),
+            content: current(
+              JSON.parse(
+                await readFile(
+                  path.join(directory, revision + '.json'),
+                  'utf8',
+                ),
+              ),
             ),
           };
       } catch (e) {

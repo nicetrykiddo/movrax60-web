@@ -24,7 +24,6 @@ export const initial = {
   events: records.events,
   featured: records.featured,
   spotlight: records.spotlight,
-  note: { title: 'The Salt Crown', recap: '' },
   contacts: records.contacts,
   seo: Object.entries(pages).map(([path, page]) => ({ path, ...page })),
 };
@@ -37,7 +36,6 @@ export const titles: Record<Section, string> = {
   events: 'Competition results',
   featured: 'Featured results',
   spotlight: 'Spotlight event',
-  note: 'Field note',
   contacts: 'Contact links',
   seo: 'Search & sharing',
 };
@@ -57,7 +55,6 @@ export const fields: Record<Section, string[]> = {
   events: ['title', 'source', 'year', 'place', 'points'],
   featured: ['title', 'event', 'date', 'metric', 'field'],
   spotlight: Object.keys(records.spotlight),
-  note: ['title', 'recap'],
   contacts: ['label', 'url'],
   seo: ['path', 'title', 'description'],
 };
@@ -74,7 +71,7 @@ export const labels: Record<string, string> = {
   portraitImage: 'Portrait opening image',
   closingImage: 'Closing image',
   shareImage: 'Social preview image',
-  homeAudio: 'Home and field note audio',
+  homeAudio: 'Home audio',
   membersAudio: 'Members audio',
   resultsAudio: 'Results audio',
   name: 'Display name',
@@ -94,7 +91,6 @@ export const labels: Record<string, string> = {
   place: 'Rank',
   report: 'Report URL',
   reportAuthor: 'Report author',
-  recap: 'Recap (leave empty for an automatic summary)',
   url: 'Destination URL',
   path: 'Page path',
 };
@@ -146,7 +142,7 @@ export function validate(input: unknown): asserts input is Content {
           if (
             !v.trim() &&
             section !== 'members' &&
-            !['url', 'captain', 'recap'].includes(key)
+            !['url', 'captain'].includes(key)
           )
             throw problem(key);
           if (

@@ -7,7 +7,7 @@ import { Lineup } from './lineup';
 import { ResultsTable } from './results/table';
 import { Masthead } from './masthead';
 import { prepareRoster } from './members/roster';
-import { highlights, recap } from './results';
+import { highlights } from './results';
 import './opening.css';
 import { stops, destination } from '../flag-track';
 import { siteOrigin } from './site-metadata';
@@ -145,25 +145,6 @@ export default async function HomePage() {
         </div>
       </>
     ),
-    notes: (
-      <>
-        <div className="shot">
-          <div className="caption">
-            <p className="eyebrow">Field notes · {event.date}</p>
-            <h2>{records.note.title}</h2>
-            <p className="report">{recap(records)}</p>
-            <div className="channels">
-              <Link className="scene-link" href="/field-notes/">
-                Field notes <ArrowUpRight />
-              </Link>
-              <a className="scene-link" href={event.source}>
-                {event.organizer} <ArrowUpRight />
-              </a>
-            </div>
-          </div>
-        </div>
-      </>
-    ),
     contact: (
       <>
         <img
@@ -223,7 +204,7 @@ export default async function HomePage() {
     );
   }
   return (
-    <main className="home film" id="main">
+    <main className="home film" id="main" data-players={players.length}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

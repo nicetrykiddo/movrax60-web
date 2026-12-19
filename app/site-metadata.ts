@@ -4,7 +4,7 @@ export const siteOrigin = 'https://www.movrax60.com';
 export const pages = {
   '/': {
     title: 'movrax60 — International CTF team',
-    description: 'movrax60 is an international capture the flag team. Meet the players, browse CTF results, and read competition field notes.',
+    description: 'movrax60 is an international capture the flag team. Meet the players, browse competition results and contact the team.',
   },
   '/results/': {
     title: 'CTF Results — movrax60',
@@ -13,10 +13,6 @@ export const pages = {
   '/members/': {
     title: 'Members — movrax60',
     description: 'Meet the players on the international movrax60 CTF team and explore their public profiles.',
-  },
-  '/field-notes/': {
-    title: 'Field Notes — movrax60',
-    description: 'The Salt Crown, movrax60’s field notes from Cyber Apocalypse CTF 2026.',
   },
 };
 

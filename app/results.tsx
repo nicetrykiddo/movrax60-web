@@ -82,11 +82,3 @@ export const sessions: Result[] = htb.sessions.map((entry) => ({
   ...entry,
   platform: 'Hack The Box',
 }));
-
-export function recap(records: Content) {
-  const e = records.spotlight;
-  return (
-    records.note.recap ||
-    `#${e.place} overall · ${e.solved}/${e.challenges} solved · ${e.points.toLocaleString('en-GB')} points`
-  );
-}

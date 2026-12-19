@@ -116,7 +116,6 @@ body:has(.film-viewport) .brand {
 }
 body:has(
     .roster,
-    .journal,
     .result-room,
     .film:is([data-scene]:not([data-scene='identity']))
   )
@@ -181,12 +180,9 @@ html.lenis.lenis-smooth {
   margin-bottom: 0;
 }
 .roster .roster-heading h1,
-.archive-head h1,
-.journal .salt-cover h1 {
-  font:
-    600 clamp(65px, 7.1vw, 147px) / 0.99 'DM Sans',
-    sans-serif;
-  letter-spacing: -0.072em;
+.archive-head h1 {
+  font: 400 clamp(65px, 7.5vw, 147px) / 0.99 var(--serif);
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 .roster .slide-window {
@@ -212,50 +208,18 @@ html.lenis.lenis-smooth {
 .roster .member-slide:is(:hover, :focus-visible) .slide-label {
   color: var(--copper);
 }
-.journal .salt-cover {
-  min-height: 55svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding-top: 110px;
-  background: linear-gradient(
-    90deg,
-    #030a15ed 3%,
-    #030a15af 42%,
-    transparent 71%
-  );
-}
-.journal .salt-cover h1 {
-  max-width: 46vw;
-}
-.journal .salt-cover::after {
-  display: none;
-}
-.journal .recap,
 .result-room .all-results {
   background: #050d19;
   color: var(--cream);
   border-color: var(--rule);
   color-scheme: dark;
 }
-.journal .recap :is(p, a) {
-  color: var(--ghost);
-}
-.journal .recap a:hover,
-.journal .recap a:focus-visible {
-  color: var(--copper);
-}
-.journal .recap h2,
 .result-room .all-results h2,
 .screening .screening-shot h2 {
   font-family: 'DM Sans', sans-serif;
   letter-spacing: -0.057em;
   font-weight: 500;
   line-height: 1.08;
-}
-.journal .recap {
-  position: relative;
-  min-height: 45svh;
 }
 .archive-head,
 .result-room .screening {
@@ -415,7 +379,6 @@ body:has(.film-viewport) :is(.result-filters input, .result-filters select) {
     padding-block: 100px 34px;
   }
   .roster .roster-heading h1,
-  .journal .salt-cover h1,
   .archive-head h1 {
     font-size: clamp(44px, 12vw, 80px);
     max-width: 100%;
@@ -451,15 +414,6 @@ body:has(.film-viewport) :is(.result-filters input, .result-filters select) {
     margin: 0;
     padding: 6px 0;
     font-size: 14px;
-  }
-  .journal .salt-cover {
-    padding-top: 39svh;
-    justify-content: end;
-    background: linear-gradient(transparent 57%, #050d19);
-  }
-  .journal .recap {
-    min-height: 0;
-    padding-top: 13px;
   }
   .standings {
     font-size: 13px;
@@ -506,7 +460,7 @@ body:has(.film-viewport) :is(.result-filters input, .result-filters select) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.roster, .journal, .result-room) {
+  :is(.roster, .result-room) {
     animation: enter-room 0.37s var(--ease);
   }
 }
@@ -657,7 +611,7 @@ body:has(.film-viewport) .bar::after {
   );
 }
 body:has(.film-viewport) .bar :is(button, a):active,
-:is(.film, .roster, .result-room, .journal)
+:is(.film, .roster, .result-room)
   :is(.scene-link, .source-link, .player, button):active {
   scale: 0.96;
   filter: brightness(1.22);

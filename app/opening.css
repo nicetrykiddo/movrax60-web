@@ -22,9 +22,9 @@
   top: 25%;
   left: 50%;
   translate: -50% -50%;
-  font: 400 min(16.3vw, 21svh) / 1 var(--serif);
+  font: 400 min(18.2vw, 21svh) / 1 var(--serif);
   color: #fff4dd;
-  letter-spacing: -0.021em;
+  letter-spacing: -0.039em;
   text-shadow: 0 3px 32px #0a152cb0;
   pointer-events: none;
   z-index: 1;
@@ -32,14 +32,10 @@
 .mast-lettering {
   display: flex;
   white-space: pre;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .mast-lettering span {
   display: inline-block;
-}
-.mast-lettering span:nth-child(4),
-.mast-lettering span:nth-child(6) {
-  font-style: italic;
 }
 .team-label {
   position: absolute;
@@ -323,6 +319,7 @@
   white-space: pre-line;
 }
 .colophon {
+  text-transform: none;
   position: absolute;
   bottom: 0;
   left: var(--edge);
@@ -363,6 +360,9 @@
 #featured .scene-link {
   margin-top: 0;
 }
+#contact .eyebrow {
+  text-transform: none;
+}
 #contact .shot {
   padding-bottom: 17svh;
 }
@@ -372,7 +372,7 @@
   }
   .intro h1 {
     top: 27%;
-    font-size: min(18.4vw, 18svh);
+    font-size: min(22.5vw, 18svh);
   }
   .team-label {
     top: calc(26.1% - 9vw - 10px);
@@ -443,7 +443,6 @@
   .player svg {
     width: 14px;
   }
-  #notes .shot,
   #contact .shot {
     align-items: flex-end;
     padding-top: 45svh;
@@ -548,13 +547,6 @@
   }
   .highlight span:nth-child(5) {
     animation-delay: 0.7s;
-  }
-  @supports (animation-timeline: view()) {
-    .caption > * {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 80%;
-    }
   }
 }
 

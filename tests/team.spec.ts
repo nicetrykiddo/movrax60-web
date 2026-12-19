@@ -39,16 +39,16 @@ async function swipe(page: Page, target: Locator, dx: number, dy = 0) {
 test.describe('Small-screen HTML fallback', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
 
-  test('all four routes expose content at 320px without JavaScript', async ({ page }) => {
+  test('all public routes expose content at 320px without JavaScript', async ({ page }) => {
     await page.goto('/');
     await expect(hero(page)).toBeInViewport();
     await expect(hero(page)).toHaveCSS('user-select', 'none');
     const pageLinks = page.getByRole('navigation', { name: 'Page links' });
-    for (const route of ['/results/', '/members/', '/field-notes/']) {
+    for (const route of ['/results/', '/members/']) {
       await expect(pageLinks.locator(`a[href="${route}"]`)).toBeVisible();
     }
     await expect(page.locator('#contact a').filter({ hasText: /CTFtime/i })).toHaveAttribute('href', records.source);
-    for (const path of ['/', '/results/', '/members/', '/field-notes/']) {
+    for (const path of ['/', '/results/', '/members/']) {
       expect((await page.goto(path))?.status()).toBe(200);
       await expect(page.locator('main h1')).toBeVisible();
       await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
@@ -264,12 +264,12 @@ test('a tap on the wizard works without mouse hover', async ({ browser }) => {
   }
 });
 
-test('scroll moves through all five chapters and reverses on one canvas', async ({ page }) => {
+test('scroll moves through the whole journey and reverses on one canvas', async ({ page }) => {
   test.slow();
   await page.goto('/');
   await expect(ready(page)).toBeVisible({ timeout: 20000 });
   const canvas = await ready(page).locator('canvas').elementHandle();
-  const chapters = ['identity', 'members', 'featured', 'notes', 'contact'];
+  const chapters = ['identity', 'members', 'featured', 'contact'];
   for (const id of [...chapters, ...chapters.slice(0, -1).reverse()]) {
     await page.locator('#' + id).evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
     await expect(page.locator('.film')).toHaveAttribute('data-scene', id);
@@ -368,13 +368,15 @@ test('search and year combine and recover from an empty result', async ({ page }
   await expect(table.locator('tbody tr')).toHaveCount(records.events.length + records.htb.competitions.length + 1);
 });
 
-test('field notes cover the featured event and link to the other routes', async ({ page }) => {
+test('the wordmark stays lowercase and old field notes lead to the archive', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.mast-lettering')).toHaveCSS('text-transform', 'none');
+  await expect(page.locator('.mast-lettering')).toHaveText('movrax60');
+  await expect(page.locator('#contact .eyebrow')).toHaveCSS('text-transform', 'none');
+  await expect(page.getByText('Field notes', {exact:true})).toHaveCount(0);
   await page.goto('/field-notes/');
-  await expect(page.getByRole('main')).toContainText(/Cyber Apocalypse/i);
-  await expect(page.locator('.recap-results')).toContainText(records.spotlight.points.toLocaleString('en-GB'));
-  await expect(page.locator('.recap-links a').first()).toHaveAttribute('href', records.spotlight.source);
-  await page.locator('nav a[href="/results/"]:visible').first().click();
   await expect(page).toHaveURL(/\/results\/$/);
+  await expect(page.locator('#all-results')).toContainText(records.spotlight.edition);
 });
 
 test.describe('Touch layout', () => {
@@ -409,18 +411,18 @@ test.describe('Touch layout', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 30);
   });
 
-  test('touch navigation returns from field notes on the same canvas', async ({ page }) => {
+  test('touch navigation returns from the roster on the same canvas', async ({ page }) => {
     await page.goto('/');
     const canvas = await ready(page).locator('canvas').elementHandle();
     await page.getByRole('button',{name:'Menu',exact:true}).tap();
-    await page.getByRole('dialog').getByRole('link',{name:'Field notes'}).tap();
-    await expect(page.locator('#notes h2')).toBeFocused();
-    await page.locator('#notes a[href="/field-notes/"]').tap();
-    await expect(page.locator('.journal')).toBeVisible();
+    await page.getByRole('dialog').getByRole('link',{name:'Members'}).tap();
+    await expect(page.locator('#members h2')).toBeFocused();
+    await page.locator('#members a[href="/members/"]').tap();
+    await expect(page.locator('.roster')).toBeVisible();
     await page.goBack();
-    await expect(page).toHaveURL(/\/#notes$/);
-    await expect(page.locator('.film')).toHaveAttribute('data-scene', 'notes');
-    await expect(page.locator('#notes h2')).toBeInViewport();
+    await expect(page).toHaveURL(/\/#members$/);
+    await expect(page.locator('.film')).toHaveAttribute('data-scene', 'members');
+    await expect(page.locator('#members h2')).toBeInViewport();
     expect(await canvas!.evaluate(el => el === document.querySelector('.loom canvas'))).toBe(true);
   });
 
@@ -561,7 +563,7 @@ test('the extended landing page leads to real content and ends at Contact', asyn
   await expect(page.locator('#featured h2')).toBeFocused();
   await expect(page.locator('#featured .scene-link')).toHaveAttribute('href', '/results/#all-results');
   await expect(page.locator('.handles a').first()).toHaveAttribute('href', '/members/#' + roster[0].id);
-  await expect(page.locator('#notes .scene-link').first()).toHaveAttribute('href', '/field-notes/');
+  await expect(page.locator('#notes')).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Contact', exact: true }).press('Enter');
   await expect(page).toHaveURL(/#contact$/);
   await expect(page.locator('#contact h2')).toBeFocused();

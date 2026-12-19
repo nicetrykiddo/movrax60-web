@@ -4,7 +4,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
-  BookOpen,
   ChevronRight,
   Flag,
   Globe,
@@ -38,7 +37,6 @@ const icons = {
   events: Trophy,
   featured: Star,
   spotlight: Medal,
-  note: BookOpen,
   contacts: Link2,
   seo: Search,
 };
@@ -49,8 +47,7 @@ const hints: Record<Section, string> = {
   events: 'Edit the competitions listed in the results archive.',
   featured:
     'The first two entries appear after the spotlight in the results reel.',
-  spotlight: 'Manage the lead competition in the results reel and field note.',
-  note: 'Edit the title and story on the Field Notes page.',
+  spotlight: 'Manage the lead competition in the results reel.',
   contacts:
     'Add the links shown under Contact. An empty destination hides a link.',
   seo: 'Edit the search and social preview for each public page.',
@@ -279,7 +276,6 @@ export function Editor({
                         'bio',
                         'focus',
                         'description',
-                        'recap',
                         'otherTeams',
                       ].includes(key) ? (
                       <textarea

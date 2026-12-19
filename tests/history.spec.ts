@@ -5,7 +5,7 @@ test.use({ reducedMotion: 'reduce' });
 test('public results use the event link and omit sourcing notes', async ({
   request,
 }) => {
-  for (const path of ['/', '/members/', '/results/', '/field-notes/']) {
+  for (const path of ['/', '/members/', '/results/']) {
     const response = await request.get(path);
     expect(response.status()).toBe(200);
     expect(await response.text()).not.toMatch(
