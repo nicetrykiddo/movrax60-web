@@ -1,6 +1,8 @@
 import type { Content } from './admin/model';
 import data from '../records.json' with { type: 'json' };
 
+const { htb } = data;
+
 export function getEditions(records: Content) {
   const star = records.spotlight;
   const featured = records.featured.slice(0, 2);
@@ -47,24 +49,21 @@ export type Result = {
   platform: string;
 };
 
-type Entry = Omit<Result, 'platform'>;
-const { htb } = data as typeof data & {
-  htb?: { competitions?: Entry[]; sessions?: Entry[] };
-};
-
 export function archive(records: Content): Result[] {
   const event = records.spotlight;
   const year = Number(event.date.split(/\s+/).at(-1));
   return [
     {
-      title: event.title,
+      title: event.edition
+        ? event.title + ' CTF ' + year + ': ' + event.edition
+        : event.title,
       year,
       place: event.place,
       points: event.points,
       source: event.source,
       platform: event.organizer,
     },
-    ...(htb?.competitions ?? []).map((entry) => ({
+    ...htb.competitions.map((entry) => ({
       ...entry,
       platform: 'Hack The Box',
     })),
@@ -72,7 +71,14 @@ export function archive(records: Content): Result[] {
   ];
 }
 
-export const sessions: Result[] = (htb?.sessions ?? []).map((entry) => ({
+export function highlights(records: Content) {
+  return archive(records)
+    .filter(({ place }) => place > 0 && place <= 50)
+    .sort((a, b) => a.place - b.place || a.title.localeCompare(b.title))
+    .slice(0, 10);
+}
+
+export const sessions: Result[] = htb.sessions.map((entry) => ({
   ...entry,
   platform: 'Hack The Box',
 }));

@@ -54,7 +54,7 @@ test.describe('Small-screen HTML fallback', () => {
       await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
     }
     await page.goto('/results/');
-    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(records.events.length + 1);
+    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(records.events.length + records.htb.competitions.length + 1);
     await page.goto('/members/#player-clay_cs');
     await expect(page.locator('#player-clay_cs')).toBeInViewport();
   });
@@ -123,7 +123,7 @@ test('missing WebGL preserves navigation from the flag to results and members', 
   await page.goto('/');
   await expect(hero(page)).toBeInViewport();
   await page.locator('nav a[href="/results/"]:visible').first().click();
-  await expect(page.locator('a[href="#all-results"]').first()).toBeVisible();
+  await expect(page.locator('#all-results')).toBeVisible();
   await page.locator('nav a[href="/members/"]:visible').first().click();
   await expect(page.locator('main h1')).toBeVisible();
   expect(errors).toEqual([]);
@@ -335,12 +335,8 @@ test('all three featured shots keep their rank, event and source together while 
   }
 });
 
-test('the shortcut opens all results, including both CSCTF editions', async ({ page }) => {
+test('the archive includes all team standings and HTB placements', async ({ page }) => {
   await page.goto('/results/');
-  const skip = page.locator('a[href="#all-results"]').first();
-  await expect(skip).toBeInViewport();
-  await skip.click();
-  await expect(page.locator('#all-results')).toBeInViewport();
   const table = page.getByRole('table');
   for (const event of [...records.events, records.spotlight]) {
     const row = table.getByRole('row').filter({ has: page.locator(`a[href="${event.source}"]`) });
@@ -348,6 +344,12 @@ test('the shortcut opens all results, including both CSCTF editions', async ({ p
     await expect(row).toContainText(event.place.toString());
     await expect(row).toContainText(event.points.toLocaleString('en-GB'));
   }
+  for (const event of [...records.htb.competitions, ...records.htb.sessions]) {
+    const result = page.locator('#all-results').getByText(event.title, { exact: true });
+    await expect(result).toBeVisible();
+    await expect(result.locator('xpath=ancestor::*[self::tr or self::li][1]')).toContainText('#' + event.place);
+  }
+  await expect(page.locator('#all-results')).not.toContainText('Global Ynov');
 });
 
 test('search and year combine and recover from an empty result', async ({ page }) => {
@@ -364,7 +366,7 @@ test('search and year combine and recover from an empty result', async ({ page }
   await expect(page.getByText(/no (matching |results|events)/i).first()).toBeVisible();
   await search.fill('');
   await year.selectOption({ index: 0 });
-  await expect(table.locator('tbody tr')).toHaveCount(records.events.length + 1);
+  await expect(table.locator('tbody tr')).toHaveCount(records.events.length + records.htb.competitions.length + 1);
 });
 
 test('field notes cover the featured event and link to the other routes', async ({ page }) => {
@@ -424,8 +426,8 @@ test.describe('Touch layout', () => {
   });
 
   test('a tap opens the complete results on mobile', async ({ page }) => {
-    await page.goto('/results/');
-    await page.locator('a[href="#all-results"]').first().tap();
+    await page.goto('/#featured');
+    await page.getByRole('link', { name: 'Full results' }).tap();
     await expect(page.locator('#all-results')).toBeInViewport();
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   });
@@ -492,7 +494,7 @@ test('a failed model download leaves working navigation and no dead cloth contro
   await expect(hero(page)).toBeInViewport();
   await expect(page.locator('.grab')).toBeHidden();
   await page.locator('nav a[href="/results/"]:visible').first().click();
-  await expect(page.locator('a[href="#all-results"]').first()).toBeVisible();
+  await expect(page.locator('#all-results')).toBeVisible();
 });
 
 test('the missing-page route returns HTTP 404 and a working way home', async ({ page }) => {
@@ -558,7 +560,7 @@ test('the extended landing page leads to real content and ends at Contact', asyn
   const next = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Results' });
   await next.press('Enter');
   await expect(page.locator('#featured h2')).toBeFocused();
-  await expect(page.locator('#featured .scene-link')).toHaveAttribute('href', '/results/');
+  await expect(page.locator('#featured .scene-link')).toHaveAttribute('href', '/results/#all-results');
   await expect(page.locator('.handles a').first()).toHaveAttribute('href', '/members/#' + roster[0].id);
   await expect(page.locator('#notes .scene-link').first()).toHaveAttribute('href', '/field-notes/');
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Contact', exact: true }).press('Enter');
@@ -568,6 +570,13 @@ test('the extended landing page leads to real content and ends at Contact', asyn
   await expect(page.locator('.film')).toHaveAttribute('data-scene', 'contact');
   await page.getByRole('link', { name: 'movrax60 home' }).press('Enter');
   await expect(hero(page)).toBeInViewport();
-  await expect(page.locator('#standings tbody tr')).toHaveCount(records.events.length + 1);
+  const ranks = await page.locator('#standings tbody td:nth-of-type(2)').allTextContents();
+  expect(ranks).toEqual(['#7', '#10', '#22', '#29', '#44', '#46']);
+  expect(ranks.length).toBeLessThanOrEqual(10);
+  const numericRanks = ranks.map(rank => Number(rank.slice(1)));
+  expect(numericRanks).toEqual([...numericRanks].sort((a, b) => a - b));
+  expect(numericRanks.every(rank => rank <= 50)).toBe(true);
+  await expect(page.locator('#standings')).not.toContainText('Global Ynov');
+  await expect(page.locator('#contact a[href="mailto:nicetrykiddo@movrax60.com"]')).toHaveText('Email');
   await expect(page.locator('.player-row')).toHaveCount(roster.length);
 });

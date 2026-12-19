@@ -13,9 +13,6 @@ export default async function ResultsPage() {
     <main id="main" className="result-room">
       <div className="archive-head">
         <h1>CTF Results</h1>
-        <a className="scene-link" href="#all-results">
-          All results <ArrowUpRight size={16} />
-        </a>
       </div>
       <div className="screening">
         {editions.map((event) => (

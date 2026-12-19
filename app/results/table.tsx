@@ -32,7 +32,6 @@ export function ResultsTable({
   function filter(nextQuery: string, nextYear: string) {
     setQuery(nextQuery);
     setYear(nextYear);
-    if (compact) return;
     const url = new URL(location.href);
     for (const [name, value] of [
       ['q', nextQuery],
@@ -64,26 +63,31 @@ export function ResultsTable({
       <noscript>
         <style>{'.result-filters {display:none}'}</style>
       </noscript>
-      <div className="result-filters">
-        <label>
-          Find an event
-          <input
-            type="search"
-            placeholder="Search events"
-            value={query}
-            onChange={(e) => filter(e.target.value, year)}
-          />
-        </label>
-        <label>
-          Year
-          <select value={year} onChange={(e) => filter(query, e.target.value)}>
-            <option value="">All years</option>
-            {years.map((y) => (
-              <option key={y}>{y}</option>
-            ))}
-          </select>
-        </label>
-      </div>
+      {!compact && (
+        <div className="result-filters">
+          <label>
+            Find an event
+            <input
+              type="search"
+              placeholder="Search events"
+              value={query}
+              onChange={(e) => filter(e.target.value, year)}
+            />
+          </label>
+          <label>
+            Year
+            <select
+              value={year}
+              onChange={(e) => filter(query, e.target.value)}
+            >
+              <option value="">All years</option>
+              {years.map((y) => (
+                <option key={y}>{y}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
       {(visible.length > 0 || !practice.length) && (
         <>
           <p className="table-count" aria-live="polite">
@@ -102,7 +106,11 @@ export function ResultsTable({
               {visible.map((e) => (
                 <tr key={e.source || e.title}>
                   <th scope="row">
-                    {e.source ? <a href={e.source}>{e.title} ↗</a> : e.title}
+                    {e.source ? (
+                      <a href={e.source}>{e.title} ↗</a>
+                    ) : (
+                      <span>{e.title}</span>
+                    )}
                   </th>
                   <td>{e.year ?? '—'}</td>
                   <td>#{e.place}</td>
