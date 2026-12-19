@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { Result } from '../results';
 export function ResultsTable({
   events,
@@ -11,8 +10,6 @@ export function ResultsTable({
   sessions?: Result[];
   compact?: boolean;
 }) {
-  const [offset, setOffset] = useState(0);
-  const limit = 5;
   const years = [
     ...new Set(
       [...events, ...sessions].flatMap((e) => (e.year ? [e.year] : [])),
@@ -35,7 +32,6 @@ export function ResultsTable({
   function filter(nextQuery: string, nextYear: string) {
     setQuery(nextQuery);
     setYear(nextYear);
-    setOffset(0);
     if (compact) return;
     const url = new URL(location.href);
     for (const [name, value] of [
@@ -91,9 +87,6 @@ export function ResultsTable({
       {(visible.length > 0 || !practice.length) && (
         <>
           <p className="table-count" aria-live="polite">
-            {compact &&
-              visible.length > 0 &&
-              `${offset + 1}–${Math.min(offset + limit, visible.length)} of `}{' '}
             {visible.length} {visible.length === 1 ? 'event' : 'events'}
           </p>
           <table aria-label="Competitions">
@@ -106,18 +99,16 @@ export function ResultsTable({
               </tr>
             </thead>
             <tbody>
-              {(compact ? visible.slice(offset, offset + limit) : visible).map(
-                (e) => (
-                  <tr key={e.source || e.title}>
-                    <th scope="row">
-                      {e.source ? <a href={e.source}>{e.title} ↗</a> : e.title}
-                    </th>
-                    <td>{e.year ?? '—'}</td>
-                    <td>#{e.place}</td>
-                    <td>{e.points?.toLocaleString('en-GB') ?? '—'}</td>
-                  </tr>
-                ),
-              )}
+              {visible.map((e) => (
+                <tr key={e.source || e.title}>
+                  <th scope="row">
+                    {e.source ? <a href={e.source}>{e.title} ↗</a> : e.title}
+                  </th>
+                  <td>{e.year ?? '—'}</td>
+                  <td>#{e.place}</td>
+                  <td>{e.points?.toLocaleString('en-GB') ?? '—'}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </>
@@ -134,24 +125,6 @@ export function ResultsTable({
             ))}
           </ul>
         </section>
-      )}
-      {compact && visible.length > limit && (
-        <div className="paging">
-          <button
-            disabled={offset === 0}
-            aria-label="Previous results"
-            onClick={() => setOffset(offset - limit)}
-          >
-            <ArrowLeft />
-          </button>
-          <button
-            disabled={offset + limit >= visible.length}
-            aria-label="Next results"
-            onClick={() => setOffset(offset + limit)}
-          >
-            <ArrowRight />
-          </button>
-        </div>
       )}
       {!visible.length && !practice.length && (
         <p className="empty">

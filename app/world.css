@@ -330,7 +330,6 @@ body:has(.film-viewport) :is(.result-filters input, .result-filters select) {
 .standings {
   position: relative;
   font-size: clamp(14px, 1.07vw, 18px);
-  min-height: 430px;
 }
 .standings .result-filters {
   display: grid;
@@ -381,25 +380,6 @@ body:has(.film-viewport) :is(.result-filters input, .result-filters select) {
 }
 .standings .table-count {
   margin-block: 18px;
-}
-.standings .paging {
-  display: flex;
-  position: absolute;
-  top: 50px;
-  right: -9px;
-}
-.paging button {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 43px;
-}
-.paging svg {
-  width: 19px;
-}
-.paging button:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 .result-room .all-results :is(th, td) {
   border-color: var(--rule);
@@ -480,7 +460,6 @@ body:has(.film-viewport) :is(.result-filters input, .result-filters select) {
   }
   .standings {
     font-size: 13px;
-    min-height: 415px;
   }
   .standings :is(td, th) {
     padding: 13px 5px;
@@ -595,19 +574,6 @@ body:has(.film-viewport) :is(.result-filters input, .result-filters select) {
 .sessions li {
   font-size: clamp(13px, 1.15vw, 18px);
   padding: 15px 6px;
-}
-.player-panel:has(.history) img {
-  height: clamp(78px, 13svh, 118px);
-}
-.player-panel:has(.history) .round {
-  position: sticky;
-  top: 12px;
-  float: right;
-  margin-bottom: -44px;
-  right: 12px;
-}
-.player-panel .history {
-  margin-bottom: 0;
 }
 @media (max-width: 729px) {
   .history .totals {

@@ -6,7 +6,7 @@ import { Lineup } from './lineup';
 import { ResultsTable } from './results/table';
 import { Masthead } from './masthead';
 import { prepareRoster } from './members/roster';
-import { archive, recap } from './results';
+import { archive, recap, sessions } from './results';
 import './opening.css';
 import { stops } from '../flag-track';
 import { siteOrigin } from './site-metadata';
@@ -134,7 +134,11 @@ export default async function HomePage() {
         <div className="shot">
           <div className="caption">
             <h2>Results</h2>
-            <ResultsTable events={archive(records)} compact />
+            <ResultsTable
+              events={archive(records)}
+              sessions={sessions}
+              compact
+            />
             <Link className="scene-link" href="/results/">
               All results <ArrowUpRight />
             </Link>

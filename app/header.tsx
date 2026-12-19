@@ -93,12 +93,7 @@ export function Header({
       </Link>
     );
   });
-  if (
-    !['/', '/results', '/members', '/field-notes'].includes(
-      path.replace(/\/$/, '') || '/',
-    )
-  )
-    return null;
+  if (!stops.some((stop) => stop.href === path)) return null;
   return (
     <header className="bar">
       <BrandLink name={name} />

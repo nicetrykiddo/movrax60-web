@@ -26,10 +26,13 @@ export function position() {
     const start = current.offsetTop;
     const from = index(current);
     const hold = Math.max(0, current.offsetHeight - innerHeight);
-    const t = Math.max(
-      0,
-      (offset - start - hold) / Math.max(1, end - start - hold),
-    );
+    const traveled = offset - start;
+    const drift = Math.min(0.38, (hold / innerHeight) * 0.24);
+    const t =
+      traveled < hold
+        ? (drift * traveled) / hold
+        : drift +
+          ((1 - drift) * (traveled - hold)) / Math.max(1, end - start - hold);
     return from + (index(sections[i]) - from) * t;
   }
   return sections.length ? index(sections[sections.length - 1]) : 0;

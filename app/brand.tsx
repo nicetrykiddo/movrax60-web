@@ -26,7 +26,7 @@ export function BrandMark() {
 }
 export function BrandLink({ name = 'movrax60' }: { name?: string } = {}) {
   return (
-    <Link className="brand" href="/" aria-label={name + ' home'}>
+    <Link className="brand" href="/#identity" aria-label={name + ' home'}>
       <BrandMark />
       <span>{name}</span>
     </Link>
