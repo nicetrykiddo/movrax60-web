@@ -287,6 +287,24 @@
       "source": "https://ctftime.org/event/2980"
     }
   ],
+  "htb": {
+    "competitions": [
+      { "title": "Operation Cymbal: Cold Room", "place": 720 },
+      { "title": "Holmes CTF 2026: The Reichenbach Directive", "year": 2026, "place": 133 },
+      { "title": "Hack The Boo 2025 - Competition", "year": 2025, "place": 1379 },
+      { "title": "Holmes CTF 2025", "year": 2025, "place": 4547 },
+      { "title": "StackSmash CTF", "place": 409 },
+      { "title": "Hack The System - Bug Bounty CTF", "place": 344 },
+      { "title": "Cyber Apocalypse CTF 2025: Tales from Eldoria", "year": 2025, "place": 1308 }
+    ],
+    "sessions": [
+      { "title": "Cyber Apocalypse CTF 2026: The Salt Crown - After Party", "year": 2026, "place": 343 },
+      { "title": "Hack The Boo 2025 - Practice", "year": 2025, "place": 35 },
+      { "title": "StackSmash CTF - After Party", "place": 42 },
+      { "title": "StackSmash CTF Playground", "place": 32 },
+      { "title": "Hack The System - Bug Bounty CTF Playground", "place": 196 }
+    ]
+  },
   "contacts": [
     {
       "label": "Telegram",
@@ -298,7 +316,7 @@
     },
     {
       "label": "Email",
-      "url": ""
+      "url": "mailto:nicetrykiddo@movrax60.com"
     }
   ],
   "spotlight": {
