@@ -15,7 +15,7 @@ export function Lineup({
   return (
     <div className="handles">
       {players.map((player, i) => (
-        <article key={player.id} className="entry">
+        <article key={player.id} className="player-row">
           <Link
             className="player"
             href={'/members/#' + encodeURIComponent(player.id)}

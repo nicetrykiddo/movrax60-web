@@ -1,5 +1,4 @@
 import * as T from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { random, paint } from './material';
 
 export function keep(scene: T.Scene) {
@@ -94,7 +93,7 @@ export function keep(scene: T.Scene) {
           side * a,
         );
       }
-      if (i % 3 === 0) {
+      if (i % 5 === 0) {
         const fire = new T.PointLight(0xffb065, 10, 6);
         fire.position.set(side * 3.46, 0.48, z + 0.34);
         scene.add(fire);
@@ -136,7 +135,7 @@ export function keep(scene: T.Scene) {
   }
   for (const [material, matrices] of batches) {
     const batch = new T.InstancedMesh(
-      new RoundedBoxGeometry(1, 1, 1, 1, 0.016),
+      new T.BoxGeometry(1,1,1),
       material,
       matrices.length,
     );

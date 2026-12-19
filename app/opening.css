@@ -263,25 +263,25 @@
 .scene-link:hover svg {
   transform: translate(2px, -2px);
 }
-.handles .entry {
+.handles .player-row {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.handles .entry p,
-.handles .entry .channels {
+.handles .player-row p,
+.handles .player-row .channels {
   color: var(--ghost);
   font-size: 14px;
   margin-bottom: 12px;
   user-select: text;
 }
-.handles .entry .eyebrow {
+.handles .player-row .eyebrow {
   color: var(--copper);
   font-size: 10px;
 }
-.handles .entry .channels a:hover {
+.handles .player-row .channels a:hover {
   color: white;
 }
-.handles .entry:has(.history) {
+.handles .player-row:has(.history) {
   grid-column: 1/-1;
 }
 .channels {
