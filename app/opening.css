@@ -282,9 +282,6 @@
 .handles .player-row .channels a:hover {
   color: white;
 }
-.handles .player-row:has(.history) {
-  grid-column: 1/-1;
-}
 .channels {
   display: flex;
   gap: 6px 24px;

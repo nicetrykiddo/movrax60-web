@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
-import { History } from './members/history';
 import type { prepareRoster } from './members/roster';
 
 type Player = ReturnType<typeof prepareRoster>[number];
@@ -31,7 +30,6 @@ export function Lineup({
             <p>{player.specialities.join(' · ')}</p>
           )}
           {player.bio && <p>{player.bio}</p>}
-          {player.htb && <History data={player.htb} />}
           {player.links.length > 0 && (
             <div className="channels">
               {player.links.map(([label, url]) => (

@@ -22,7 +22,7 @@ To remove a chapter from the scroll, remove its entry. Its standalone route stay
 ### Content
 
 - Click or tap the wizard on the flag to reveal the rotatable crest. Rebuild the asset with `PIN_EXPORT=/tmp/movrax60-crest.glb PIN_OUT=/tmp/movrax60-pin blender -b -t 4 --python art/pin/render.py`, then run `npx gltfpack -i /tmp/movrax60-crest.glb -o public/models/crest.glb -cc -kn -kv`.
-- Edit `records.json` for results, member details, and contacts. Add URLs to enable the Telegram, Discord, and email links. The spotlight supplies the featured Hack The Box result. Keep other Hack The Box competitions in `htb.competitions` and practice, playgrounds and after parties in `htb.sessions`. Omit missing years and scores. Personal results belong in the player’s `htb.events` in `profiles.json`, with `solo` set to true for solo runs.
+- Edit `records.json` for results, member details, and contacts. Add URLs to enable the Telegram, Discord, and email links. The spotlight supplies the featured Hack The Box result. Keep other Hack The Box competitions in `htb.competitions` and practice, playgrounds and after parties in `htb.sessions`. Omit missing years and scores. The archive records team finishes.
 
 ### Add a member
 

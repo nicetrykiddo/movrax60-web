@@ -3,7 +3,6 @@ import { publicMetadata } from '../public-content';
 import type { CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { prepareRoster } from './roster';
-import { History } from './history';
 import { ProfileInteractions } from './interactions';
 import './members.css';
 
@@ -104,7 +103,6 @@ export default async function MembersPage() {
                     )}
                   </dl>
                 )}
-                {member.htb&&<History data={member.htb}/>}
                 <div className="profile-links">
                   {member.links.map(([label, url]) => (
                     <a className="source-link" key={label} href={url}>
