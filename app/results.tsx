@@ -1,4 +1,6 @@
 import type { Content } from './admin/model';
+import data from '../records.json' with { type: 'json' };
+
 export function getEditions(records: Content) {
   const star = records.spotlight;
   const featured = records.featured.slice(0, 2);
@@ -16,7 +18,7 @@ export function getEditions(records: Content) {
         ' points',
       date: star.organizer + ' · ' + star.edition,
       source: star.source,
-      report: star.report,
+      platform: star.organizer,
     },
     ...featured.map((f) => {
       const e = records.events.find((event) => event.source === f.event)!;
@@ -30,8 +32,55 @@ export function getEditions(records: Content) {
           f.metric === 'points' ? 'Team score' : number(e.points) + ' points',
         date: f.date,
         source: e.source,
-        report: '',
+        platform: 'CTFtime',
       };
     }),
   ];
+}
+
+export type Result = {
+  title: string;
+  place: number;
+  year?: number;
+  points?: number;
+  source?: string;
+  platform: string;
+};
+
+type Entry = Omit<Result, 'platform'>;
+const { htb } = data as typeof data & {
+  htb?: { competitions?: Entry[]; sessions?: Entry[] };
+};
+
+export function archive(records: Content): Result[] {
+  const event = records.spotlight;
+  const year = Number(event.date.split(/\s+/).at(-1));
+  return [
+    {
+      title: event.title,
+      year,
+      place: event.place,
+      points: event.points,
+      source: event.source,
+      platform: event.organizer,
+    },
+    ...(htb?.competitions ?? []).map((entry) => ({
+      ...entry,
+      platform: 'Hack The Box',
+    })),
+    ...records.events.map((entry) => ({ ...entry, platform: 'CTFtime' })),
+  ];
+}
+
+export const sessions: Result[] = (htb?.sessions ?? []).map((entry) => ({
+  ...entry,
+  platform: 'Hack The Box',
+}));
+
+export function recap(records: Content) {
+  const e = records.spotlight;
+  return (
+    records.note.recap ||
+    `#${e.place} overall · ${e.solved}/${e.challenges} solved · ${e.points.toLocaleString('en-GB')} points`
+  );
 }

@@ -8,7 +8,7 @@ export const pages = {
   },
   '/results/': {
     title: 'CTF Results — movrax60',
-    description: 'Browse movrax60’s capture the flag competition placements and scores, with links to event scoreboards and player reports.',
+    description: 'Competition results, rankings and scores for movrax60.',
   },
   '/members/': {
     title: 'Members — movrax60',
@@ -16,7 +16,7 @@ export const pages = {
   },
   '/field-notes/': {
     title: 'Field Notes — movrax60',
-    description: 'Read The Salt Crown, movrax60’s field note on the 2026 Cyber Apocalypse CTF, with the event and player report.',
+    description: 'The Salt Crown, movrax60’s field notes from Cyber Apocalypse CTF 2026.',
   },
 };
 
