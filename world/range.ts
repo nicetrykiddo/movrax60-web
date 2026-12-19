@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { drift, flurries } from './wind';
 import { random } from './material';
 
 const noiseFunctions = ` float hash(vec2 p){
@@ -23,12 +24,12 @@ export function range(scene: T.Scene) {
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { time: { value: 0 } },
+      uniforms: { time: { value: 0 }, wind: { value: 0 } },
       vertexShader: `varying vec3 ray;
  void main(){ray=position-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `
  varying vec3 ray;
- uniform float time;
+ uniform float time,wind;
 ${noiseFunctions}
  void main(){
  vec3 r=normalize(ray);
@@ -37,7 +38,7 @@ ${noiseFunctions}
  float f=exp(-abs(r.y)*6.);
  vec3 c=mix(vec3(.009,.022,.062),vec3(.45,.63,.85),f);
  vec2 uv=r.xz/(max(.025,r.y+.13))*.89;
- float n=fbm(uv-vec2(.011*time,.0));
+ float n=fbm(uv-vec2(.011*wind,.0));
  c=mix(c,vec3(.022,.047,.102),.76*smoothstep(.39,.75,n));
  c+=vec3(.36,.51,.69)*exp(-d*5.)*(1.45-n);
  c+=vec3(1.,.92,.78)*(.67*exp(-d*29.)+1.-smoothstep(.014,.015,d))*(1.-smoothstep(.53,.75,n));
@@ -51,8 +52,9 @@ ${noiseFunctions}
   sky.renderOrder = 5;
   scene.add(sky);
   const uniforms = sky.material.uniforms;
+  flurries(scene, uniforms);
   const air = `
-    uniform float time;
+    uniform float time,wind;
     varying vec3 point;
     ${noiseFunctions}
     vec3 haze(vec3 c) {
@@ -61,7 +63,7 @@ ${noiseFunctions}
       float glow=pow(max(0.,dot(normalize(ray),normalize(vec3(.44,.37,-1.)))),12.);
       vec3 air=vec3(.125,.205,.325)+glow*vec3(.33,.36,.38);
       float density=.0013*max(0.,dist-18.)*exp(-max(0.,point.y)*.043);
-      vec2 flow=point.xz*.048-vec2(time*.024,0.);
+      vec2 flow=point.xz*.048-vec2(wind*.024,0.);
       float plume=noise(flow)*.62+noise(flow*2.9)*.28+noise(flow*6.)*.1;
       float veil=1.-smoothstep(-10.,5.,point.y+8.-plume*12.);
       float mist=veil*smoothstep(5.,42.,dist)*(.17+.59*plume);
@@ -140,10 +142,10 @@ ${noiseFunctions}
         attribute float shade;
         varying float value;
         varying vec3 point;
-        uniform float time;
+        uniform float time,wind;
         void main(){
           point=(instanceMatrix*vec4(position,1.)).xyz;
-          float wave=sin(.72*point.x+.27*point.z-time*1.9);
+          float wave=sin(.72*point.x+.27*point.z-wind*1.9);
           point.x+=position.y*position.y*(.049+.042*wave);
           value=shade;
           gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
@@ -179,6 +181,7 @@ ${noiseFunctions}
     install,
     update(time: number) {
       uniforms.time.value = time;
+      uniforms.wind.value = drift(time);
     },
   };
 }

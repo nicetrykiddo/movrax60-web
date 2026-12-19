@@ -6,6 +6,7 @@ import { makeCrestDissolve } from './crest-dissolve';
 import { FlagGrip } from './flag-grip';
 import { chapter, position, stops } from './flag-track';
 import { hall, type Story } from './world/hall';
+import { gust } from './world/wind';
 import { towers } from './world/keep';
 const { clamp, damp } = THREE.MathUtils;
 const smooth = (a: number, b: number, x: number) =>
@@ -210,8 +211,7 @@ export function mountTextile(viewport: HTMLElement, story: Story) {
     const cameraTime = quiet ? reading : progressView;
     const showing = film.dataset.crest === 'open';
     if (!still) {
-      if (cameraTime < 0.8)
-        simulation.advance(dt, 0.7 + Math.sin(lightTime * 1.3) * 0.65);
+      if (cameraTime < 0.8) simulation.advance(dt, gust(lightTime));
       lightTime += dt;
     }
     look = damp(look, still ? 0 : pointer, 7, dt);
