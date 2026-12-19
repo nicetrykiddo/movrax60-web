@@ -7,13 +7,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { chapter, position, stops } from '../flag-track';
 import { BrandLink, BrandMark } from './brand';
-const links = [
-  ['Home', '/#top'],
-  ['Members', '/members/'],
-  ['Results', '/results/'],
-  ['Field notes', '/field-notes/'],
-  ['Contact', '/#contact'],
-];
+import { Playback } from './playback';
+import { usePress } from './press';
+const links = stops.map(({ label, href }) => [label, href]);
 export function Header({
   name,
   media,
@@ -24,24 +20,20 @@ export function Header({
   const path = usePathname();
   const members = path === '/members' || path === '/members/';
   const [active, setActive] = useState(members ? 'Members' : 'Home');
-  const [live, setLive] = useState(false);
+
   const [on, setOn] = useState(false);
   const [open, setOpen] = useState(false);
+  usePress(on);
   useEffect(() => {
     if (path === '/') {
       const track = () => {
-        setLive(document.body.classList.contains('has-silk'));
         setActive(stops[chapter(position())].label);
       };
-      const observer = new MutationObserver(track);
-      observer.observe(document.body, {
-        attributes: true,
-        attributeFilter: ['class'],
-      });
+      window.addEventListener('resize', track);
       track();
       window.addEventListener('scroll', track, { passive: true });
       return () => {
-        observer.disconnect();
+        window.removeEventListener('resize', track);
         window.removeEventListener('scroll', track);
       };
     }
@@ -79,7 +71,7 @@ export function Header({
     };
   }, [on, trackName]);
   const menuLinks = links.map(([label, href], index) => {
-    const dest = path === '/' && live && !open ? '/#' + stops[index].id : href;
+    const dest = path === '/' ? '/#' + stops[index].id : href;
     const props = {
       href: dest,
       'aria-current': active === label ? ('location' as const) : undefined,
@@ -114,6 +106,7 @@ export function Header({
         {menuLinks}
       </nav>
       <div className="bar-actions">
+        <Playback />
         <button
           className="sound"
           aria-pressed={on}
@@ -121,7 +114,6 @@ export function Header({
           onClick={() => setOn((value) => !value)}
         >
           {on ? <Volume2 /> : <VolumeX />}
-          <span>Sound {on ? 'on' : 'off'}</span>
         </button>
         <Dialog.Root open={open} onOpenChange={setOpen}>
           <Dialog.Trigger className="mobile-trigger round" aria-label="Menu">

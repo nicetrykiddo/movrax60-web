@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { World } from './client';
-import { prepareRoster } from './members/roster';
 import { Header } from './header';
 import { RouteMotion } from './route-motion';
 import { BrandSymbol } from './brand';
@@ -15,7 +14,7 @@ export const metadata: Metadata = {
   robots: { 'max-image-preview': 'large' },
 };
 export const viewport: Viewport = {
-  themeColor: '#151413',
+  themeColor: '#050c17',
   viewportFit: 'cover',
 };
 
@@ -34,20 +33,7 @@ export default async function RootLayout({
           Skip to content
         </a>
         <BrandSymbol />
-        <World
-          story={{
-            name: content.general.name,
-            players: prepareRoster(content.members).map(({ label, id }) => ({
-              label,
-              id,
-            })),
-            event: content.spotlight.title,
-            title: content.note.title,
-            rank: content.spotlight.place,
-            solved: content.spotlight.solved,
-            points: content.spotlight.points,
-          }}
-        />
+        <World story={{ name: content.general.name }} />
         <Header name={content.general.name} media={content.media} />
         {children}
         <RouteMotion />

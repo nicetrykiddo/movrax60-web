@@ -2,15 +2,14 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { stops } from '../flag-track';
 import type { Story } from '../world/hall';
 
 export function World({ story }: { story: Story }) {
   const route = usePathname();
   const source = JSON.stringify(story);
   const host = useRef<HTMLDivElement>(null);
-  const visible = ['', '/members', '/results', '/field-notes'].includes(
-    route.replace(/\/$/, ''),
-  );
+  const visible = stops.some((stop) => stop.href === route);
   useEffect(() => {
     const node = host.current;
     if (!visible || !node) return;

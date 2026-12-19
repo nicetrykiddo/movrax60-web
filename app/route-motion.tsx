@@ -2,16 +2,9 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
 import Lenis from 'lenis';
 
-const paths: Record<string, string> = {
-  '/members': 'members',
-  '/results': 'featured',
-  '/field-notes': 'notes',
-};
-
+import { stops } from '../flag-track';
 function focusHeading(target: Element) {
   const heading = target.querySelector<HTMLElement>('h1,h2');
   if (!heading) return;
@@ -22,8 +15,8 @@ function focusHeading(target: Element) {
 export function RouteMotion() {
   const path = usePathname().replace(/\/$/, '');
   useEffect(() => {
-    if (path && !paths[path]) return;
-    if (!path && location.hash) {
+    if (path && !stops.some((stop) => stop.href === path + '/')) return;
+    if (location.hash && (!path || path === '/results')) {
       const element = document.getElementById(location.hash.slice(1));
       if (element) {
         element.scrollIntoView({ behavior: 'instant' });
@@ -71,7 +64,10 @@ export function RouteMotion() {
       }
       lenis.resize();
       lenis.scrollTo(top, {
-        duration: 1.24,
+        duration: Math.min(
+          1.14,
+          0.5 + (Math.abs(top - scrollY) / Math.max(1, innerHeight)) * 0.2,
+        ),
         easing: (t) => t * t * (3 - 2 * t),
         onComplete: () => {
           if (target.isConnected) focusHeading(target);
@@ -87,16 +83,5 @@ export function RouteMotion() {
       lenis?.destroy();
     };
   }, [path]);
-  return paths[path] ? (
-    <Link
-      href={'/#' + paths[path]}
-      className="resume"
-      aria-label="Back to journey"
-    >
-      <ArrowLeft size={16} />
-      <span>
-        Back<span> to journey</span>
-      </span>
-    </Link>
-  ) : null;
+  return null;
 }

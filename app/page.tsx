@@ -1,11 +1,14 @@
 import { getSnapshot } from './admin/storage';
 import { publicMetadata } from './public-content';
-import { ArrowUp, ArrowUpRight, ArrowDown, Box } from 'lucide-react';
+import { ArrowUpRight, ArrowDown, Box, X } from 'lucide-react';
 import Link from 'next/link';
+import { Lineup } from './lineup';
+import { ResultsTable } from './results/table';
 import { Masthead } from './masthead';
 import { prepareRoster } from './members/roster';
-import { stops } from '../flag-track';
+import { archive, recap } from './results';
 import './opening.css';
+import { stops } from '../flag-track';
 import { siteOrigin } from './site-metadata';
 
 export const generateMetadata = () => publicMetadata('/');
@@ -36,15 +39,9 @@ export default async function HomePage() {
     ],
   };
 
-  return (
-    <main className="home film" id="main">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(team).replace(/</g, '\\u003c'),
-        }}
-      />
-      <section id="identity" className="chapter">
+  const sections = {
+    identity: (
+      <>
         <div className="intro">
           <h1>
             {records.general.name === 'movrax60' ? (
@@ -70,7 +67,7 @@ export default async function HomePage() {
               aria-expanded="false"
             >
               <Box size={17} />
-              <span>Inspect crest</span>
+              <X size={17} />
             </button>
             <div
               role="group"
@@ -83,61 +80,89 @@ export default async function HomePage() {
             <p className="crest-status" role="status" />
           </div>
           <div className="grab" aria-hidden="true" />
-          <a className="explore" href="#members">
-            Scroll to explore <ArrowDown size={16} />
+          <a
+            className="highlight"
+            href={
+              stops.some((s) => s.id === 'featured') ? '#featured' : '/results/'
+            }
+            aria-label="Featured result"
+          >
+            <span className="match">
+              <small>
+                {event.organizer} · {event.date}
+              </small>
+              <strong>{event.title}</strong>
+            </span>
+            <span>
+              <small>Overall</small>
+              <strong>#{event.place}</strong>
+            </span>
+            <span>
+              <small>Solved</small>
+              <strong>
+                {event.solved}
+                <em> / {event.challenges}</em>
+              </strong>
+            </span>
+            <span>
+              <small>Points</small>
+              <strong>{event.points.toLocaleString('en-GB')}</strong>
+            </span>
+            <span className="result-jump">
+              Results <ArrowDown size={17} />
+            </span>
           </a>
         </div>
-      </section>
-      <section id="members" className="chapter">
+      </>
+    ),
+    members: (
+      <>
         <div className="shot">
           <div className="caption">
-            <p className="eyebrow">Team roster · {players.length} players</p>
+            <p className="eyebrow">{players.length} players</p>
             <h2>Members</h2>
-            <div className="handles">
-              {players.map((player, i) => (
-                <Link
-                  href={'/members/#' + encodeURIComponent(player.id)}
-                  data-seal={i}
-                  key={player.id}
-                >
-                  {player.label}
-                </Link>
-              ))}
-            </div>
+            <Lineup players={players} captain={records.general.captain} />
             <Link className="scene-link" href="/members/">
               Full roster <ArrowUpRight />
             </Link>
           </div>
         </div>
-      </section>
-      <section id="featured" className="chapter">
+      </>
+    ),
+    featured: (
+      <>
         <div className="shot">
           <div className="caption">
-            <p className="eyebrow">CTF Results · {event.organizer}</p>
-            <h2>{event.title}</h2>
-            <p className="score">
-              #{event.place} overall <span>·</span> {event.solved}/
-              {event.challenges} solved
-            </p>
+            <h2>Results</h2>
+            <ResultsTable events={archive(records)} compact />
             <Link className="scene-link" href="/results/">
-              View results <ArrowUpRight />
+              All results <ArrowUpRight />
             </Link>
           </div>
         </div>
-      </section>
-      <section id="notes" className="chapter">
+      </>
+    ),
+    notes: (
+      <>
         <div className="shot">
           <div className="caption">
             <p className="eyebrow">Field notes · {event.date}</p>
             <h2>{records.note.title}</h2>
-            <p className="score">By {event.reportAuthor}</p>
-            <Link className="scene-link" href="/field-notes/">
-              Read field notes <ArrowUpRight />
-            </Link>
+            <p className="report">{recap(records)}</p>
+            <div className="channels">
+              <Link className="scene-link" href="/field-notes/">
+                Field notes <ArrowUpRight />
+              </Link>
+              <a className="scene-link" href={event.source}>
+                {event.organizer} <ArrowUpRight />
+              </a>
+            </div>
           </div>
         </div>
-      </section>
-      <section id="contact" className="chapter">
+      </>
+    ),
+    contact: (
+      <>
         <img
           className="closing-fallback"
           src={records.media.closingImage}
@@ -146,6 +171,9 @@ export default async function HomePage() {
         />
         <div className="shot">
           <div className="caption">
+            <p className="eyebrow">
+              {records.general.name} · International CTF team
+            </p>
             <h2>Contact</h2>
             <div className="channels">
               {[
@@ -160,19 +188,38 @@ export default async function HomePage() {
                   </a>
                 ))}
             </div>
-            <a href="#top" className="back">
-              Back to top <ArrowUp size={16} />
-            </a>
           </div>
         </div>
-      </section>
-      <nav className="trail" aria-label="Chapters">
-        {stops.map(({ id, label }) => (
-          <a key={id} href={'#' + id} aria-label={label}>
-            <span>{label}</span>
-          </a>
-        ))}
-      </nav>
+        <footer className="colophon">
+          <span>
+            © {new Date().getFullYear()} {records.general.name}
+          </span>
+          <nav aria-label="Directory">
+            {stops
+              .filter((stop) => stop.href.endsWith('/') && stop.href !== '/')
+              .map((stop) => (
+                <Link key={stop.id} href={stop.href}>
+                  {stop.label}
+                </Link>
+              ))}
+          </nav>
+        </footer>
+      </>
+    ),
+  };
+  return (
+    <main className="home film" id="main">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(team).replace(/</g, '\\u003c'),
+        }}
+      />
+      {stops.map(({ id }) => (
+        <section key={id} id={id} className="chapter">
+          {sections[id]}
+        </section>
+      ))}
     </main>
   );
 }
