@@ -17,6 +17,7 @@ import { ClothContact } from './cloth-contact';
 const columns = 27;
 const rows = 21;
 const count = columns * rows;
+export const clothGrid = { columns, rows, count };
 const timeStep = 1 / 120;
 const solverPasses = 8;
 const fringeLength = 0.154;
@@ -179,7 +180,7 @@ export class ClothSimulation {
   private accumulator = 0;
   private time = 0;
 
-  constructor() {
+  constructor(surface?: (u: number, v: number, point: Vector3) => Vector3) {
     const uv = new Float32Array(count * 2);
     const triangles: number[] = [];
     for (let row = 0; row < rows; row++) {
@@ -187,9 +188,10 @@ export class ClothSimulation {
         const i = row * columns + col;
         const u = col / (columns - 1),
           v = row / (rows - 1);
-        flagSurface(u, v, vector)
-          .sub(hoistPivot)
-          .toArray(this.rest, i * 3);
+        const point = surface
+          ? surface(u, v, vector)
+          : flagSurface(u, v, vector).sub(hoistPivot);
+        point.toArray(this.rest, i * 3);
         uv.set([u, v], i * 2);
         // A fixed line through the model's origin is the hoist constraint.
         const hemWeight = row === 0 ? 0.32 : row === rows - 1 ? 0.19 : 0;
