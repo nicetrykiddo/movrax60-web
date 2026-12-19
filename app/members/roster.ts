@@ -6,6 +6,11 @@ type Profile = {
   specialities?: string[];
   bio?: string;
   links?: Record<string, string>;
+  htb?: {
+    flags: number;
+    points: number;
+    events: {title:string;place:number;solo?:boolean}[];
+  };
 };
 
 function profileFor(handle: string) {
@@ -23,6 +28,7 @@ function profileFor(handle: string) {
   const avatar = profile?.avatar?.trim() || '';
   return {
     name: profile?.name?.trim(),
+    htb:profile?.htb,
     avatar: /^(https?:\/\/|\/(?!\/))/.test(avatar) ? avatar : '',
     specialities: profile?.specialities?.filter((item) => item.trim()) ?? [],
     bio: profile?.bio?.trim(),
@@ -72,6 +78,7 @@ export function prepareRoster(members: readonly Member[]) {
       specialities: profile.specialities,
       id,
       links: profile.links,
+      htb:profile.htb,
       bio: profile.bio || member.bio?.trim() || member.focus,
       image:
         profile.avatar ||

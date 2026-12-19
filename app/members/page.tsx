@@ -3,6 +3,7 @@ import { publicMetadata } from '../public-content';
 import type { CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { prepareRoster } from './roster';
+import { History } from './history';
 import { ProfileInteractions } from './interactions';
 import './members.css';
 
@@ -28,7 +29,6 @@ export default async function MembersPage() {
           {members.map((member, index) => (
             <a
               className="member-slide"
-              data-seal={index}
               key={member.id}
               href={'#' + encodeURIComponent(member.id)}
               style={{ '--slide-order': index + 1 } as CSSProperties}
@@ -92,18 +92,19 @@ export default async function MembersPage() {
                   <dl>
                     {member.since && (
                       <div>
-                        <dt>First listed</dt>
+                        <dt>CTFtime since</dt>
                         <dd>{member.since}</dd>
                       </div>
                     )}
                     {!!member.otherTeams?.length && (
                       <div>
-                        <dt>Also listed with</dt>
+                        <dt>Other teams</dt>
                         <dd>{member.otherTeams.join(' · ')}</dd>
                       </div>
                     )}
                   </dl>
                 )}
+                {member.htb&&<History data={member.htb}/>}
                 <div className="profile-links">
                   {member.links.map(([label, url]) => (
                     <a className="source-link" key={label} href={url}>
@@ -113,7 +114,7 @@ export default async function MembersPage() {
                   ))}
                   {member.profile && (
                     <a className="source-link" href={member.profile}>
-                      View CTFtime profile{' '}
+                      CTFtime{' '}
                       <ArrowUpRight aria-hidden="true" size={16} />
                     </a>
                   )}

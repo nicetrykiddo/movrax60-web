@@ -64,7 +64,7 @@
 .profiles { display: grid; gap: 18px; }
 .roster[data-light-table] .profiles { display: contents; }
 .profile {
-  background: #191518;
+  background: #0d1b2d;
   border: 1px solid #ffffff25;
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
@@ -126,7 +126,7 @@
   .profile-image { aspect-ratio: 16 / 9; }
 }
 
-.slide-label { border-bottom: 1px solid #baa28b50; padding-bottom: .55em; }
+.slide-label { border-bottom: 1px solid #b2d9ff45; padding-bottom: .55em; }
 .member-slide[aria-current] .slide-label { border-color: currentColor; }
 @media (prefers-reduced-motion: no-preference) {
   .member-slide .slide-label { animation: caption-register 400ms var(--ease) backwards; animation-delay: calc(min(var(--slide-order), 4) * 40ms); }
