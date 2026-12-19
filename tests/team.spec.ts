@@ -349,7 +349,6 @@ test('the archive includes all team standings and HTB placements', async ({ page
     await expect(result).toBeVisible();
     await expect(result.locator('xpath=ancestor::*[self::tr or self::li][1]')).toContainText('#' + event.place);
   }
-  await expect(page.locator('#all-results')).not.toContainText('Global Ynov');
 });
 
 test('search and year combine and recover from an empty result', async ({ page }) => {
@@ -571,12 +570,12 @@ test('the extended landing page leads to real content and ends at Contact', asyn
   await page.getByRole('link', { name: 'movrax60 home' }).press('Enter');
   await expect(hero(page)).toBeInViewport();
   const ranks = await page.locator('#standings tbody td:nth-of-type(2)').allTextContents();
-  expect(ranks).toEqual(['#7', '#10', '#22', '#29', '#44', '#46']);
+  expect(ranks).toEqual(['#7', '#8', '#10', '#22', '#29', '#44', '#46']);
   expect(ranks.length).toBeLessThanOrEqual(10);
   const numericRanks = ranks.map(rank => Number(rank.slice(1)));
   expect(numericRanks).toEqual([...numericRanks].sort((a, b) => a - b));
   expect(numericRanks.every(rank => rank <= 50)).toBe(true);
-  await expect(page.locator('#standings')).not.toContainText('Global Ynov');
+  await expect(page.locator('#standings')).toContainText('Global Ynov Partners CTF Challenge');
   await expect(page.locator('#contact a[href="mailto:nicetrykiddo@movrax60.com"]')).toHaveText('Email');
   await expect(page.locator('.player-row')).toHaveCount(roster.length);
 });

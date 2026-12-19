@@ -291,6 +291,7 @@
     "competitions": [
       { "title": "Operation Cymbal: Cold Room", "place": 720 },
       { "title": "Holmes CTF 2026: The Reichenbach Directive", "year": 2026, "place": 133 },
+      { "title": "Global Ynov Partners CTF Challenge", "place": 8 },
       { "title": "Hack The Boo 2025 - Competition", "year": 2025, "place": 1379 },
       { "title": "Holmes CTF 2025", "year": 2025, "place": 4547 },
       { "title": "StackSmash CTF", "place": 409 },
