@@ -1,15 +1,10 @@
-import type { ReactNode } from 'react';
-import { getSnapshot } from './admin/storage';
-import { publicMetadata } from './public-content';
-import { ArrowUpRight, ArrowDown, Box, X } from 'lucide-react';
-import Link from 'next/link';
-import { Lineup } from './lineup';
-import { ResultsTable } from './results/table';
-import { Masthead } from './masthead';
+import { Avatar } from './avatar';
+import { ArrowRight, ArrowUpRight, Mail } from 'lucide-react';
+import { Mascot } from './mascot';
 import { prepareRoster } from './members/roster';
 import { highlights } from './results';
-import './opening.css';
-import { stops, destination } from '../flag-track';
+import { getSnapshot } from './admin/storage';
+import { publicMetadata } from './public-content';
 import { siteOrigin } from './site-metadata';
 
 export const generateMetadata = () => publicMetadata('/');
@@ -40,164 +35,102 @@ export default async function HomePage() {
     ],
   };
 
-  const sections: Record<string, ReactNode> = {
-    identity: (
-      <>
-        <div className="intro">
-          <h1
-            aria-label={records.general.name}
-            style={{
-              fontSize:
-                records.general.name.length > 8
-                  ? `min(${128 / records.general.name.length}vw, 23svh)`
-                  : undefined,
-            }}
-          >
-            <Masthead name={records.general.name} />
-          </h1>
-          <p className="team-label">International CTF team</p>
-          <picture className="stage-fallback" aria-hidden="true">
-            <source
-              media="(orientation: portrait)"
-              srcSet={records.media.portraitImage}
-            />
-            <img src={records.media.openingImage} alt="" fetchPriority="high" />
-          </picture>
-          <div className="opening-stage">
-            <button
-              type="button"
-              className="crest-toggle"
-              aria-label="Reveal the crest"
-              aria-controls="crest-turn"
-              aria-expanded="false"
-            >
-              <Box size={17} />
-              <X size={17} />
-            </button>
-            <div
-              role="group"
-              id="crest-turn"
-              className="crest-turn"
-              aria-label="Rotate the mascot"
-              tabIndex={0}
-              hidden
-            />
-            <p className="crest-status" role="status" />
-          </div>
-          <div className="grab" aria-hidden="true" />
-          <a
-            className="descent"
-            aria-label="Members"
-            href={destination('members') ?? '/members/'}
-          >
-            <ArrowDown size={19} />
-          </a>
-        </div>
-      </>
-    ),
-    members: (
-      <>
-        <div className="shot">
-          <div className="caption">
-            <p className="eyebrow">{players.length} players</p>
-            <h2>Members</h2>
-            <Lineup players={players} captain={records.general.captain} />
-            <Link className="scene-link" href="/members/">
-              Full roster <ArrowUpRight />
-            </Link>
-          </div>
-        </div>
-      </>
-    ),
-    featured: (
-      <>
-        <div className="shot">
-          <div className="caption">
-            <h2>Results</h2>
-            <ResultsTable events={highlights(records)} compact />
-            <Link className="scene-link" href="/results/#all-results">
-              Full results <ArrowUpRight />
-            </Link>
-          </div>
-        </div>
-      </>
-    ),
-    contact: (
-      <>
-        <img
-          className="closing-fallback"
-          src={records.media.closingImage}
-          alt=""
-          loading="lazy"
-        />
-        <div className="shot">
-          <div className="caption">
-            <p className="eyebrow">
-              {records.general.name} · International CTF team
-            </p>
-            <h2>Contact</h2>
-            <div className="channels">
-              {[
-                { label: 'CTFtime', url: records.general.source },
-                ...records.contacts,
-              ]
-                .filter((link) => link.url)
-                .map(({ label, url }) => (
-                  <a className="scene-link" key={url} href={url}>
-                    {label}
-                    <ArrowUpRight />
-                  </a>
-                ))}
-            </div>
-          </div>
-        </div>
-        <footer className="colophon">
-          <span>
-            © {new Date().getFullYear()} {records.general.name}
-          </span>
-          <nav aria-label="Directory">
-            {stops
-              .filter((stop) => stop.href.endsWith('/') && stop.href !== '/')
-              .map((stop) => (
-                <Link key={stop.id} href={stop.href}>
-                  {stop.label}
-                </Link>
-              ))}
-          </nav>
-        </footer>
-      </>
-    ),
-  };
-  for (const { id, label, text } of stops) {
-    if (Object.hasOwn(sections, id)) continue;
-    if (!text) throw Error('Missing section ' + id);
-    sections[id] = (
-      <div className="shot">
-        <div className="caption">
-          <h2>{label}</h2>
-          <p className="report">{text}</p>
-        </div>
-      </div>
-    );
-  }
+  const contacts = records.contacts.filter((link) => link.url);
   return (
-    <main className="home film" id="main" data-players={players.length}>
+    <main className="home" id="main">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(team).replace(/</g, '\\u003c'),
         }}
       />
-      <div className="trail" aria-hidden="true">
-        {stops.map(({ id }) => (
-          <span key={id} />
-        ))}
-      </div>
-      {stops.map(({ id }) => (
-        <section key={id} id={id} className="chapter">
-          {sections[id]}
+      <section className="intro" id="identity">
+        <div>
+          <h1>{records.general.name}</h1>
+          <p>International CTF team</p>
+        </div>
+        <Mascot />
+      </section>
+      <div className="directory">
+        <section id="featured">
+          <div className="heading">
+            <h2>Top results</h2>
+            <a href="/results/">
+              All results <ArrowRight size={15} />
+            </a>
+          </div>
+          <ol id="standings">
+            {highlights(records).map((event) => {
+              const row = (
+                <>
+                  <span className="rank">#{event.place}</span>
+                  <span>
+                    {event.title}
+                    {event.source && <ArrowUpRight size={14} />}
+                  </span>
+                  <span className="points">
+                    {event.points != null
+                      ? event.points.toLocaleString('en-GB') + ' pts'
+                      : ''}
+                  </span>
+                </>
+              );
+              return (
+                <li key={event.source || event.title}>
+                  {event.source ? (
+                    <a href={event.source}>{row}</a>
+                  ) : (
+                    <div>{row}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
         </section>
-      ))}
+        <section id="members">
+          <div className="heading">
+            <h2>Members</h2>
+            <a href="/members/">
+              All members <ArrowRight size={15} />
+            </a>
+          </div>
+          <ul>
+            {players.map((player) => (
+              <li key={player.id}>
+                <a href={'/members/#' + encodeURIComponent(player.id)}>
+                  <Avatar id={player.id} image={player.image} />
+                  {player.label}
+                  {player.handle === records.general.captain && (
+                    <small>Captain</small>
+                  )}
+                  <ArrowUpRight size={15} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <footer id="contact">
+        <h2>Contact</h2>
+        {contacts.map(({ label, url }) => (
+          <a href={url} key={label}>
+            {url.startsWith('mailto:') ? (
+              <>
+                <Mail size={16} />
+                {url.slice(7)}
+              </>
+            ) : (
+              <>
+                {label}
+                <ArrowUpRight size={15} />
+              </>
+            )}
+          </a>
+        ))}
+        <a className="external" href={records.general.source}>
+          CTFtime <ArrowUpRight size={15} />
+        </a>
+      </footer>
     </main>
   );
 }

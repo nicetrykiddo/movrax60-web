@@ -42,20 +42,9 @@ type Member = {
   otherTeams?: string[];
 };
 
-const artwork = [
-  '/scenes/roster/stitch.webp',
-  '/scenes/roster/copper.webp',
-  '/scenes/roster/rain.webp',
-  '/scenes/roster/glass.webp',
-  '/scenes/roster/key.webp',
-  '/scenes/roster/hem.webp',
-  '/scenes/roster/film.webp',
-  '/scenes/roster/metal.webp',
-];
-
 export function prepareRoster(members: readonly Member[]) {
   const ids = new Set<string>();
-  return members.map((member, index) => {
+  return members.map((member) => {
     const handle = member.handle?.trim();
     const label = member.name?.trim() || handle;
     if (!label) throw new Error('A roster entry needs a name or handle.');
@@ -75,10 +64,7 @@ export function prepareRoster(members: readonly Member[]) {
       links: profile.links,
 
       bio: profile.bio || member.bio?.trim() || member.focus,
-      image:
-        profile.avatar ||
-        member.image?.trim() ||
-        artwork[index % artwork.length],
+      image: profile.avatar || member.image?.trim(),
     };
   });
 }

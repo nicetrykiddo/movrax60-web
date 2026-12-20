@@ -3,12 +3,10 @@ import { useEffect, useState } from 'react';
 import type { Result } from '../results';
 export function ResultsTable({
   events,
-  compact = false,
   sessions = [],
 }: {
   events: Result[];
   sessions?: Result[];
-  compact?: boolean;
 }) {
   const years = [
     ...new Set(
@@ -18,7 +16,6 @@ export function ResultsTable({
   const [query, setQuery] = useState('');
   const [year, setYear] = useState('');
   useEffect(() => {
-    if (compact) return;
     const read = () => {
       const params = new URLSearchParams(location.search);
       setQuery(params.get('q') ?? '');
@@ -28,7 +25,7 @@ export function ResultsTable({
     read();
     window.addEventListener('popstate', read);
     return () => window.removeEventListener('popstate', read);
-  }, [compact]);
+  }, []);
   function filter(nextQuery: string, nextYear: string) {
     setQuery(nextQuery);
     setYear(nextYear);
@@ -54,40 +51,34 @@ export function ResultsTable({
   const practice = sessions.filter(matches);
   return (
     <section
-      id={compact ? 'standings' : 'all-results'}
+      id="all-results"
       aria-label="Competition results"
-      className={compact ? 'standings' : 'all-results'}
+      className="all-results"
       tabIndex={-1}
     >
-      {!compact && <h2>All results</h2>}
       <noscript>
         <style>{'.result-filters {display:none}'}</style>
       </noscript>
-      {!compact && (
-        <div className="result-filters">
-          <label>
-            Find an event
-            <input
-              type="search"
-              placeholder="Search events"
-              value={query}
-              onChange={(e) => filter(e.target.value, year)}
-            />
-          </label>
-          <label>
-            Year
-            <select
-              value={year}
-              onChange={(e) => filter(query, e.target.value)}
-            >
-              <option value="">All years</option>
-              {years.map((y) => (
-                <option key={y}>{y}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
+      <div className="result-filters">
+        <label>
+          Find an event
+          <input
+            type="search"
+            placeholder="Search events"
+            value={query}
+            onChange={(e) => filter(e.target.value, year)}
+          />
+        </label>
+        <label>
+          Year
+          <select value={year} onChange={(e) => filter(query, e.target.value)}>
+            <option value="">All years</option>
+            {years.map((y) => (
+              <option key={y}>{y}</option>
+            ))}
+          </select>
+        </label>
+      </div>
       {(visible.length > 0 || !practice.length) && (
         <>
           <p className="table-count" aria-live="polite">

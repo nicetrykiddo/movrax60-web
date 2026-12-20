@@ -1,12 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { World } from './client';
 import { Header } from './header';
-import { RouteMotion } from './route-motion';
 import { BrandSymbol } from './brand';
 import { siteOrigin } from './site-metadata';
 import '../style.css';
-import './world.css';
 
 export const metadata: Metadata = {
   title: 'movrax60 — International CTF team',
@@ -14,7 +11,7 @@ export const metadata: Metadata = {
   robots: { 'max-image-preview': 'large' },
 };
 export const viewport: Viewport = {
-  themeColor: '#050c17',
+  themeColor: '#0e0f13',
   viewportFit: 'cover',
 };
 
@@ -33,10 +30,8 @@ export default async function RootLayout({
           Skip to content
         </a>
         <BrandSymbol />
-        <World />
-        <Header name={content.general.name} media={content.media} />
+        <Header name={content.general.name} source={content.general.source} />
         {children}
-        <RouteMotion />
       </body>
     </html>
   );
