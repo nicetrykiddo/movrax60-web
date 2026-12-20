@@ -4,13 +4,7 @@ import { prepareRoster } from '../members/roster';
 
 export const initial = {
   media: {
-    openingImage: '/scenes/flag-rest.webp',
-    portraitImage: '/scenes/flag-rest.webp',
-    closingImage: '/scenes/flag-rest.webp',
     shareImage: '/scenes/share-card.jpg',
-    homeAudio: '/audio/ambient.mp3',
-    membersAudio: '/audio/window.mp3',
-    resultsAudio: '/audio/projector.mp3',
   },
   general: {
     name: 'movrax60',
@@ -22,7 +16,6 @@ export const initial = {
     Parameters<typeof prepareRoster>[0][number]
   >,
   events: records.events,
-  featured: records.featured,
   spotlight: records.spotlight,
   contacts: records.contacts,
   seo: Object.entries(pages).map(([path, page]) => ({ path, ...page })),
@@ -31,10 +24,9 @@ export type Content = typeof initial;
 export type Section = keyof Content;
 export const titles: Record<Section, string> = {
   general: 'Team settings',
-  media: 'Images & audio',
+  media: 'Share image',
   members: 'Members',
   events: 'Competition results',
-  featured: 'Featured results',
   spotlight: 'Spotlight event',
   contacts: 'Contact links',
   seo: 'Search & sharing',
@@ -53,27 +45,13 @@ export const fields: Record<Section, string[]> = {
     'otherTeams',
   ],
   events: ['title', 'source', 'year', 'place', 'points'],
-  featured: ['title', 'event', 'date', 'metric', 'field'],
   spotlight: Object.keys(records.spotlight),
   contacts: ['label', 'url'],
   seo: ['path', 'title', 'description'],
 };
-export const numeric = [
-  'year',
-  'place',
-  'points',
-  'solved',
-  'challenges',
-  'field',
-];
+export const numeric = ['year', 'place', 'points', 'solved', 'challenges'];
 export const labels: Record<string, string> = {
-  openingImage: 'Opening image',
-  portraitImage: 'Portrait opening image',
-  closingImage: 'Closing image',
   shareImage: 'Social preview image',
-  homeAudio: 'Home audio',
-  membersAudio: 'Members audio',
-  resultsAudio: 'Results audio',
   name: 'Display name',
   captain: 'Captain handle',
   source: 'Source URL',
@@ -85,9 +63,6 @@ export const labels: Record<string, string> = {
   since: 'First listed',
   focus: 'Focus',
   otherTeams: 'Other teams (one per line)',
-  event: 'Competition',
-  metric: 'Display metric',
-  field: 'Number of teams',
   place: 'Rank',
   report: 'Report URL',
   reportAuthor: 'Report author',
@@ -124,12 +99,6 @@ export function validate(input: unknown): asserts input is Content {
           )
             throw problem(key);
         } else if (numeric.includes(key)) {
-          if (
-            key === 'field' &&
-            (row as Content['featured'][number]).metric === 'points' &&
-            v === null
-          )
-            continue;
           if (
             typeof v !== 'number' ||
             !Number.isSafeInteger(v) ||
@@ -180,14 +149,6 @@ export function validate(input: unknown): asserts input is Content {
   const urls = new Set(data.events.map((e) => e.source));
   if (urls.size !== data.events.length || urls.has(data.spotlight.source))
     throw Error('Each competition needs a distinct source URL.');
-  if (
-    data.featured.some(
-      (f) => !urls.has(f.event) || !['points', 'place'].includes(f.metric),
-    )
-  )
-    throw Error(
-      'Choose a listed competition and metric for each featured result.',
-    );
   if (
     !/\b\d{4}$/.test(data.spotlight.date) ||
     data.spotlight.solved > data.spotlight.challenges

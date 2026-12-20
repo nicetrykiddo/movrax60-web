@@ -14,7 +14,6 @@ import {
   Plus,
   Save,
   Search,
-  Star,
   Trophy,
   Users,
   X,
@@ -35,19 +34,16 @@ const icons = {
   general: LayoutGrid,
   members: Users,
   events: Trophy,
-  featured: Star,
   spotlight: Medal,
   contacts: Link2,
   seo: Search,
 };
 const hints: Record<Section, string> = {
-  media: 'Use a site-relative asset path or a full image or audio URL.',
+  media: 'Choose the image used for social previews.',
   general: 'Manage the team identity shown across the site.',
   members: 'Manage player profiles and their order on the roster.',
-  events: 'Edit the competitions listed in the results archive.',
-  featured:
-    'The first two entries appear after the spotlight in the results reel.',
-  spotlight: 'Manage the lead competition in the results reel.',
+  events: 'The homepage automatically shows up to ten top 50 finishes.',
+  spotlight: 'Edit the Hack The Box competition in the archive.',
   contacts:
     'Add the links shown under Contact. An empty destination hides a link.',
   seo: 'Edit the search and social preview for each public page.',
@@ -131,10 +127,6 @@ export function Editor({
         : key === 'otherTeams'
           ? []
           : '';
-    if (section === 'featured') {
-      entry.metric = 'place';
-      entry.event = draft.events[0]?.source || '';
-    }
     change([...rows, entry]);
     setSelected(rows.length);
   }
@@ -253,31 +245,9 @@ export function Editor({
                 return (
                   <label key={section + key}>
                     {name}
-                    {key === 'event' ? (
-                      <select
-                        value={String(value)}
-                        onChange={(e) => update(key, e.target.value)}
-                      >
-                        {draft.events.map((ev, i) => (
-                          <option key={i} value={ev.source}>
-                            {ev.title}
-                          </option>
-                        ))}
-                      </select>
-                    ) : key === 'metric' ? (
-                      <select
-                        value={String(value)}
-                        onChange={(e) => update(key, e.target.value)}
-                      >
-                        <option value="place">Placement</option>
-                        <option value="points">Points</option>
-                      </select>
-                    ) : [
-                        'bio',
-                        'focus',
-                        'description',
-                        'otherTeams',
-                      ].includes(key) ? (
+                    {['bio', 'focus', 'description', 'otherTeams'].includes(
+                      key,
+                    ) ? (
                       <textarea
                         rows={3}
                         value={Array.isArray(value) ? value.join('\n') : value}
