@@ -1,6 +1,6 @@
 # movrax60
 
-The homepage uses one Three.js canvas for the flag, mountain range and vaulted bridge. Scroll in either direction or use the navigation to reach a section. The roster and competition archive are also available in the server-rendered HTML.
+The [implementation plan](design/plan.md) maps the route, camera, assets and verification steps. One Three.js canvas carries the mascot and standard through the citadel. Scroll in either direction or use the navigation to reach a section. The roster and competition archive are also available in the server-rendered HTML.
 
 ## Run locally
 
