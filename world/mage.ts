@@ -136,9 +136,9 @@ export function mage() {
       [63, 131, 159, 117, 40],
       [58, 150, 166, 151, 47],
       [40, 176, 184, 179, 56],
-      [22, 202, 195, 197, 57],
-      [35, 207, 184, 200, 53],
-      [48, 201, 174, 198, 38],
+      [22, 213, 195, 208, 57],
+      [35, 218, 184, 211, 53],
+      [48, 212, 174, 209, 38],
     ],
     7.3,
     (v, a, x, y) =>
@@ -323,6 +323,10 @@ export function mage() {
   root.add(new T.Mesh(mesh, cloth));
   return {
     root,
+    dispose() {
+      mesh.dispose();
+      cloth.dispose();
+    },
     update(time: number, wind: number) {
       uniforms.time.value = time;
       uniforms.wind.value = wind;
