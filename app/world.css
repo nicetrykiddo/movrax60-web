@@ -45,8 +45,8 @@ body:has(.film-viewport) {
     linear-gradient(
       #01071568,
       transparent 18%,
-      transparent 71%,
-      #02081285 82%,
+      transparent 80%,
+      #02081267 91%,
       #020712ed
     ),
     radial-gradient(ellipse at 50% 47%, transparent 53%, #02071647);

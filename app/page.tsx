@@ -18,7 +18,7 @@ const homeUrl = siteOrigin + '/';
 export default async function HomePage() {
   const { content: records } = await getSnapshot();
   const players = prepareRoster(records.members);
-  const event = records.spotlight;
+
   const team = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -86,34 +86,11 @@ export default async function HomePage() {
           </div>
           <div className="grab" aria-hidden="true" />
           <a
-            className="highlight"
-            href={destination('featured') ?? '/results/'}
-            aria-label="Featured result"
+            className="descent"
+            aria-label="Members"
+            href={destination('members') ?? '/members/'}
           >
-            <span className="match">
-              <small>
-                {event.organizer} · {event.date}
-              </small>
-              <strong>{event.title}</strong>
-            </span>
-            <span>
-              <small>Overall</small>
-              <strong>#{event.place}</strong>
-            </span>
-            <span>
-              <small>Solved</small>
-              <strong>
-                {event.solved}
-                <em> / {event.challenges}</em>
-              </strong>
-            </span>
-            <span>
-              <small>Points</small>
-              <strong>{event.points.toLocaleString('en-GB')}</strong>
-            </span>
-            <span className="result-jump">
-              Results <ArrowDown size={17} />
-            </span>
+            <ArrowDown size={19} />
           </a>
         </div>
       </>

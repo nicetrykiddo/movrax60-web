@@ -161,6 +161,22 @@ export function mountTextile(viewport: HTMLElement) {
   function scroll() {
     if (!film) return;
     const next = position();
+    if (film.classList.contains('home')) {
+      const top = -film.getBoundingClientRect().top;
+      for (const item of film.querySelectorAll<HTMLElement>('.chapter')) {
+        const start = item.offsetTop;
+        const end = start + Math.max(0, item.offsetHeight - innerHeight);
+        const offset = top - clamp(top, start, end);
+        const fraction = Math.abs(offset) / innerHeight;
+        const opacity = 1 - smooth(0.14, 0.46, fraction);
+        item.style.setProperty('--show', String(opacity));
+        item.style.setProperty(
+          '--pin',
+          Math.abs(offset) < innerHeight ? offset * 0.94 + 'px' : '0px',
+        );
+        item.toggleAttribute('data-away', opacity < 0.15);
+      }
+    }
     if (progress !== next)
       document.dispatchEvent(new CustomEvent('flight:move', { detail: next }));
     progress = next;
