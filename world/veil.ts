@@ -74,6 +74,7 @@ export function veil(scene: T.Scene, weather: Weather) {
     }),
   );
   dust.frustumCulled = false;
+  dust.layers.set(1);
   dust.renderOrder = 99;
   scene.add(dust);
   return {

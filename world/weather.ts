@@ -12,9 +12,9 @@ export function weather() {
     dawn: { value: 0 },
     dusk: { value: 0 },
     rain: { value: 0 },
-    snow: { value: 1 },
+    snow: { value: 0 },
   };
-  const target = { dawn: 0, dusk: 0, rain: 0, snow: 1 };
+  const target = { dawn: 0, dusk: 0, rain: 0, snow: 0 };
   const fields = Object.keys(target) as (keyof typeof target)[];
   return {
     uniforms,

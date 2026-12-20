@@ -149,7 +149,7 @@ export function mountTextile(viewport: HTMLElement) {
     const visible = ready && !!film;
     if (!visible && drag) cancelGrab();
     if (!visible && film?.dataset.crest) crest?.close();
-    surface.toggleAttribute('data-ready', visible);
+    surface.toggleAttribute('data-ready', visible && openingRendered);
     film?.toggleAttribute('data-loom', visible);
     document.body.classList.toggle('has-silk', visible);
   }
@@ -161,6 +161,8 @@ export function mountTextile(viewport: HTMLElement) {
   function scroll() {
     if (!film) return;
     const next = position();
+    if (progress !== next)
+      document.dispatchEvent(new CustomEvent('flight:move', { detail: next }));
     progress = next;
     reading = chapter(next);
     film.dataset.scene = stops[reading].id;
@@ -197,6 +199,10 @@ export function mountTextile(viewport: HTMLElement) {
     scroll();
   }
   let intro = 0;
+  let steer = 0;
+  let helm:
+    | { id: number; start: number; y: number; target: number }
+    | undefined;
   let lightTime = 0;
   let idle = 0;
   function draw(now: number) {
@@ -228,8 +234,9 @@ export function mountTextile(viewport: HTMLElement) {
       handTarget.y,
       still ? 0 : damp(handLight.z, strength, 15, dt),
     );
-    if (still || progress > 0.005 || drag) intro = 1;
-    else intro = Math.min(1, intro + elapsed / 3000);
+    steer = still ? 0 : damp(steer, helm?.target ?? 0, 6, dt);
+    if (still || progress > 0.005) intro = 1;
+    else if (!drag) intro = Math.min(1, intro + elapsed / 3000);
     const changing = world.climate.advance(elapsed / 1000, still);
     world.update(
       cameraTime,
@@ -240,6 +247,7 @@ export function mountTextile(viewport: HTMLElement) {
       height <= 530,
       width / height <= 1.05,
       1 - (1 - intro) ** 3,
+      steer,
     );
     renderer.autoClear = false;
     renderer.clear();
@@ -264,25 +272,24 @@ export function mountTextile(viewport: HTMLElement) {
     renderer.autoClear = true;
     if (!openingRendered) {
       openingRendered = true;
+      activate();
       film.dispatchEvent(new Event('flag:ready'));
     }
-    if (elapsed > 36 && elapsed < 4000) slow += elapsed > 120 ? 10 : 1;
+    if (!still && elapsed > 36 && elapsed < 4000)
+      slow += elapsed > 120 ? 10 : 1;
     else slow = Math.max(0, slow - 1);
     if (slow >= 20 && quality > 0.53) {
       quality = Math.max(0.53, quality - (elapsed > 100 ? 0.27 : 0.125));
       slow = 0;
       resize();
     }
-    if (
-      !still &&
-      (changing ||
-        film.classList.contains('home') ||
-        film.classList.contains('journal'))
-    ) {
+    if (!still) {
       if (
         quality <= 0.54 &&
         !changing &&
         !drag &&
+        !helm &&
+        Math.abs(steer) < 0.01 &&
         !showing &&
         progressView === progress &&
         intro === 1
@@ -304,8 +311,7 @@ export function mountTextile(viewport: HTMLElement) {
     film = document.querySelector('main');
     visibility.disconnect();
     visibility.observe(
-      film?.querySelector('.roster-heading, .screening, .salt-cover') ??
-        viewport,
+      film?.querySelector('.roster-heading, .screening') ?? viewport,
     );
     grab = document.querySelector('.grab');
     paused = !!document.querySelector('.wind[aria-pressed=true]');
@@ -319,6 +325,26 @@ export function mountTextile(viewport: HTMLElement) {
     handLight.z = 0;
     pointer = 0;
     simulation?.reset();
+    film?.querySelectorAll('.player-row').forEach((row, index) => {
+      for (const event of ['pointerenter', 'focusin', 'pointerdown'])
+        row.addEventListener(
+          event,
+          () => {
+            world?.highlight(index);
+            requestDraw();
+          },
+          options,
+        );
+      for (const event of ['pointerleave', 'focusout', 'pointercancel'])
+        row.addEventListener(
+          event,
+          () => {
+            world?.highlight(-1);
+            requestDraw();
+          },
+          options,
+        );
+    });
     function atOpening() {
       return reading === 0 && progress < 0.03;
     }
@@ -438,7 +464,12 @@ export function mountTextile(viewport: HTMLElement) {
       (e) => {
         if (!drag?.grip || e.touches.length !== 1 || !e.cancelable) return;
         if (!drag.moved && e.timeStamp - drag.started > 180) drag.held = true;
-        if (drag.held) e.preventDefault();
+        if (
+          drag.held &&
+          Math.abs(e.touches[0].clientX - drag.x) >
+            Math.abs(e.touches[0].clientY - drag.y)
+        )
+          e.preventDefault();
       },
       { ...options, passive: false },
     );
@@ -522,7 +553,11 @@ export function mountTextile(viewport: HTMLElement) {
     >;
     world = hall(scene, camera, flag, light.value, relief.value);
     const settings = document.querySelector<HTMLElement>('.conditions');
-    if (settings) world.climate.set(settings.dataset as unknown as Conditions);
+    if (settings)
+      world.climate.set({
+        hour: settings.dataset.hour as Conditions['hour'],
+        sky: settings.dataset.sky as Conditions['sky'],
+      });
     simulation = world.simulation;
     void landscape();
     modelLoaded = true;
@@ -601,16 +636,15 @@ export function mountTextile(viewport: HTMLElement) {
     { signal },
   );
   document.addEventListener(
-    'river:weather',
+    'sky:weather',
     (e) => {
       world?.climate.set((e as CustomEvent<Conditions>).detail);
       requestDraw();
     },
     { signal },
   );
-  const splash = new THREE.Raycaster();
   const splashPoint = new THREE.Vector2();
-  let lastRipple = 0;
+
   function trail(e: PointerEvent) {
     if (
       !ready ||
@@ -622,13 +656,39 @@ export function mountTextile(viewport: HTMLElement) {
       !film?.contains(e.target as Node)
     )
       return;
-    if (e.type === 'pointermove' && e.timeStamp - lastRipple < 135) return;
-    lastRipple = e.timeStamp;
+    if (
+      e.type === 'pointerdown' &&
+      e.isPrimary &&
+      e.button === 0 &&
+      e.target instanceof Element &&
+      !e.target.closest(
+        'a,button,.caption,input,select,.profile,.member-slide,table',
+      )
+    ) {
+      helm = { id: e.pointerId, start: e.clientX, y: e.clientY, target: 0 };
+    }
+    if (helm?.id === e.pointerId && e.type === 'pointermove') {
+      const dx = e.clientX - helm.start;
+      const dy = e.clientY - helm.y;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) helm = undefined;
+      else {
+        helm.target = clamp(dx / (width * 0.22), -1, 1);
+        requestDraw();
+      }
+    }
+    if (e.type !== 'pointerdown') return;
     splashPoint.set((e.clientX / width) * 2 - 1, 1 - (e.clientY / height) * 2);
-    if (e.type === 'pointerdown') world.pulse(splashPoint.x, splashPoint.y);
-    splash.setFromCamera(splashPoint, camera);
-    world.ripple(splash.ray);
+    world.pulse(splashPoint.x, splashPoint.y);
     requestDraw();
+  }
+  for (const name of ['pointerup', 'pointercancel', 'blur']) {
+    window.addEventListener(
+      name,
+      () => {
+        helm = undefined;
+      },
+      { signal },
+    );
   }
   window.addEventListener('pointerdown', trail, { signal, passive: true });
   window.addEventListener('pointermove', trail, { signal, passive: true });

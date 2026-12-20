@@ -23,7 +23,7 @@ const icons = {
 
 export function ConditionsMenu() {
   const [choice, setChoice] = useState<Conditions>({
-    sky: 'Snow',
+    sky: 'Clear',
     hour: 'Night',
   });
   const [open, setOpen] = useState(false);
@@ -53,7 +53,7 @@ export function ConditionsMenu() {
   }, [open]);
   function change(next: Conditions) {
     setChoice(next);
-    document.dispatchEvent(new CustomEvent('river:weather', { detail: next }));
+    document.dispatchEvent(new CustomEvent('sky:weather', { detail: next }));
   }
   return (
     <div

@@ -51,5 +51,6 @@ export function flurries(scene: T.Scene, uniforms: Record<string, T.IUniform>) {
     }),
   );
   snow.frustumCulled = false;
+  snow.layers.set(1);
   scene.add(snow);
 }
