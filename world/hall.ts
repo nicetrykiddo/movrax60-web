@@ -231,7 +231,7 @@ export function hall(
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       const across = beat > 1.05;
-      const rooted = portrait ? -1.64 : -1.26 - 2.32 * scale;
+      const rooted = portrait ? -1.46 : -1.26 - 2.32 * scale;
       rig.position.set(
         across ? (portrait ? -1.48 : -.42) : rooted,
         across ? 0.24 : 0,

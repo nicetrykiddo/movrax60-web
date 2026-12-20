@@ -64,6 +64,39 @@ ${noiseFunctions}
   scene.add(sky);
   const uniforms = sky.material.uniforms;
   flurries(scene, uniforms);
+  const haze = new T.Mesh(
+    new T.PlaneGeometry(182,44),
+    new T.ShaderMaterial({
+      uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
+      vertexShader:`
+        varying vec3 point;
+        void main(){
+          point=(modelMatrix*vec4(position,1.)).xyz;
+          gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
+        }`,
+      fragmentShader:`
+        varying vec3 point;
+        uniform float wind,dawn,dusk;
+        ${noiseFunctions}
+        void main(){
+          float d=length(cameraPosition-point);
+          vec2 st=vec2(point.x*.09+point.z*.037-wind*.029,point.y*.24+point.z*.19);
+          float vapor=fbm(st+noise(st*.48));
+          float h=point.y+3.2-8.*(vapor-.45);
+          float alpha=(1.-smoothstep(-6.,3.6,h))*smoothstep(6.,20.,d);
+          vec3 moon=mix(vec3(.024,.069,.136),vec3(.35,.53,.61),dawn);
+          vec3 tint=mix(moon,vec3(.28,.134,.18),dusk);
+          float edge=exp(-abs(h+1.6)*.32);
+          gl_FragColor=vec4(tint*(.43+.92*vapor+edge*.63),alpha*.91);
+          #include <colorspace_fragment>
+        }`,
+    }),
+  );
+  for (const z of [-9,-23,-40,-57,-78]) {
+    const sheet=haze.clone();
+    sheet.position.set(0,-12,z);
+    scene.add(sheet);
+  }
   const air = `
     uniform float time,wind,dawn,dusk,rain,snow;
     varying vec3 point;
