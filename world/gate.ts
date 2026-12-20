@@ -203,7 +203,7 @@ export function gate(scene: T.Scene) {
         c+=gold*exp(-line*4.82)*(.046+.12*pulse+spread*.69);
         c+=gold*step(1.5,craft.x)*(.42+pulse*1.1+spread*3.)*(grain+.48);
         c*=.33+.67*smoothstep(-2.,-.31,p.y);
-        gl_FragColor=vec4(c,1.);
+        gl_FragColor=vec4(mix(c,vec3(.052,.119,.197),smoothstep(16.,41.,length(cameraPosition-vec3(0.,2.,-26.)))*.85),1.);
         #include <colorspace_fragment>
       }`,
   });

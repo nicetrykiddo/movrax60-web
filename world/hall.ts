@@ -198,7 +198,7 @@ export function hall(
         inside * 1.22 +
         leaving * 1.7 +
         0.95 * reveal;
-      const aim = 2.44 + (portrait ? 0.13 : 0.73);
+      const aim = 2.44 + (portrait ? 0.13 : 0.62);
       pos.y =
         lerp(aim - 0.55, 2.56, departure) +
         lift * 2.23 -
@@ -211,7 +211,7 @@ export function hall(
       const offset = portrait
         ? 0
         : Math.min(aspect, 2) *
-          (0.158 * approach + 0.19 * inside + 0.155 * leaving);
+          (0.158 * approach + 0.19 * inside + 0.126 * leaving);
       const pitch =
         lerp(aim, 2.7, departure) -
         inside * 1.3 +
@@ -230,10 +230,10 @@ export function hall(
       );
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
-      const across = beat > 1.8;
-      const rooted = portrait ? -1.86 : -1.26 - 2.32 * scale;
+      const across = beat > 1.05;
+      const rooted = portrait ? -1.64 : -1.26 - 2.32 * scale;
       rig.position.set(
-        across ? (portrait ? -0.86 : 1.78) : rooted,
+        across ? (portrait ? -1.48 : -.42) : rooted,
         across ? 0.24 : 0,
         across ? -68 : 0,
       );

@@ -34,27 +34,27 @@ export function lights(
     vertexShader: `
    uniform float time,pixel,rise,hot;
    attribute vec3 seed;
-   varying float glow,core,active;
+   varying float glow,core,chosen;
    void main(){
      float tail=seed.x;
      core=1.-step(.001,tail);
-     active=1.-step(.25,abs(seed.z-hot));
+     chosen=1.-step(.25,abs(seed.z-hot));
      float t=time*2.+seed.y*82.;
      vec3 p=position+vec3(sin(t),cos(t*.79),sin(t*.58))*.16*tail*seed.y;
      vec4 eye=modelViewMatrix*vec4(p,1.);
      float weight=1.-tail;
      float target=step(-.5,hot);
-     float f=rise*mix(1.,.4+1.16*active,target);
+     float f=rise*mix(1.,.4+1.16*chosen,target);
      glow=(.34+.35*seed.y+core*.52)*weight*weight*f;
-     gl_PointSize=clamp(pixel*(2.+weight*4.+core*91.)*(1.+active*.54)*8./max(3.,-eye.z),1.,182.);
+     gl_PointSize=clamp(pixel*(2.+weight*4.+core*91.)*(1.+chosen*.54)*8./max(3.,-eye.z),1.,182.);
      gl_Position=projectionMatrix*eye;
    }`,
     fragmentShader: `
-   varying float glow,core,active;
+   varying float glow,core,chosen;
    void main(){
      vec2 v=gl_PointCoord-.5;
      float d=length(v);
-     vec3 c=mix(vec3(1.,.54,.16),vec3(.43,.89,1.),active);
+     vec3 c=mix(vec3(1.,.54,.16),vec3(.43,.89,1.),chosen);
      float rays=exp(-abs(v.y)*310.-abs(v.x)*17.)+.44*exp(-abs(v.x)*296.-abs(v.y)*23.);
      float center=exp(-d*d*1260.);
      vec3 star=c*(exp(-d*10.)*.63+exp(-d*32.)+rays)+vec3(1.6,1.45,1.09)*center;
