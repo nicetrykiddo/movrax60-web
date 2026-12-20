@@ -1,6 +1,6 @@
 'use client';
 import type { Content } from './admin/model';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { ArrowUpRight, Equal, Volume2, VolumeX, X } from 'lucide-react';
 import Link from 'next/link';
@@ -25,7 +25,11 @@ export function Header({
 
   const [on, setOn] = useState(false);
   const [open, setOpen] = useState(false);
-  usePress(on);
+  const enabled = on && publicPage(path);
+  const mixer = usePress(enabled);
+  const tracks = useRef(
+    new Map<string, { media: HTMLAudioElement; gain?: GainNode }>(),
+  );
   useEffect(() => {
     if (path === '/') {
       const track = () => {
@@ -43,26 +47,79 @@ export function Header({
   }, [path]);
   const trackName = media[active?.sound ?? 'homeAudio'];
   useEffect(() => {
-    if (!on) return;
-    const audio = new Audio(trackName);
+    const live = tracks.current;
+    return () => {
+      for (const track of live.values()) {
+        track.media.pause();
+        track.gain?.disconnect();
+      }
+      live.clear();
+    };
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const live = tracks.current;
+    const audio = mixer.current;
+    if (!live.has(trackName)) {
+      const media = new Audio(trackName);
+      media.loop = true;
+      let gain: GainNode | undefined;
+      if (
+        audio &&
+        new URL(trackName, location.href).origin === location.origin
+      ) {
+        gain = audio.createGain();
+        gain.gain.value = 0;
+        audio
+          .createMediaElementSource(media)
+          .connect(gain)
+          .connect(audio.destination);
+      } else media.volume = 0;
+      live.set(trackName, { media, gain });
+    }
     let active = true;
-    audio.loop = true;
-    audio.volume = 0.32;
+    const current = live.get(trackName)!;
     function sync() {
-      if (document.hidden) audio.pause();
-      else
-        audio.play().catch(() => {
+      if (document.hidden) {
+        for (const track of live.values()) track.media.pause();
+      } else
+        void current.media.play().catch(() => {
           if (active && !document.hidden) setOn(false);
         });
     }
     sync();
+    const volumes = new Map<HTMLAudioElement, number>();
+    for (const track of live.values()) {
+      if (track.gain && audio)
+        track.gain.gain.setTargetAtTime(
+          track === current ? 0.32 : 0,
+          audio.currentTime,
+          0.32,
+        );
+      else volumes.set(track.media, track.media.volume);
+    }
+    const start = performance.now();
+    let frame = 0;
+    function fade() {
+      const t = Math.min(1, (performance.now() - start) / 1500);
+      for (const [media, from] of volumes)
+        media.volume = from + ((media === current.media ? 0.32 : 0) - from) * t;
+      if (t < 1) frame = requestAnimationFrame(fade);
+    }
+    if (volumes.size) fade();
+    const stop = window.setTimeout(() => {
+      for (const track of live.values())
+        if (track !== current) track.media.pause();
+    }, 1600);
     document.addEventListener('visibilitychange', sync);
     return () => {
       active = false;
-      audio.pause();
+      cancelAnimationFrame(frame);
+      clearTimeout(stop);
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [on, trackName]);
+  }, [enabled, trackName, mixer]);
   const menuLinks = links.map(([label, href], index) => {
     const dest = path === '/' ? '/#' + stops[index].id : href;
     const props = {
