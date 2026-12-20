@@ -136,6 +136,7 @@ a:hover,
   padding: 12px 0 26px;
 }
 .intro h1 {
+  overflow-wrap: anywhere;
   font-size: clamp(64px, 9.6vw, 118px);
   font-weight: 600;
   line-height: 1.07;
@@ -191,6 +192,10 @@ a:hover,
 }
 .mascot:has(canvas) img {
   visibility: hidden;
+}
+.directory > section {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .directory {
   display: grid;

@@ -1,6 +1,6 @@
 # movrax60
 
-The [implementation plan](design/plan.md) maps the route, camera, assets and verification steps. One Three.js canvas carries the mascot and standard through the citadel. Scroll in either direction or use the navigation to reach a section. The roster and competition archive are also available in the server-rendered HTML.
+A small CTF team site with server-rendered results and profiles. The [implementation plan](design/plan.md) covers the layout, Three.js mascot, data sources and release checks.
 
 ## Run locally
 
@@ -13,15 +13,14 @@ Use `npm run build` and `npm start` for the production build. The repository use
 
 ## Edit the design and content
 
-### Chapters
+### Homepage
 
-[chapters.json](chapters.json) controls the order, labels, destinations, camera positions and audio choices. Each `id` identifies a section in [app/page.tsx](app/page.tsx). The header and footer derive their links from this list. Keep `identity` first and at least one section after it. Positions along the bridge decrease from 11 at the flag to -58 at the terrace.
+The intro, ranked finishes, roster and contact links are in [app/page.tsx](app/page.tsx). The homepage takes the best ten finishes in the top 50 from [app/results.tsx](app/results.tsx). The full archive supports event search and year filtering. Old Field notes links lead to the archive.
 
-To remove a chapter from the scroll, remove its entry. Its standalone route stays available. To insert a text section, add an entry to `chapters.json` with a unique `id`, a `label` for the heading, a `text` string, `href`, `z` and `sound`. For custom layouts, put the JSX under its ID in `sections` in `app/page.tsx` instead of setting `text`. For a section without a standalone page, use `/#` followed by its ID as the destination. Choose `homeAudio`, `membersAudio` or `resultsAudio`. The camera interpolates the path between neighboring entries. The tracker measures the rendered section heights, so adding members or results requires no new scroll positions.
+The original logo is the fallback for the interactive mascot. [app/mascot.tsx](app/mascot.tsx) loads the renderer only on the homepage when motion is enabled. [world/mascot.ts](world/mascot.ts) draws the mesh from [world/mage.ts](world/mage.ts) on demand. The remaining scene assets are archived and never requested by the public pages.
 
 ### Content
 
-- Click or tap the wizard on the flag to reveal the rotatable crest. Rebuild the asset with `PIN_EXPORT=/tmp/movrax60-crest.glb PIN_OUT=/tmp/movrax60-pin blender -b -t 4 --python art/pin/render.py`, then run `npx gltfpack -i /tmp/movrax60-crest.glb -o public/models/crest.glb -cc -kn -kv`.
 - Edit `records.json` for results, member details, and contacts. Add URLs to enable the Telegram, Discord, and email links. The spotlight supplies the featured Hack The Box result. Keep other Hack The Box competitions in `htb.competitions` and practice, playgrounds and after parties in `htb.sessions`. Omit missing years and scores. The archive records team finishes.
 
 ### Add a member
@@ -36,16 +35,14 @@ Add an object to the `members` array in `records.json`. For a local photo, put t
 }
 ```
 
-Use `handle` by itself to display a handle, or add it alongside `name` to keep the profile URL stable if the display name changes. Give members distinct handles if their names would produce the same URL. Omit `image` to use a material close-up. The `profile` field can point to the member’s CTFtime page.
+Use `handle` by itself to display a handle, or add it alongside `name` to keep the profile URL stable if the display name changes. Give members distinct handles if their names would produce the same URL. Without a photo, the site generates a pixel portrait from the player ID. The `profile` field can point to the member’s CTFtime page.
 
-To update your own card, find your exact handle in [profiles.json](profiles.json). Fill in `name`, `bio`, `avatar` or `specialities` as needed. Use a local path or a full HTTPS URL for your avatar. Paste full HTTPS addresses into `links`. You can add any label, such as `"Writeups": "https://example.org/posts"`. Blank links stay hidden. A blank biography uses the roster biography or focus. Add a matching entry here for each new handle. These edits appear after the next deployment, including when the roster is managed through the admin panel.
+To update your profile, find your exact handle in [profiles.json](profiles.json). Fill in `name`, `bio`, `avatar` or `specialities` as needed. Use a local path or a full HTTPS URL for your avatar. Paste full HTTPS addresses into `links`. You can add any label, such as `"Writeups": "https://example.org/posts"`. Blank links stay hidden. A blank biography uses the roster biography or focus. Add a matching entry here for each new handle. These edits appear after the next deployment, including when the roster is managed through the admin panel.
 
-Scrolling works with wheel, trackpad and touch. Grab the silk and drag up to pull it toward you or down to push it away. Drag toward the fixed edge to fold it inward. On touch, hold the cloth briefly before dragging up or down. The roster supports direct links, native scrolling and arrow keys. Reduced motion holds the cloth still and moves directly between chapter views. Sound is opt-in and changes with the route.
+## Archived art and asset recipes
 
-## Scene assets
+These recipes document earlier versions. No Blender build is needed to run the site.
 
-- `world/keep.ts` builds the bridge and towers. `world/range.ts` generates terrain, sky and moving clouds. `world/hall.ts` assembles the environment and updates the camera.
-- `cloth-response.ts` handles the cloth solver. `world/light.ts` shades the fabric and `textile.ts` handles pointer input, animation and GPU resource cleanup. The opening still is a fallback during loading or when WebGL is unavailable.
 - The flag assets are already built. To regenerate them with Blender, gltfpack and ImageMagick, run the following from the repository root. The script writes intermediate files in `/tmp`.
 
 ```sh
@@ -100,7 +97,7 @@ The Unsplash photographs are distributed under the [Unsplash License](https://un
 
 ## Site administration
 
-Open `/admin/` to manage the team, roster, competition archive, featured results, spotlight, field note, contact links, media paths, soundtracks, and per-page search metadata. Edits across sections form one draft. **Publish changes** validates and saves them together. Other visitors see the published version on their next page load. Concurrent editors receive a conflict message if their starting version is stale.
+Open `/admin/` to manage the team, roster, competition archive, spotlight, contact links, share image, and per-page search metadata. Edits across sections form one draft. **Publish changes** validates and saves them together. Other visitors see the published version on their next page load. Concurrent editors receive a conflict message if their starting version is stale.
 
 Set `ADMIN_PASSWORD` to a long, randomly generated secret in the server environment (or in `.env.local` locally). Restart the app after changing it. Changing the password invalidates existing sessions. Production sessions use HTTPS cookies.
 

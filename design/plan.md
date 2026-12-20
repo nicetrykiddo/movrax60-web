@@ -7,10 +7,10 @@ Build a compact international CTF team site. A visitor can find the results, tea
 ## Routes and ownership
 
 1. In `app/layout.tsx` and `app/header.tsx`, share a small header with a home link and visible links to results, members and contact. Use native anchors so links work without hydration. Keep the admin interface separate.
-2. In `app/page.tsx`, retain organization metadata and render a short introduction with the team name, international CTF identity and CTFtime link. Keep the team email accessible from the page. Use `#identity`, `#featured`, `#members` and `#contact` for existing bookmarks.
+2. In `app/page.tsx`, retain organization metadata and render a short introduction with the team name, international CTF identity and CTFtime link. Keep the team email accessible from the page. Show available point totals on wide screens and keep full details in the archive. Use `#identity`, `#featured`, `#members` and `#contact` for existing bookmarks.
 3. Put ranked finishes next to the roster when space permits. Stack the two on narrow screens. Use the same page width, typography and spacing on the detail routes. Avoid nested scrolling and hidden content.
 4. Keep `/results/` and `/results/#all-results` as the complete searchable archive. Use `app/results.tsx` for data and `app/results/table.tsx` for filters. Rank 1–50 qualifies for the homepage, ordered best first with ten entries maximum. Preserve the HTB sessions and unlabelled Global Ynov placement. Keep the old field notes redirect.
-5. In `app/members/page.tsx`, use directly addressable profile rows. Keep the existing player IDs from `app/members/roster.ts`, custom photos, team captain, specialties, bios and links. No individual scores or placeholder photos.
+5. In `app/members/page.tsx`, use directly addressable profile rows. Keep the existing player IDs from `app/members/roster.ts`, custom photos, team captain, specialties, bios and links. Generate a symmetric pixel portrait from the stable player ID in `app/avatar.tsx` when a player has no uploaded photo. No individual scores or placeholder photos.
 6. Keep `records.json` and the admin snapshot as team data. Use `profiles.json` for per-handle changes. Skip empty or invalid links. The current email is nicetrykiddo@movrax60.com.
 
 ## Three.js
