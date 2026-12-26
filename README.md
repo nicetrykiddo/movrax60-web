@@ -1,6 +1,6 @@
 # movrax60
 
-A small CTF team site with server-rendered results and profiles. The [implementation plan](design/plan.md) covers the layout, Three.js mascot, data sources and release checks.
+A small CTF team site with server-rendered results and profiles. The [implementation plan](design/plan.md) covers the layout, team logo, data sources and release checks.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ Use `npm run build` and `npm start` for the production build. The repository use
 
 The intro, ranked finishes, roster and contact links are in [app/page.tsx](app/page.tsx). The homepage takes the best ten finishes in the top 50 from [app/results.tsx](app/results.tsx). The full archive supports event search and year filtering. Old Field notes links lead to the archive.
 
-The original logo is the fallback for the interactive mascot. [app/mascot.tsx](app/mascot.tsx) loads the renderer only on the homepage when motion is enabled. [world/mascot.ts](world/mascot.ts) draws the mesh from [world/mage.ts](world/mage.ts) on demand. The original mascot artwork is in [design/original.png](design/original.png).
+The header and introduction share [the flat logo](public/scenes/team-logo.webp). The original mascot artwork is in [design/original.png](design/original.png).
 
 ### Content
 

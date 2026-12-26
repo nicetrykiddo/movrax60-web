@@ -133,7 +133,7 @@ a:hover,
   display: grid;
   grid-template-columns: 62% 38%;
   align-items: center;
-  padding: 12px 0 26px;
+  padding: 36px 0 52px;
 }
 .intro h1 {
   overflow-wrap: anywhere;
@@ -150,48 +150,21 @@ a:hover,
   letter-spacing: -0.025em;
   margin-top: 12px;
 }
+.bar,
+.intro,
+.heading {
+  -webkit-user-select: none;
+  user-select: none;
+}
+::selection {
+  background: #62482f;
+  color: #fff5e6;
+}
 .mascot {
-  position: relative;
-  display: grid;
-  grid-template: 100%/100%;
-  place-items: center;
-  isolation: isolate;
-  height: clamp(252px, 27vw, 328px);
-  touch-action: pan-y pinch-zoom;
-}
-.mascot:before,
-.mascot:after {
-  content: '';
-  position: absolute;
-  z-index: -1;
+  justify-self: center;
+  width: min(100%, clamp(200px, 21vw, 256px));
+  height: auto;
   pointer-events: none;
-}
-.mascot:before {
-  inset: 0 -8%;
-  background: radial-gradient(#ffebca52 0.85px, transparent 1px) center/13px
-    13px;
-  mask-image: radial-gradient(ellipse, #000 4%, transparent 70%);
-}
-.mascot:after {
-  height: 10%;
-  width: 68%;
-  bottom: 11%;
-  background: radial-gradient(ellipse, #000c, transparent 66%);
-}
-.mascot canvas {
-  position: absolute;
-  height: 100%;
-  max-width: 100%;
-  object-fit: contain;
-}
-.mascot img {
-  height: 85%;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-}
-.mascot:has(canvas) img {
-  visibility: hidden;
 }
 .directory > section {
   min-width: 0;
@@ -473,7 +446,7 @@ td:nth-of-type(2),
     min-height: 56px;
   }
   .intro {
-    padding: 0 0 16px;
+    padding: 16px 0 32px;
   }
   .bar {
     height: 72px;
@@ -483,7 +456,7 @@ td:nth-of-type(2),
     gap: 22px;
   }
   .mascot {
-    height: 33vw;
+    width: 78%;
   }
   footer {
     gap: 15px;
@@ -525,12 +498,7 @@ td:nth-of-type(2),
     margin-top: 7px;
   }
   .mascot {
-    height: 36vw;
     width: 100%;
-  }
-  .mascot:before {
-    inset: 0;
-    background-size: 8px 8px;
   }
   .heading {
     padding-bottom: 14px;

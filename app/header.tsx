@@ -10,7 +10,13 @@ export function Header({ name, source }: { name: string; source: string }) {
   return (
     <header className="bar">
       <a className="brand" href="/" aria-label={name + ' home'}>
-        <img src="/scenes/team-logo.webp" width={44} height={44} alt="" />
+        <img
+          src="/scenes/team-logo.webp"
+          width={44}
+          height={44}
+          draggable={false}
+          alt=""
+        />
       </a>
       <nav aria-label="Main navigation">
         <a

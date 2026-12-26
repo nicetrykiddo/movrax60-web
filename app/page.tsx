@@ -1,6 +1,5 @@
 import { Avatar } from './avatar';
 import { ArrowRight, ArrowUpRight, Mail } from 'lucide-react';
-import { Mascot } from './mascot';
 import { prepareRoster } from './members/roster';
 import { highlights } from './results';
 import { getSnapshot } from './admin/storage';
@@ -49,7 +48,14 @@ export default async function HomePage() {
           <h1>{records.general.name}</h1>
           <p>International CTF team</p>
         </div>
-        <Mascot />
+        <img
+          className="mascot"
+          src="/scenes/team-logo.webp"
+          width={256}
+          height={256}
+          draggable={false}
+          alt=""
+        />
       </section>
       <div className="directory">
         <section id="featured">
