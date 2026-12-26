@@ -1,6 +1,0 @@
-[
-  { "id": "identity", "label": "Home", "href": "/", "z": 11, "sound": "homeAudio" },
-  { "id": "members", "label": "Members", "href": "/members/", "z": -5, "sound": "membersAudio" },
-  { "id": "featured", "label": "Results", "href": "/results/", "z": -34, "sound": "resultsAudio" },
-  { "id": "contact", "label": "Contact", "href": "/#contact", "z": -58, "sound": "homeAudio" }
-]
