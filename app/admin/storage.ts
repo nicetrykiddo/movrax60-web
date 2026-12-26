@@ -32,10 +32,22 @@ async function redis(command: (string | number)[]) {
   return reply.result;
 }
 function current(content: Content) {
+  const byHandle = new Map(
+    initial.members.map((member) => [member.handle, member]),
+  );
+  const members = content.members.map((member) => {
+    const record = byHandle.get(member.handle?.trim() || member.name?.trim());
+    return {
+      ...member,
+      specialities: record?.specialities,
+      links: record?.links,
+    };
+  });
   const seo = content.seo.filter((entry) => entry.path !== '/field-notes/');
-  if (seo.length === content.seo.length) return content;
+  if (seo.length === content.seo.length) return { ...content, members };
   return {
     ...content,
+    members,
     seo: seo.map((entry) =>
       entry.path === '/' &&
       entry.description.includes('competition field notes')

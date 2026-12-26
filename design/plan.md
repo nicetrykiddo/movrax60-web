@@ -11,7 +11,7 @@ Build a compact international CTF team site. A visitor can find the results, tea
 3. Put ranked finishes next to the roster when space permits. Stack the two on narrow screens. Use the same page width, typography and spacing on the detail routes. Avoid nested scrolling and hidden content.
 4. Keep `/results/` and `/results/#all-results` as the complete searchable archive. Use `app/results.tsx` for data and `app/results/table.tsx` for filters. Rank 1–50 qualifies for the homepage, ordered best first with ten entries maximum. Preserve the HTB sessions and unlabelled Global Ynov placement. Keep the old field notes redirect.
 5. In `app/members/page.tsx`, use directly addressable profile rows. Keep the existing player IDs from `app/members/roster.ts`, custom photos, team captain, specialties, bios and links. Generate a symmetric pixel portrait from the stable player ID in `app/avatar.tsx` when a player has no uploaded photo. No individual scores or placeholder photos.
-6. Keep `records.json` and the admin snapshot as team data. Use `profiles.json` for per-handle changes. Skip empty or invalid links. The current email is nicetrykiddo@movrax60.com.
+6. Keep `records.json` and the admin snapshot as team data. Keep specialties and links on each member in `records.json`, matched by handle when an admin snapshot is active. Skip empty or invalid links. The current email is nicetrykiddo@movrax60.com.
 
 ## Team mark
 

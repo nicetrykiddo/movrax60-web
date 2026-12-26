@@ -37,7 +37,7 @@ Add an object to the `members` array in `records.json`. For a local photo, put t
 
 Use `handle` by itself to display a handle, or add it alongside `name` to keep the profile URL stable if the display name changes. Give members distinct handles if their names would produce the same URL. Without a photo, the site generates a pixel portrait from the player ID. The `profile` field can point to the member’s CTFtime page.
 
-To update your profile, find your exact handle in [profiles.json](profiles.json). Fill in `name`, `bio`, `avatar` or `specialities` as needed. Use a local path or a full HTTPS URL for your avatar. Paste full HTTPS addresses into `links`. You can add any label, such as `"Writeups": "https://example.org/posts"`. Blank links stay hidden. A blank biography uses the roster biography or focus. Add a matching entry here for each new handle. These edits appear after the next deployment, including when the roster is managed through the admin panel.
+Edit your entry in the `members` array of [records.json](records.json). Use `name`, `bio` and `image` for your display name, biography and avatar. Set `specialities` to a list such as `["Web", "Rev"]`. Add HTTPS addresses to `links` under any label, such as `"Portfolio": "https://example.org"`. Blank links stay hidden. On sites with published admin content, edit the regular roster fields in the admin panel. Specialities and links always come from the matching handle in `records.json` after deployment.
 
 ## Credits
 

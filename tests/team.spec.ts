@@ -77,8 +77,10 @@ test('all direct member links resolve to the right handle and public profile', a
     const member = page.locator(`[id=${JSON.stringify(id)}]`);
     await expect(member).toBeInViewport();
     await expect(member).toContainText(label);
-    if (handle === 'nicetrykiddo')
+    if (handle === 'nicetrykiddo') {
       await expect(member).toContainText('Captain');
+      await expect(member).toContainText('Web · Rev · Pwn · OSINT');
+    }
     if (profile)
       await expect(member.locator(`a[href="${profile}"]`)).toBeVisible();
   }
@@ -87,6 +89,8 @@ test('all direct member links resolve to the right handle and public profile', a
 test('the roster accepts new members with just a name, bio and optional image', () => {
   const [newMember, fallback] = prepareRoster([
     {
+      specialities: ['Web'],
+      links: { Portfolio: 'https://example.org', About: '', Other: 'invalid' },
       name: 'Vera Tide',
       bio: 'I enjoy reversing challenges.',
       image: '/members/vera-tide.webp',
@@ -95,6 +99,8 @@ test('the roster accepts new members with just a name, bio and optional image', 
   ]);
   expect(newMember).toMatchObject({
     id: 'player-vera-tide',
+    specialities: ['Web'],
+    links: [['Portfolio', 'https://example.org']],
     label: 'Vera Tide',
     bio: 'I enjoy reversing challenges.',
     image: '/members/vera-tide.webp',
