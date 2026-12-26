@@ -2,7 +2,7 @@
   "nicetrykiddo": {
     "name": "",
     "avatar": "",
-    "specialities": [],
+    "specialities": ["Web", "Rev", "Pwn", "OSINT"],
     "bio": "",
     "links": {
       "About": "",
